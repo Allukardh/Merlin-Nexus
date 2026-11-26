@@ -90,3 +90,23 @@ func TargetWGSet(targets []Target) map[string]Target {
 	for _,t:=range targets {m[t.Destination]=t}
 	return m
 }
+
+func validateTargets(targets []Target) error {
+	var hosts []inventory.Host
+	wan := ""
+	for _, t := range targets {
+		hosts = append(hosts, inventory.Host{IPv4:t.IPv4,MAC:t.MAC,Interface:t.Destination})
+		if t.Destination=="wan" {
+			if wan!="" && wan!=t.Egress { return fmt.Errorf("inconsistent WAN egress") }
+			wan=t.Egress
+		}
+	}
+	canonical,err:=BuildEffectiveTargets(hosts,wan)
+	if err!=nil { return err }
+	byIP:=map[string]Target{}
+	for _, t := range canonical { byIP[t.IPv4]=t }
+	for _, t := range targets {
+		if byIP[t.IPv4]!=t { return fmt.Errorf("noncanonical target for %s",t.IPv4) }
+	}
+	return nil
+}

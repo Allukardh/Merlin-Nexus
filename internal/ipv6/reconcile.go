@@ -233,6 +233,7 @@ func (e Engine) Apply(ctx context.Context, targets []Target) error {
 	if e.LAN == "" {
 		return errors.New("empty LAN interface")
 	}
+	if err := validateTargets(targets); err != nil { return err }
 	if err := e.legacyAbsent(ctx); err != nil { return err }
 	present, err := e.checkPriorities(ctx)
 	if err != nil {
@@ -305,6 +306,8 @@ func (e Engine) Apply(ctx context.Context, targets []Target) error {
 	return nil
 }
 func (e Engine) Remove(ctx context.Context) error {
+	if e.Runner == nil { return errors.New("nil runner") }
+	if err := e.legacyAbsent(ctx); err != nil { return err }
 	present, err := e.checkPriorities(ctx)
 	if err != nil {
 		return err
