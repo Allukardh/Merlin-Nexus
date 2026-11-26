@@ -1,0 +1,112 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/config"
+	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+)
+
+var version = "0.1.0-dev"
+var commit = "unknown"
+
+func emit(v any) error {
+	e := json.NewEncoder(os.Stdout)
+	e.SetIndent("", "  ")
+	return e.Encode(v)
+}
+
+func decode(r io.Reader, v any) error {
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if err := d.Decode(v); err != nil {
+		return err
+	}
+	var trailing any
+	if err := d.Decode(&trailing); err != io.EOF {
+		return errors.New("unexpected trailing JSON")
+	}
+	return nil
+}
+
+func run(args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: nexus version | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
+	}
+	switch args[0] {
+	case "version":
+		if len(args) != 1 {
+			return errors.New("usage: nexus version")
+		}
+		return emit(map[string]string{"version": version, "commit": commit, "stage": "offline-preview"})
+	case "profile":
+		if len(args) == 2 && args[1] == "list" {
+			return emit([]string{"balanced", "performance", "stability", "custom (JSON via --profile-file)"})
+		}
+		if len(args) == 3 && args[1] == "show" {
+			p, err := config.Adaptive(args[2])
+			if err != nil {
+				return err
+			}
+			return emit(p)
+		}
+	case "plan":
+		f := flag.NewFlagSet("plan", flag.ContinueOnError)
+		input := f.String("input", "", "JSON observations file (or - for stdin)")
+		name := f.String("profile", "balanced", "built-in profile")
+		custom := f.String("profile-file", "", "custom adaptive profile JSON")
+		if err := f.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *input == "" || f.NArg() != 0 {
+			return errors.New("plan requires --input; no live probing or apply")
+		}
+		p, err := config.Adaptive(*name)
+		if *custom != "" {
+			if *name != "balanced" {
+				return errors.New("choose --profile or --profile-file")
+			}
+			file, openErr := os.Open(*custom)
+			if openErr != nil {
+				return openErr
+			}
+			defer file.Close()
+			p = config.AdaptiveProfile{}
+			err = decode(file, &p)
+		}
+		if err != nil {
+			return err
+		}
+		var r io.Reader = os.Stdin
+		if *input != "-" {
+			file, err := os.Open(*input)
+			if err != nil {
+				return err
+			}
+			defer file.Close()
+			r = file
+		}
+		var in routing.Input
+		if err := decode(r, &in); err != nil {
+			return err
+		}
+		out, err := routing.Build(p, in)
+		if err != nil {
+			return err
+		}
+		return emit(out)
+	}
+	return fmt.Errorf("unsupported command %q in offline preview", args[0])
+}
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+}

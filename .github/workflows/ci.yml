@@ -1,0 +1,30 @@
+name: Go CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go test -race ./...
+      - run: go run ./cmd/nexus plan --input testdata/example-plan.json
+      - name: Build offline ARM64 preview
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION) -X main.commit=$GITHUB_SHA" -o dist/nexus ./cmd/nexus
+          (cd dist && sha256sum nexus > nexus.sha256)
+          printf '%s\n' "$GITHUB_SHA" > dist/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-linux-arm64-offline-preview
+          path: dist/

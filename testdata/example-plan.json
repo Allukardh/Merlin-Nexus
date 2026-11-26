@@ -1,0 +1,55 @@
+{
+  "now_unix": 10000,
+  "paths": [
+    {
+      "name": "wan",
+      "ipv4": {
+        "health": "up",
+        "avg_ms": 25,
+        "jitter_ms": 2,
+        "loss_pct": 0
+      },
+      "ipv6": {
+        "health": "up",
+        "avg_ms": 30,
+        "jitter_ms": 2,
+        "loss_pct": 0
+      }
+    },
+    {
+      "name": "wgc1",
+      "ipv4": {
+        "health": "down"
+      },
+      "ipv6": {
+        "health": "down"
+      },
+      "handshake_age_sec": 20
+    },
+    {
+      "name": "wgc2",
+      "ipv4": {
+        "health": "up",
+        "avg_ms": 40,
+        "jitter_ms": 2,
+        "loss_pct": 0
+      },
+      "ipv6": {
+        "health": "up",
+        "avg_ms": 45,
+        "jitter_ms": 2,
+        "loss_pct": 0
+      },
+      "handshake_age_sec": 20
+    }
+  ],
+  "devices": [
+    {
+      "ipv4": "192.0.2.10",
+      "mac": "02:00:00:00:00:10",
+      "base": "wgc1",
+      "current": "wgc1",
+      "state": {}
+    }
+  ]
+}
