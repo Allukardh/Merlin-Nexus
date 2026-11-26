@@ -12,6 +12,7 @@ import (
 
 	"github.com/Allukardh/Merlin-Nexus/internal/config"
 	"github.com/Allukardh/Merlin-Nexus/internal/discovery"
+	"github.com/Allukardh/Merlin-Nexus/internal/health"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
@@ -40,7 +41,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
+		return errors.New("usage: nexus version | inspect | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -62,6 +63,24 @@ func run(args []string) error {
 			return errors.New("incomplete read-only discovery; inspect issues")
 		}
 		return nil
+	case "rank":
+		f := flag.NewFlagSet("rank", flag.ContinueOnError)
+		name := f.String("profile", "balanced", "built-in profile")
+		if err := f.Parse(args[1:]); err != nil { return err }
+		if f.NArg() != 0 { return errors.New("unexpected rank argument") }
+		p, err := config.Adaptive(*name)
+		if err != nil { return err }
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+		defer cancel()
+		runner := systemio.FirmwareRunner{}
+		snap := discovery.Read(ctx, runner, systemio.OSFileReader{}, time.Now().Unix())
+		if !snap.ObservationComplete {
+			if err := emit(snap); err != nil { return err }
+			return errors.New("incomplete discovery; refusing live probes")
+		}
+		out, err := health.Measure(ctx, runner, p, snap, time.Now)
+		if err != nil { return err }
+		return emit(out)
 	case "profile":
 		if len(args) == 2 && args[1] == "list" {
 			return emit([]string{"balanced", "performance", "stability", "custom (JSON via --profile-file)"})

@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"time"
 )
 
@@ -44,6 +46,7 @@ type Backend interface {
 }
 
 type TransactionResult struct {
+	StatePersisted   bool          `json:"state_persisted"`
 	Committed        bool          `json:"committed"`
 	RolledBack       bool          `json:"rolled_back"`
 	RecoveryRequired bool          `json:"recovery_required"`
@@ -58,10 +61,12 @@ func validateAssignments(items []Assignment) error {
 	for _, a := range items {
 		// The real backend must additionally verify exact IP/MAC mapping,
 		// native policy and candidate route evidence against discovery.
-		if a.IP == "" || a.MAC == "" || !validPath(a.Destination) || ips[a.IP] || macs[a.MAC] {
+		ip, ipErr := netip.ParseAddr(a.IP)
+		mac, macErr := net.ParseMAC(a.MAC)
+		if ipErr != nil || !ip.Is4() || ip.String() != a.IP || macErr != nil || len(mac) != 6 || !validPath(a.Destination) || ips[a.IP] || macs[mac.String()] {
 			return fmt.Errorf("invalid or duplicate assignment %q", a.IP)
 		}
-		ips[a.IP], macs[a.MAC] = true, true
+		ips[a.IP], macs[mac.String()] = true, true
 	}
 	return nil
 }
@@ -102,7 +107,9 @@ func Execute(ctx context.Context, b Backend, t Transition) (TransactionResult, e
 	start := time.Now()
 	out.Phase = "prepare"
 	if err := b.Prepare(ctx, t); err != nil {
-		return out, errors.Join(err, clean())
+		cleanupErr := clean()
+		out.RecoveryRequired = cleanupErr != nil
+		return out, errors.Join(err, cleanupErr)
 	}
 	out.Phase = "recheck"
 	if err := b.Recheck(ctx, t); err != nil {
@@ -125,7 +132,9 @@ func Execute(ctx context.Context, b Backend, t Transition) (TransactionResult, e
 			return out, errors.Join(cause, fmt.Errorf("restored but guard release failed: %w", err))
 		}
 		out.GuardWindow = time.Since(guardStart)
-		return out, errors.Join(cause, clean())
+		cleanupErr := clean()
+		out.RecoveryRequired = cleanupErr != nil
+		return out, errors.Join(cause, cleanupErr)
 	}
 	for _, step := range []struct {
 		name string
@@ -140,6 +149,7 @@ func Execute(ctx context.Context, b Backend, t Transition) (TransactionResult, e
 		out.Phase = step.name
 		if err := step.fn(ctx, t); err != nil { return rollback(err) }
 	}
+	out.StatePersisted = true
 	out.Phase = "unguard"
 	if err := b.Unguard(ctx, t); err != nil {
 		// Persisted routes are coherent, but the guard may be partially
