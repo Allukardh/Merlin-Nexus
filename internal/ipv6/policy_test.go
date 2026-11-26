@@ -22,7 +22,7 @@ func TestTargetMapping(t *testing.T) {
 	if targets[0].MarkString() != "0x10000/0xf0000" {
 		t.Fatal(targets[0].MarkString())
 	}
-	if x := strings.Join(targets[0].GuardArgs("MWG6FA", "br0"), " "); !strings.Contains(x, "! -o wgc1 -j DROP") {
+	if x := strings.Join(targets[0].GuardArgs("NX6FA", "br0"), " "); !strings.Contains(x, "! -o wgc1 -j DROP") {
 		t.Fatalf("wrong egress protection: %s", x)
 	}
 }

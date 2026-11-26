@@ -22,19 +22,19 @@ func TestFullNativeFirewallParentRebuildReappliesOwnedRules(t *testing.T) {
 	// restore its owned objects without touching the firmware-owned entries.
 	router.chains["filter"]["FORWARD"] = []string{"-A FORWARD -j NWFF"}
 	router.chains["mangle"]["PREROUTING"] = []string{"-A PREROUTING -i wgc1 -j MARK --set-xmark 0x1/0x1"}
-	delete(router.chains["filter"], "MWG6FA")
-	delete(router.chains["mangle"], "MWG6MA")
+	delete(router.chains["filter"], "NX6FA")
+	delete(router.chains["mangle"], "NX6MA")
 
 	if err := engine.Apply(ctx, hosts); err != nil {
 		t.Fatalf("reconciliation after full native rebuild: %v", err)
 	}
-	if router.chains["filter"]["FORWARD"][0] != "-A FORWARD -j MWG6FA" {
+	if router.chains["filter"]["FORWARD"][0] != "-A FORWARD -j NX6FA" {
 		t.Fatalf("IPv6 guard not reattached first: %v", router.chains["filter"]["FORWARD"])
 	}
-	if router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j MWG6MA" {
+	if router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j NX6MA" {
 		t.Fatalf("MAC mark not reattached first: %v", router.chains["mangle"]["PREROUTING"])
 	}
-	if len(router.chains["filter"]["MWG6FA"]) != 1 || len(router.chains["mangle"]["MWG6MA"]) != 1 {
+	if len(router.chains["filter"]["NX6FA"]) != 1 || len(router.chains["mangle"]["NX6MA"]) != 1 {
 		t.Fatalf("owned source-MAC chains not rebuilt: %v", router.chains)
 	}
 	if len(router.rules) != 1 || router.rules[12101] == "" {
@@ -55,17 +55,17 @@ func TestChangedNativeRuleOrderTriggersShadowRepair(t *testing.T) {
 	if err := engine.Apply(ctx, hosts); err != nil {
 		t.Fatal(err)
 	}
-	// Another native rule was inserted ahead of both MWG6 parent jumps.
+	// Another native rule was inserted ahead of both NX6 parent jumps.
 	// This models one *possible* reason for the observed A→B after reconnect.
 	router.chains["filter"]["FORWARD"] = append([]string{"-A FORWARD -j NATIVE_NEW"}, router.chains["filter"]["FORWARD"]...)
 	router.chains["mangle"]["PREROUTING"] = append([]string{"-A PREROUTING -j NATIVE_NEW"}, router.chains["mangle"]["PREROUTING"]...)
 	if err := engine.Apply(ctx, hosts); err != nil {
 		t.Fatalf("shadow repair after reordered native rules: %v", err)
 	}
-	if router.chains["filter"]["FORWARD"][0] != "-A FORWARD -j MWG6FB" {
+	if router.chains["filter"]["FORWARD"][0] != "-A FORWARD -j NX6FB" {
 		t.Fatalf("expected safe filter shadow B: %v", router.chains["filter"]["FORWARD"])
 	}
-	if router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j MWG6MB" {
+	if router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j NX6MB" {
 		t.Fatalf("expected safe mangle shadow B: %v", router.chains["mangle"]["PREROUTING"])
 	}
 	if len(router.chains["filter"]["FORWARD"]) != 4 || len(router.chains["mangle"]["PREROUTING"]) != 3 {
@@ -86,13 +86,13 @@ func TestPartialFirewallRebuildRefusesAmbiguousOwnership(t *testing.T) {
 	if err := engine.Apply(ctx, hosts); err != nil {
 		t.Fatal(err)
 	}
-	// If the native filter parent lost its MWG6 jump but the mangle parent
+	// If the native filter parent lost its NX6 jump but the mangle parent
 	// still has it, refuse a blind repair. This is a documented live gate.
 	router.chains["filter"]["FORWARD"] = []string{"-A FORWARD -j NWFF"}
 	if err := engine.Apply(ctx, hosts); err == nil {
 		t.Fatal("split native firewall rebuild must be refused for manual inspection")
 	}
-	if len(router.rules) != 1 || router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j MWG6MA" {
+	if len(router.rules) != 1 || router.chains["mangle"]["PREROUTING"][0] != "-A PREROUTING -j NX6MA" {
 		t.Fatal("unsafe partial recovery changed an existing mark/policy")
 	}
 }

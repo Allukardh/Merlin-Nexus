@@ -165,14 +165,14 @@ func TestApplyIdempotenceSwitchAndRemove(t *testing.T) {
 	if len(r.rules) != 1 || r.rules[12101] == "" {
 		t.Fatalf("rules after apply: %+v", r.rules)
 	}
-	if got := r.chains["filter"]["FORWARD"][0]; got != "-A FORWARD -j MWG6FA" {
+	if got := r.chains["filter"]["FORWARD"][0]; got != "-A FORWARD -j NX6FA" {
 		t.Fatal(got)
 	}
 	calls := r.calls
 	if err := e.Apply(ctx, one); err != nil {
 		t.Fatal(err)
 	}
-	if r.chains["filter"]["FORWARD"][0] != "-A FORWARD -j MWG6FA" {
+	if r.chains["filter"]["FORWARD"][0] != "-A FORWARD -j NX6FA" {
 		t.Fatal("idempotence changed active slot")
 	}
 	if r.calls-calls > 25 {
@@ -185,7 +185,7 @@ func TestApplyIdempotenceSwitchAndRemove(t *testing.T) {
 	if err := e.Apply(ctx, two); err != nil {
 		t.Fatal(err)
 	}
-	if len(r.rules) != 2 || r.chains["filter"]["FORWARD"][0] != "-A FORWARD -j MWG6FB" {
+	if len(r.rules) != 2 || r.chains["filter"]["FORWARD"][0] != "-A FORWARD -j NX6FB" {
 		t.Fatalf("multi-target apply broken %+v", r.chains["filter"])
 	}
 	if err := e.Apply(ctx, nil); err != nil {
@@ -209,10 +209,10 @@ func TestFailClosedGuardBeforeFailedMark(t *testing.T) {
 	if err := e.Apply(context.Background(), one); err == nil {
 		t.Fatal("expected injected failure")
 	}
-	if got := r.chains["filter"]["FORWARD"][0]; got != "-A FORWARD -j MWG6FA" {
+	if got := r.chains["filter"]["FORWARD"][0]; got != "-A FORWARD -j NX6FA" {
 		t.Fatalf("no early guard after mark error: %q", got)
 	}
-	if len(r.chains["filter"]["MWG6FA"]) != 1 {
+	if len(r.chains["filter"]["NX6FA"]) != 1 {
 		t.Fatal("missing fail-closed MAC guard")
 	}
 	if err := e.Remove(context.Background()); err != nil {

@@ -47,7 +47,7 @@ func TestRejectPriorityCollision(t *testing.T) {
 }
 func TestRejectInconsistentSlot(t *testing.T) {
 	e := DefaultEngine(fakeRunner{values: map[string]string{
-		"ip6tables -t filter -S FORWARD":    "-A FORWARD -j MWG6FA\n",
+		"ip6tables -t filter -S FORWARD":    "-A FORWARD -j NX6FA\n",
 		"ip6tables -t mangle -S PREROUTING": "-P PREROUTING ACCEPT\n",
 	}})
 	if _, err := e.active(context.Background()); err == nil {
@@ -56,8 +56,8 @@ func TestRejectInconsistentSlot(t *testing.T) {
 }
 func TestRejectDoubleSlot(t *testing.T) {
 	e := DefaultEngine(fakeRunner{values: map[string]string{
-		"ip6tables -t filter -S FORWARD":    "-A FORWARD -j MWG6FA\n-A FORWARD -j MWG6FB\n",
-		"ip6tables -t mangle -S PREROUTING": "-A PREROUTING -j MWG6MA\n-A PREROUTING -j MWG6MB\n",
+		"ip6tables -t filter -S FORWARD":    "-A FORWARD -j NX6FA\n-A FORWARD -j NX6FB\n",
+		"ip6tables -t mangle -S PREROUTING": "-A PREROUTING -j NX6MA\n-A PREROUTING -j NX6MB\n",
 	}})
 	if _, err := e.active(context.Background()); err == nil {
 		t.Fatal("dual slot must be refused")

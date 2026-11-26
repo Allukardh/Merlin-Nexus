@@ -12,13 +12,13 @@ import (
 )
 
 const (
-	FilterA = "MWG6FA"
-	FilterB = "MWG6FB"
-	MangleA = "MWG6MA"
-	MangleB = "MWG6MB"
+	FilterA = "NX6FA"
+	FilterB = "NX6FB"
+	MangleA = "NX6MA"
+	MangleB = "NX6MB"
 )
 
-var priorityRE = regexp.MustCompile(`^\s*(1210[1-5]):\s`)
+var priorityRE = regexp.MustCompile(`^\s*(1210[1-6]):\s`)
 
 type Engine struct {
 	Runner systemio.Runner
@@ -26,8 +26,8 @@ type Engine struct {
 }
 
 func DefaultEngine(r systemio.Runner) Engine { return Engine{Runner: r, LAN: "br0"} }
-func filterChain(s string) string            { return "MWG6F" + s }
-func markChain(s string) string              { return "MWG6M" + s }
+func filterChain(s string) string            { return "NX6F" + s }
+func markChain(s string) string              { return "NX6M" + s }
 func (e Engine) run(ctx context.Context, cmd string, args ...string) error {
 	out, err := e.Runner.Run(ctx, cmd, args...)
 	if err != nil {
@@ -78,10 +78,10 @@ func (e Engine) active(ctx context.Context) (string, error) {
 		}
 	}
 	if f != m {
-		return "", fmt.Errorf("MWG6 filter/mangle active-slot mismatch (filter=%q mangle=%q), refusing unsafe mutation", f, m)
+		return "", fmt.Errorf("NX6 filter/mangle active-slot mismatch (filter=%q mangle=%q), refusing unsafe mutation", f, m)
 	}
 	if len(f) > 1 {
-		return "", fmt.Errorf("MWG6 two active slots; refuse unsafe mutation")
+		return "", fmt.Errorf("NX6 two active slots; refuse unsafe mutation")
 	}
 	return f, nil
 }
@@ -108,9 +108,9 @@ func (e Engine) checkPriorities(ctx context.Context) (map[int]bool, error) {
 		if found[n] {
 			return nil, fmt.Errorf("duplicate policy at %d", n)
 		}
-		target := fmt.Sprintf("wgc%d", n-12100)
-		mask := fmt.Sprintf("fwmark 0x%x/0x%x", (n-12100)*0x10000, MarkMask)
-		if !strings.Contains(line, mask) || !strings.Contains(line, "lookup "+target) {
+		_, table, mark := policyIdentity(n)
+		expected := fmt.Sprintf("%d: from all fwmark 0x%x/0x%x lookup %s", n, mark, MarkMask, table)
+		if strings.Join(strings.Fields(line), " ") != expected {
 			return nil, fmt.Errorf("reserved priority %d occupied by unexpected rule %q", n, line)
 		}
 		found[n] = true
@@ -158,9 +158,10 @@ func (e Engine) slotMatches(ctx context.Context, s string, targets []Target, pre
 		return false, nil
 	}
 	needed := TargetWGSet(targets)
-	for n := 1; n <= 5; n++ {
-		_, yes := needed[fmt.Sprintf("wgc%d", n)]
-		if yes != present[12100+n] {
+	for n := FirstPriority; n <= LastPriority; n++ {
+		dest, _, _ := policyIdentity(n)
+		_, yes := needed[dest]
+		if yes != present[n] {
 			return false, nil
 		}
 	}
@@ -215,6 +216,16 @@ func (e Engine) stageMarks(ctx context.Context, s string, targets []Target) erro
 	}
 	return nil
 }
+func (e Engine) legacyAbsent(ctx context.Context) error {
+	for _, pair := range [][2]string{{"filter", "FORWARD"}, {"mangle", "PREROUTING"}} {
+		raw, err := e.read(ctx, "ip6tables", "-t", pair[0], "-S", pair[1])
+		if err != nil { return err }
+		if strings.Contains(raw, "-j MWG6F") || strings.Contains(raw, "-j MWG6M") {
+			return fmt.Errorf("active legacy MWG6 jump; refuse Nexus mutation")
+		}
+	}
+	return nil
+}
 func (e Engine) Apply(ctx context.Context, targets []Target) error {
 	if e.Runner == nil {
 		return errors.New("nil runner")
@@ -222,6 +233,7 @@ func (e Engine) Apply(ctx context.Context, targets []Target) error {
 	if e.LAN == "" {
 		return errors.New("empty LAN interface")
 	}
+	if err := e.legacyAbsent(ctx); err != nil { return err }
 	present, err := e.checkPriorities(ctx)
 	if err != nil {
 		return err
@@ -251,9 +263,10 @@ func (e Engine) Apply(ctx context.Context, targets []Target) error {
 		return err
 	}
 	needed := TargetWGSet(targets)
-	for n := 1; n <= 5; n++ {
-		target, ok := needed[fmt.Sprintf("wgc%d", n)]
-		if !ok || present[12100+n] {
+	for n := FirstPriority; n <= LastPriority; n++ {
+		dest, _, _ := policyIdentity(n)
+		target, ok := needed[dest]
+		if !ok || present[n] {
 			continue
 		}
 		if err := e.run(ctx, "ip", target.PolicyArgs()...); err != nil {
@@ -271,11 +284,12 @@ func (e Engine) Apply(ctx context.Context, targets []Target) error {
 			return err
 		}
 	}
-	for n := 1; n <= 5; n++ {
-		if _, ok := needed[fmt.Sprintf("wgc%d", n)]; ok || !present[12100+n] {
+	for n := FirstPriority; n <= LastPriority; n++ {
+		dest, table, mark := policyIdentity(n)
+		if _, ok := needed[dest]; ok || !present[n] {
 			continue
 		}
-		if err := e.run(ctx, "ip", "-6", "rule", "del", "pref", strconv.Itoa(12100+n), "fwmark", fmt.Sprintf("0x%x/0x%x", n*0x10000, MarkMask), "lookup", fmt.Sprintf("wgc%d", n)); err != nil {
+		if err := e.run(ctx, "ip", "-6", "rule", "del", "pref", strconv.Itoa(n), "fwmark", fmt.Sprintf("0x%x/0x%x", mark, MarkMask), "lookup", table); err != nil {
 			return err
 		}
 	}
@@ -307,11 +321,12 @@ func (e Engine) Remove(ctx context.Context) error {
 			}
 		}
 	}
-	for n := 1; n <= 5; n++ {
-		if !present[12100+n] {
+	for n := FirstPriority; n <= LastPriority; n++ {
+		_, table, mark := policyIdentity(n)
+		if !present[n] {
 			continue
 		}
-		if err := e.run(ctx, "ip", "-6", "rule", "del", "pref", strconv.Itoa(12100+n), "fwmark", fmt.Sprintf("0x%x/0x%x", n*0x10000, MarkMask), "lookup", fmt.Sprintf("wgc%d", n)); err != nil {
+		if err := e.run(ctx, "ip", "-6", "rule", "del", "pref", strconv.Itoa(n), "fwmark", fmt.Sprintf("0x%x/0x%x", mark, MarkMask), "lookup", table); err != nil {
 			return err
 		}
 	}
