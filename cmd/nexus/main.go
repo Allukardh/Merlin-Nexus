@@ -1,15 +1,19 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/config"
+	"github.com/Allukardh/Merlin-Nexus/internal/discovery"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
 var version = "0.1.0-dev"
@@ -36,7 +40,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
+		return errors.New("usage: nexus version | inspect | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -44,6 +48,20 @@ func run(args []string) error {
 			return errors.New("usage: nexus version")
 		}
 		return emit(map[string]string{"version": version, "commit": commit, "stage": "offline-preview"})
+	case "inspect":
+		if len(args) != 1 {
+			return errors.New("usage: nexus inspect")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		snap := discovery.Read(ctx, systemio.FirmwareRunner{}, systemio.OSFileReader{}, time.Now().Unix())
+		if err := emit(snap); err != nil {
+			return err
+		}
+		if !snap.ObservationComplete {
+			return errors.New("incomplete read-only discovery; inspect issues")
+		}
+		return nil
 	case "profile":
 		if len(args) == 2 && args[1] == "list" {
 			return emit([]string{"balanced", "performance", "stability", "custom (JSON via --profile-file)"})
