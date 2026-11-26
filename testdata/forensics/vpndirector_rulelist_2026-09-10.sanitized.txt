@@ -1,0 +1,1 @@
+<0>Console-A>192.0.2.41>>WGC1<0>TV>192.0.2.45>>WGC1<0>Console-B>192.0.2.185>>WGC1<0>Laptop>192.0.2.43>>WGC1<1>Managed-Device>192.0.2.44>>WGC1<0>Tablet>192.0.2.47>>WGC1

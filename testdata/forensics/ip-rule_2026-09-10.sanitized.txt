@@ -1,0 +1,5 @@
+0: from all lookup local
+20: from all lookup 8437
+11210: from 192.0.2.44 lookup wgc2
+32766: from all lookup main
+32767: from all lookup default
