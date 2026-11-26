@@ -1,0 +1,3 @@
+# Nexus engineering instructions
+
+Read README.md, STATUS.md, docs/CONTINUITY_LOG.md, docs/CHAT_HANDOFF.md, ROADMAP.md, ARCHITECTURE.md before substantial work. Follow docs/PROJECT_CONTINUITY_STANDARD.md: PREPARED before work; STABLE after evidence verification. Actual HEAD and CI outrank stale chat. Proceed independently with offline work; ask operator only for physical evidence/maintenance. No secrets, NVRAM dumps or backups in Git. No live mutation without preflight, backup, explicit apply and physical canary. Preserve Merlin/Diversion/amtm. Never run two controllers over the same policy. Green CI is not router acceptance. Do not invent measurements. Static Go ARM64; native firmware tools only. Keep comments and status accurate.

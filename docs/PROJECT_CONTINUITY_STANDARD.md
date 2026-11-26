@@ -1,0 +1,5 @@
+# Continuity standard (anti-dead-chat)
+
+Canonical slow memory: CONTINUITY_LOG.md (causal decisions). Fast handoff: CHAT_HANDOFF.md (exact HEAD/CI/artifact, operator evidence and next action). STATUS.md separates offline/CI/physical; ROADMAP.md gates, ARCHITECTURE.md contracts, CHANGELOG.md versions.
+
+PREPARED: before substantial work commit handoff with actual HEAD, objective, accepted evidence, atomic next action, safety/rollback, physical dependencies. STABLE: after commit verify branch HEAD and CI/artifact, update status and roadmap if gate moves, write handoff with exact verified refs and next atomic action. A checkpoint commit need not rerun unchanged code; identify code commit separately. Never mark CI or physical tests passed without evidence. If interrupted, compare actual HEAD/runs to checkpoint, resume first missing gate rather than redo solved work. Keep only meaningful checkpoints and preserve historical evidence. No secrets or backups in repo. Independent offline progress permitted; operator handles physical testing and credentials. If CI unavailable, record pending explicitly and resume verification first.

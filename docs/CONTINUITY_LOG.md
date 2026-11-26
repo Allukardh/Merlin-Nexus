@@ -1,0 +1,4 @@
+# Continuity log
+
+## 2026-11-26 — operator approved Nexus
+New standalone repo, broad name, one binary and dual-stack decision. Incorporate MWG6 before AVP tuning. Internet quality first, intentional WAN fallback accepted; avoid accidental mismatched egress. Native Merlin kill switch may be disabled if necessary after replacement policy verified. Gaming: minimize interruption with prepared/staged transitions; no promise of IP-changing session survival. Modern profiles from first binary, not rigid legacy presets. DNS resolved per operator; no repeat of old investigation unless new transition evidence demands it. Operator approved removal of both old addons; physical action deferred. Future feature ideas parked. Three source repos preserved and succession notices added. Independent offline progress authorized; disclose autonomous decisions and blockers.
