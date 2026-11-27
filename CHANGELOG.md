@@ -125,3 +125,7 @@
 - Select metadata-only, rollback-capable or narrow forward-only intent specialist before writes; bind exact plan/prior, no executor failure fallback.
 - Actual worker/adapter end-to-end simulated kernel tests cover light check, repair, addition rollback/retry, forward and activation recovery and event retention.
 - Provisional cooperative worker deadline and elapsed/status, bounded event ingress mailbox contention retries; no live launch. CI in STATUS.
+
+### Controlled bootstrap
+- Explicit absent prior, immutable active target and guarded initial-policy executor; dedicated bootstrap decode and recovery dispatch, no synthetic idle state.
+- Expanded integrated worker fixtures for bootstrap recovery and retirement-idle-reselection; observed LAN binding, persisted-before-release and event-arrival tests. CI in STATUS. No live command.
