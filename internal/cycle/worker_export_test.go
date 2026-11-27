@@ -44,3 +44,16 @@ func(f *WorkerFixture)Journal()*control.Record{
  f.t.Helper();j,e:=f.Controller.Journal.Load();if e!=nil{f.t.Fatal(e)};return j
 }
 func(f *WorkerFixture)Guarded()bool{return f.f.k.guarded()}
+
+func NewCleanWorkerFixture(t *testing.T)*WorkerFixture{
+ f,files,g,p:=cleanBootstrapFixture(t)
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
+func NewRetirementWorkerFixture(t *testing.T)*WorkerFixture{
+ f,files,g,p,_:=retireFixture(t)
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
+func(f *WorkerFixture)SelectBoth(){f.files.raw=firstHost+secondHost;f.f.k.nativeBase["192.0.2.10"]="wgc1";f.f.k.nativeBase["192.0.2.11"]="wgc2"}
+func(f *WorkerFixture)HasState()bool{
+ f.t.Helper();s,e:=f.f.store.Load(integrationBoot);if e!=nil{f.t.Fatal(e)};return s!=nil
+}

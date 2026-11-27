@@ -1,0 +1,34 @@
+package cycle_test
+
+import(
+ "context"
+ "errors"
+ "testing"
+ "reflect"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/cycle"
+ "github.com/Allukardh/Merlin-Nexus/internal/schedule"
+)
+func TestWorkerControlledBootstrapRecovery(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewCleanWorkerFixture(t);w,probes:=worker(t,f)
+ f.Advance(1000);enqueue(t,w,f,schedule.Startup);before:=mailbox(t,w,f);f.FailIPv6()
+ v,e:=w.RunOnce(ctx);if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="plan_bootstrap"||v.CadenceRecorded||f.HasState()||*probes!=1{t.Fatal(v,e)}
+ j:=f.Journal();if j==nil||!j.Identity.BeforeAbsent||!f.Guarded(){t.Fatal("bootstrap evidence absent")}
+ want,e:=cycle.DecodeBootstrap(*j);if e!=nil{t.Fatal(e)}
+ f.Advance(1010);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_bootstrap"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=2||!reflect.DeepEqual(want,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(1020);v,e=w.RunOnce(ctx)
+ if e!=nil||!v.CadenceRecorded||mailbox(t,w,f).Pending.Reasons!=0||f.Journal()!=nil{t.Fatal(v,e)}
+}
+func TestWorkerRetirementIdleAndReselection(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewRetirementWorkerFixture(t);w,probes:=worker(t,f)
+ f.Advance(1600);enqueue(t,w,f,schedule.Director)
+ v,e:=w.RunOnce(ctx);if e!=nil||v.Action!="plan_retirement"||!v.CadenceRecorded||*probes!=0||!f.State().Idle{t.Fatal(v,e)}
+ idle:=f.State();n:=f.Writes()
+ f.Advance(1660);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||f.Writes()!=n||!reflect.DeepEqual(idle,f.State()){t.Fatal(v,e)}
+ f.Advance(1900);f.SelectBoth();enqueue(t,w,f,schedule.Director)
+ v,e=w.RunOnce(ctx);if e!=nil||v.Action!="plan_activation"||!v.CadenceRecorded||*probes!=1{t.Fatal(v,e)}
+ st:=f.State();if st.Idle||len(st.Kernel.Assignments)!=2||st.Preferred["192.0.2.10"]!="wgc1"||st.Preferred["192.0.2.11"]!="wgc2"||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal("reselection incomplete")}
+}
