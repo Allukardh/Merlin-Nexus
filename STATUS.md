@@ -78,7 +78,7 @@ All six prior-session code workflows completed SUCCESS: 45863570269, 45863846102
 ## Narrow native return and convergence design — 2026-11-26
 - c315d1e5005a76e398caf847a179cbd5ec27a5ec / [45930914197](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930914197) — SUCCESS: narrow native-main removal execution and recovery, strict native selector grammar and mark-zero dual-stack route verification.
 - 22d7d187b67e5048fc003e24e7293c7edc01975b / [45930965054](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930965054) — FAILURE: combined removal tests; failure injection not connected in fixture, two expected mismatch tests failed.
-- 281d0cd2e1046665a74597869e11a05ff6258260 / [45930987432](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930987432) — pending full CI; vet/unit PASS: correct IPv6 mismatch injection; combined removal rollback/retry/release and shared-rule preservation.
+- 281d0cd2e1046665a74597869e11a05ff6258260 / [45930987432](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930987432) — SUCCESS: correct IPv6 mismatch injection; combined removal rollback/retry/release and shared-rule preservation.
 - 793da17cd344083a23eaea4dddbf174630f68061 — design-only native-only forward convergence, not implementation.
 
 ## Open gates
