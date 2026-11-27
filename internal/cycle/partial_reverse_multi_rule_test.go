@@ -17,7 +17,10 @@ import (
 
 // The fixture performs only simulated operations. In particular, the
 // binding must not restore the entire family when two rules are absent.
-func TestPartialReverseMultiRuleBinding(t *testing.T){
+func TestPartialReverseMultiRuleBinding(t *testing.T){exercisePartialReverseMultiRule(t,false)}
+func TestPartialReverseMultiRuleExecution(t *testing.T){exercisePartialReverseMultiRule(t,true)}
+func exercisePartialReverseMultiRule(t *testing.T,execute bool){
+ t.Helper()
  ctx:=context.Background()
  const third="<1>Third>192.0.2.12>>WGC1"
  const fourth="<1>Fourth>192.0.2.13>>WGC3"
@@ -55,6 +58,29 @@ func TestPartialReverseMultiRuleBinding(t *testing.T){
    origin,x:=expandedPending(t,f,"partial_rules")
    if len(origin.PartialRemoval.Rules)!=2||origin.PartialRemoval.Rules[0].Status!="deleted"||origin.PartialRemoval.Rules[1].Status!="started"{t.Fatal(origin)}
    advisory,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||advisory.Plan==nil{t.Fatal(advisory,e)}
+   if execute{
+    // Run the actual internal executor from the same interrupted origin.
+    // The callback checks each individual addition before the next one.
+    del,e:=origin.PartialRemovalDeletes();if e!=nil{t.Fatal(e)}
+    adds:=0
+    r.after=func(cmd string,args []string){
+     if cmd!="ip"||len(args)<3||args[1]!="rule"{return}
+     if args[2]!="add"||args[0]!="-4"||adds>=len(del.IPv4){t.Fatal("unexpected reverse rule mutation",args)}
+     got,e:=kernelrules.ParseReserved(kernelrules.V4,mustRuleRead(t,f,"-4"));if e!=nil{t.Fatal(e)}
+     adds++
+     if len(got)!=len(origin.After.IPv4)+adds{t.Fatal("nonincremental restoration",got)}
+     present:=map[kernelrules.Rule]bool{};for _,v:=range got{present[v]=true}
+     for _,v:=range origin.After.IPv4{if !present[v]{t.Fatal("retained rule missing",v)}}
+     for i,v:=range del.IPv4{if present[v]!=(i<adds){t.Fatal("noncanonical restoration order",v)}}
+     shared,e:=kernelrules.ParseReserved(kernelrules.V6,mustRuleRead(t,f,"-6"));if e!=nil||!reflect.DeepEqual(shared,origin.Before.IPv6){t.Fatal("shared mark changed",shared,e)}
+     if !f.k.guarded(){t.Fatal("guards released during restoration")}
+    }
+    g.Runner=r
+    out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,advisory)
+    if e!=nil||!out.Complete||!out.Restored||adds!=len(del.IPv4)||files.raw!=raw{t.Fatal(out,e,adds)}
+    assertPartialReverseDone(t,f,*prior,*a.Plan)
+    return
+   }
    digest,e:=runtime.Digest(*prior);if e!=nil{t.Fatal(e)}
    reverse,e:=control.NewPartialReverseRecord(origin,digest,advisory.Stage);if e!=nil{t.Fatal(e)}
    if !reflect.DeepEqual(advisory.Stage.Plan.Ledger,origin.After){t.Fatal("both removed rules must be absent")}
