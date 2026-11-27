@@ -161,6 +161,7 @@ func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardG
   if e=phase("forward_release");e!=nil{return fail(e)}
  }
  if rec.Phase=="forward_release"{
+  out.Committed=true
   for _,v:=range rec.Firewall.After.Temporary{
    if _,e=check();e!=nil{return fail(e)}
    if e=g.Verify(ctx,rec);e!=nil{return fail(e)}
