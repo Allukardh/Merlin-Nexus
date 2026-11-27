@@ -121,3 +121,29 @@ func runHistoricalRemoval(ctx context.Context,g IntentGate,c control.Controller,
  if e=o.ValidateIntentTransition(o.transition());e!=nil{return out,e}
  return kernelbackend.Run(ctx,c,g.Runner,firewall.Driver{Runner:g.Runner},o,kernelbackend.Request{Transition:o.transition(),Prior:prior.Kernel,OldProjection:prior.Projection,NewProjection:plan.After.Projection,LAN:prior.LAN})
 }
+
+func TestHistoricalRemovalRecoveryThenDedicatedRetry(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=removalFixture(t)
+ s:=intentSample(t,f,p,1900)
+ slot:="A";if prior.Kernel.Slot=="A"{slot="B"}
+ f.k.crashBinary="iptables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX4F"+slot
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected historical interruption")}}();_,_=runHistoricalRemoval(ctx,g,f.ctl,p,s)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="ipv4"||j.PartialRemoval!=nil{t.Fatal(j,e)}
+ x,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
+ life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Proposal.Action!="recover_intent"||life.PendingDigest!=x{t.Fatal(life,e)}
+ n:=f.k.writes
+ if v,e:=g.InspectPartialEntry(ctx,f.ctl,p,life);e==nil||v.EvidenceComplete||f.k.writes!=n{t.Fatal(v,e)}
+ if out,e:=g.Execute(ctx,f.ctl,p,s);e==nil||out.Committed||f.k.writes!=n{t.Fatal(out,e)}
+ if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,j){t.Fatal(saved,e)}
+ recovered,e:=g.RecoverObserved(ctx,f.ctl,x)
+ if e!=nil||!recovered.Cleared||!recovered.RolledBack||recovered.Side!=control.BeforeSide{t.Fatal(recovered,e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ f.k.now=1910;raw:=files.raw
+ life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Proposal.Action!="plan_partial_removal"||life.Proposal.NeedsSample{t.Fatal(life,e)}
+ n=f.k.writes
+ if out,e:=g.Execute(ctx,f.ctl,p,s);e==nil||out.Committed||f.k.writes!=n{t.Fatal(out,e)}
+ selected,e:=g.InspectPartialEntry(ctx,f.ctl,p,life);if e!=nil||!selected.EvidenceComplete{t.Fatal(selected,e)}
+ out,e:=g.ExecutePartialEntryObserved(ctx,f.ctl,p,selected,ExecutePartialForwardStart)
+ if e!=nil||!out.Complete||!out.Committed||files.raw!=raw{t.Fatal(out,e)}
+ assertPartialDone(t,f,*selected.Removal.Plan)
+}
