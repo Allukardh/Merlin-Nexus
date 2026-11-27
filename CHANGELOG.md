@@ -28,3 +28,9 @@
 - Scope route simulation and required destination health to affected devices; rollback to unavailable prior path restores policy, not connectivity.
 - Combined actual adapters over simulated native command runner; corrected fixture passed bootstrap, isolated failover, injected IPv6 failure and retry.
 - Write-ahead per-chain creation status and read-only journal chain classification in doctor. See STATUS for latest CI.
+
+### Recovery identity and detached cleanup
+- Bind journal to boot and exact prior/next committed record SHA-256, with explicit prior absence.
+- Internal recovery for already coherent policy: only confirmed detached chain cleanup under shared lock, native audit and exact state verification; refuse critical phases and uncertain ownership.
+- Combined simulated process interruption tests during preparation, cleanup and guard insertion; track CI in STATUS.
+- doctor distinguishes missing/detached policies from conflicting, partial, reordered or unreadable policies after native rebuild. Diagnosis only; no mutating repair yet.
