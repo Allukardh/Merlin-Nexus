@@ -6,6 +6,7 @@ import (
  "strings"
  "testing"
 
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
 )
 
@@ -40,4 +41,43 @@ func TestPartialEntryExplicitBothModes(t *testing.T){
   assertPartialDone(t,f,*selected.Removal.Plan)
   for _,call:=range r.calls{if strings.HasPrefix(call,"ping"){t.Fatal("unexpected quality probe",call)}}
  }
+}
+
+func TestPartialEntryRefusesInterferenceBeforeJournalCreation(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=partialProofFixture(t,true)
+ life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ selected,e:=g.InspectPartialEntry(ctx,f.ctl,p,life);if e!=nil||selected.Removal==nil{t.Fatal(selected,e)}
+ n:=f.k.writes;raw:=files.raw
+ r:=&retirementProofRunner{k:f.k};g.Runner=r
+ refuse:=func(callCtx context.Context){
+  t.Helper();v,e:=g.ExecutePartialEntryObserved(callCtx,f.ctl,p,selected,ExecutePartialForwardStart)
+  if e==nil||v.Complete||v.Committed||f.k.writes!=n{t.Fatal(v,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ }
+ cancelled,cancel:=context.WithCancel(ctx);cancel();refuse(cancelled)
+ hits:=0
+ r.onRoute=func(args []string)(string,bool){hits++;files.raw=raw+"<0>Other>192.0.2.99>>WGC3";return "",false}
+ refuse(ctx)
+ if hits==0{t.Fatal("selected proof not reached")}
+ if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
+ files.raw=raw
+ hits=0
+ r.onRoute=func(args []string)(string,bool){
+  hits++
+  if hits==1{if e:=f.ctl.Journal.Save(*selected.Removal.Record);e!=nil{t.Fatal(e)}}
+  return "",false
+ }
+ refuse(ctx)
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||hits==0{t.Fatal(j,e,hits)}
+ x,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
+ r.onRoute=nil
+ refuse(ctx)
+ if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,j){t.Fatal(saved,e)}
+ // A competing durable initial record is not adopted by initial entry.
+ // It may only proceed via a fresh explicit pending recovery selection.
+ life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil||life.PendingDigest!=x{t.Fatal(life,e)}
+ pending,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,InspectPartialForward);if e!=nil{t.Fatal(e)}
+ out,e:=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,pending,ExecutePartialForwardResume)
+ if e!=nil||!out.Complete||files.raw!=raw{t.Fatal(out,e)}
+ assertPartialDone(t,f,*selected.Removal.Plan)
 }
