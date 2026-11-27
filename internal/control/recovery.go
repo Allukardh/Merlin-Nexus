@@ -151,6 +151,7 @@ func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate Recov
  if rec.Activation!=nil{return fail(fmt.Errorf("activation requires dedicated recovery"))}
  if rec.Retirement!=nil{return fail(fmt.Errorf("retirement requires dedicated recovery"))}
  if rec.Forward!=nil{return fail(fmt.Errorf("forward convergence requires dedicated recovery"))}
+ if rec.PartialRemoval!=nil{return fail(fmt.Errorf("partial removal requires dedicated recovery; execution not enabled"))}
  if (rec.Transition.PreviousIntentFingerprint!="")!=intentOnly{return fail(fmt.Errorf("journal intent kind does not match recovery entry"))}
  side,err:=gate.Identify(ctx,*rec);if err!=nil{return fail(err)}
  out.Side=side

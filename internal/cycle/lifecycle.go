@@ -43,6 +43,7 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
   }
   // The new explicit zero intent is distinct from the abandoned selected
   // fingerprint. Only these dedicated recovery proposals may cross it.
+  if pending.PartialRemoval!=nil{return block("partial removal evidence present; execution not enabled")}
   if pending.InitialAbort!=nil{
    if e=pendingInitialAbortScope(p,boot,prior,*pending,current,lan,now);e!=nil{return block("pending initial abort scope: "+e.Error())}
    return lifecycle("recover_initial_abort","pending guarded abandonment requires dedicated recovery",false)
