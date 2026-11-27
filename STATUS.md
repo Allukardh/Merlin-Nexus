@@ -216,9 +216,9 @@ Expanded retirement lifecycle offline feature complete (five preceding workflows
 - 03b2a56b7b3c8af5533c08cce17738ce684e1048 / [46013513032](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013513032) — SUCCESS: all-host native main route proof under lock.
 - 9d1cc5ab76f168b9d4533b50dbe471b23fc04d9b / [46013590879](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013590879) — SUCCESS: original phase/prior matrix and refusal tests.
 - 5037c966915f8529e6d3534bb7817820a7673475 / [46013707948](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013707948) — SUCCESS: separate journal evidence and execution isolation.
-- cf33b5842336032b7aeecfa8f385d5bd6b63fe6d / [46013806060](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013806060) — vet/unit/race PASS, full CI pending: typed record round trip and tamper tests.
+- cf33b5842336032b7aeecfa8f385d5bd6b63fe6d / [46013806060](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013806060) — SUCCESS: typed record round trip and tamper tests.
 - 46d6acf32b4cfe2260d57dbe86ec904f0b0037cf / [46013903706](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013903706) — vet/unit PASS, full CI pending: initial attachment prefix and ordered detach/release/cleanup receipts.
 - b4e665027bd713a871322f3b33374335e6e28043 / [46013964453](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46013964453) — vet/unit PASS, full CI pending: phase-aware pending stage observer.
 - 1e1b538a776c693871da863fd3b0b86a36129ae8 / [46014042614](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014042614) — vet/unit PASS, full CI pending: pending receipt and live shape tests.
 - dfe1ca5c64e53ff7122cd48556fba6fd4b6b9713 / [46014140432](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014140432) — vet/unit PASS, full CI pending: locked pending typed inspection and coherent native proof.
-- 68062efd5886cae32a5180f7aa5039b4264c809a / [46014198894](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014198894) — vet PASS, full CI pending: pending proof boundary and prior identity tests.
+- 68062efd5886cae32a5180f7aa5039b4264c809a / [46014198894](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014198894) — vet/unit PASS, full CI pending: pending proof boundary and prior identity tests.
