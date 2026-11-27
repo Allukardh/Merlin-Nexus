@@ -1,12 +1,12 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Prior retirement CIs 45934008541, 45934050050, 45934090711 all SUCCESS. Dedicated retirement rollback implemented, initial vet/unit PASS, latest CI below. Reactivation remains pending. Operator authorizes offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — explicit idle activation foundation.** Starting main d90876c; rollback runs 45934491945/45934530808/45934599520 all SUCCESS. Build pure activation proposal and immutable journal validation; no kernel mutation until dedicated executor. Production gate CLOSED. Prior retirement CIs 45934008541, 45934050050, 45934090711 all SUCCESS. Dedicated retirement rollback implemented, initial vet/unit PASS, latest CI below. Reactivation remains pending. Operator authorizes offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main c02f622c15caa80abd5b46a899276f4da618a12f. Latest code d6fced1afff9383d159e9bbca4af6fd29c5751b8.
-- df5fdd73544e5347119628dcef78f370799ae295 / [45934491945](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934491945) — vet/unit PASS; full CI pending: dedicated guarded retirement rollback.
-- f7a38b060c0a5f2ccc74d089175febd32c59d1a1 / [45934530808](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934530808) — vet/unit PASS; full CI pending: rollback/retry, repeated interruption, missing guard and committed-idle refusal.
-- d6fced1afff9383d159e9bbca4af6fd29c5751b8 / [45934599520](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934599520) — pending at checkpoint: mixed rule deletion and failed prior route verification fixtures.
+- df5fdd73544e5347119628dcef78f370799ae295 / [45934491945](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934491945) — SUCCESS: dedicated guarded retirement rollback.
+- f7a38b060c0a5f2ccc74d089175febd32c59d1a1 / [45934530808](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934530808) — SUCCESS: rollback/retry, repeated interruption, missing guard and committed-idle refusal.
+- d6fced1afff9383d159e9bbca4af6fd29c5751b8 / [45934599520](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934599520) — SUCCESS: mixed rule deletion and failed prior route verification fixtures.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
