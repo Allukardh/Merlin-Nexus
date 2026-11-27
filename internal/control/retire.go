@@ -21,14 +21,18 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
 // Caller must independently decode the canonical typed record, serialize
 // with Nexus writers and validate native intent, committed side and LAN.
 // It does not authorize the existing or any future executor.
-func InspectExpandedRetirementStage(ctx context.Context,runner systemio.Runner,r Record)(DetachedPlan,error){
- if r.RetirementMode==""{return DetachedPlan{},fmt.Errorf("explicit retirement mode required")}
+type RetirementStageInspection struct {
+ Plan DetachedPlan `json:"plan"`
+ Chains map[string]firewall.Observation `json:"chains"`
+}
+func InspectExpandedRetirementStage(ctx context.Context,runner systemio.Runner,r Record)(RetirementStageInspection,error){
+ if r.RetirementMode==""{return RetirementStageInspection{},fmt.Errorf("explicit retirement mode required")}
  if r.Phase=="retire_prepare"{
-  for _,s:=range r.Stages{if s.Status!="started"&&s.Status!="created_complete"{return DetachedPlan{},fmt.Errorf("ambiguous retirement stage")}}
+  for _,s:=range r.Stages{if s.Status!="started"&&s.Status!="created_complete"{return RetirementStageInspection{},fmt.Errorf("ambiguous retirement stage")}}
  }
  o,e:=observeRetirementShape(ctx,runner,r)
- if e!=nil{return DetachedPlan{},e}
- return o.plan,nil
+ if e!=nil{return RetirementStageInspection{},e}
+ return RetirementStageInspection{Plan:o.plan,Chains:o.chains},nil
 }
 
 func observeRetirementShape(ctx context.Context,runner systemio.Runner,r Record)(forwardObservation,error){
