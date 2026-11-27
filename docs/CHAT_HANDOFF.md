@@ -1,12 +1,12 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-26.** Production gate CLOSED. Corrected native removal CI 45930987432 SUCCESS (including ARM64). Native-only convergence now has immutable journal format and read-only canonical proposal/inspection; no mutating executor or resume. Operator authorizes independent offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — forward executor, 2026-11-27.** Starting main 1b730b6; corrected fixture CI 45931658632 SUCCESS. Implement forward-only locked execution and narrow guarded resume; retain journal on failure, no generic rollback. Production gate CLOSED. Corrected native removal CI 45930987432 SUCCESS (including ARM64). Native-only convergence now has immutable journal format and read-only canonical proposal/inspection; no mutating executor or resume. Operator authorizes independent offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main cc52d34195cc42ee277dbd4a46bd871633718c70; corrected removal code 281d0cd2e1046665a74597869e11a05ff6258260. Latest code 44ff9538536434daf552d243453d27587ff6fe68.
 - c098142e3e4df069ef0609a186b42e44560672a0 / [45931500238](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45931500238) — SUCCESS: immutable forward payload, typed canonical proposal, read-only native split-path inspection.
 - e5d5153510f17f9fcc503287a03534a836020cff / [45931533691](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45931533691) — FAILURE (unused runtime import): combined forward proposal, serialization, tamper and scope refusal tests.
-- 44ff9538536434daf552d243453d27587ff6fe68 / [45931658632](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45931658632) — pending: corrected unused import in forward proposal fixture.
+- 44ff9538536434daf552d243453d27587ff6fe68 / [45931658632](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45931658632) — SUCCESS: corrected unused import in forward proposal fixture.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
