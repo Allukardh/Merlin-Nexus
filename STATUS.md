@@ -51,7 +51,7 @@ All six prior-session code workflows completed SUCCESS: 45863570269, 45863846102
 - f0f4faaaa08459042bdb3a6aff99732b8c34efbf / 45927544571 SUCCESS: monotonic repair phases.
 - 458230ae739c7b23c9e270ba673ceaf54d28b467 / 45927625104 FAILURE: extra closing brace in TCP endpoint list.
 - e2e5822cb8df27b8cc9f7a53d7b83da7e910b5d2 / 45927660114 FAILURE: inherited syntax error; adds independent TCP fixtures.
-- 574cff2f258618dc7dc9410bf992e28cd4421a51 / [45927715329](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45927715329) — pending full CI; vet and unit PASS: syntax corrected; corroboration tests.
+- 574cff2f258618dc7dc9410bf992e28cd4421a51 / [45927715329](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45927715329) — SUCCESS: syntax corrected; corroboration tests.
 
 ## Open gates
 Verify latest TCP CI before promotion. Then implement explicit VPN Director/profile/LAN reconciliation with stable device identity, preserve valid assignments/counters, controlled bootstrap/canary. Prepare/guard repair interruption, ambiguous creation, lost guards, bootstrap rollback and native conflicts remain gated. Then lifecycle/coalescing/scheduler, installer/migration and physical tests. No live CLI, no ASUS changes. TCP is optional diagnostic, not automatic scheduler; corroborates sampled path-specific failure, not provider cause. Real binding/targets, DNS, NAT66, native kill switch and gaming delay require physical evidence.
