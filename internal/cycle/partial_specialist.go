@@ -50,7 +50,15 @@ func(g IntentGate)InspectPartialSpecialist(ctx context.Context,c control.Control
  if e:=g.partialAdapters(c);e!=nil{return out,e}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release());if err!=nil{out=PartialSpecialistInspection{}}}()
- if e=ctx.Err();e!=nil{return out,e}
+ return g.inspectPartialSpecialistLocked(ctx,c,p,expected,choice)
+}
+
+// Caller holds the control lock. The explicit writer's first audit can
+// repeat the same selection without recursively acquiring that lock.
+func(g IntentGate)inspectPartialSpecialistLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected LifecycleInspection,choice PartialInspectionChoice)(out PartialSpecialistInspection,err error){
+ defer func(){if err!=nil{out=PartialSpecialistInspection{}}}()
+ if !partialChoiceAllowed(expected,choice){return out,fmt.Errorf("explicit eligible partial inspection choice required")}
+ if e:=ctx.Err();e!=nil{return out,e}
  got,e:=g.MetadataGate.inspectLifecycleLocked(ctx,c,p,"","");if e!=nil{return out,e}
  if !reflect.DeepEqual(got,expected)||!partialChoiceAllowed(got,choice){return out,fmt.Errorf("partial lifecycle observation changed")}
  var stage control.PartialRemovalStageInspection
