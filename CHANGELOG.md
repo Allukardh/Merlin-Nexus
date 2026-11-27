@@ -98,3 +98,7 @@
 - Classify selected/zero/unconfirmed empty/unavailable/invalid; strict primary fallback only on not-exist.
 - Clean idle state with no owned policy, locked double audit and no probes or kernel writes; doctor identifies idle.
 - Pure last-host retirement proposal with restorable prior overlay and no final chains, dedicated executor/recovery pending. CI in STATUS.
+
+### Last-host retirement
+- Immutable retirement journal, typed canonical prior and idle records, temporary guard receipts and guarded exact removal without replacement final chains.
+- Resume forward completion only; native dual-family route simulation before idle persistence and guard release. Explicit rollback and activation pending. Combined fixtures and CI in STATUS.

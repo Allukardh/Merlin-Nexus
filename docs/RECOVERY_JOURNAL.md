@@ -16,3 +16,5 @@ Forward_* phases carry immutable before/after runtime payloads and integrity dig
 Forward payload guard_protocol and ordered guards receipts distinguish started/attached from unrecorded jumps. Only exact prior ledger, confirmed stages and safe live parent order permit early resume. Doctor reports diagnostics, not recovery permission.
 
 Repair journals may now carry repair.initial_attached and ordered repair.guards receipts. Early resume requires the exact initial ledger and initial jump positions, confirmed stage prefix and known guard order. Legacy early records and ambiguous ownership remain gated. Diagnostic evidence is not authorization.
+
+Retire_* phases use a dedicated retirement payload holding complete immutable prior and idle records, digest checks, ordered stage and guard receipts, no desired final chains. Generic recovery refuses retirement. Internal forward completion and resume require verified explicit zero intent and native return; explicit rollback remains pending. See IDLE_LIFECYCLE.md.

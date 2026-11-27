@@ -39,4 +39,4 @@ Latest forward CI in STATUS. No live controller.
 
 Forward executor initial CI PASS, combined fixtures CI PASS; early recovery latest CI in STATUS. No live mutation command.
 
-[Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and pure last-host retirement proposal; no retirement/reactivation executor or live command. Raw empty source remains unconfirmed.
+[Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and last-host retirement internal forward executor and resume; explicit rollback and reactivation pending. No live command. Raw empty source remains unconfirmed.
