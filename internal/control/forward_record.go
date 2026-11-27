@@ -17,6 +17,9 @@ import(
 type ForwardPayload struct{
  Before json.RawMessage `json:"before"`
  After json.RawMessage `json:"after"`
+ // GuardProtocol distinguishes new receipts from older preview journals.
+ GuardProtocol bool `json:"guard_protocol,omitempty"`
+ Guards []StageEvidence `json:"guards,omitempty"`
 }
 func compactDigest(raw json.RawMessage)(string,error){
  var b bytes.Buffer
@@ -33,11 +36,29 @@ func(r Record)validateForward()error{
  b,e:=compactDigest(r.Forward.After);if e!=nil{return e}
  if a!=r.Identity.BeforeDigest||b!=r.Identity.AfterDigest{return fmt.Errorf("forward payload digest mismatch")}
  if len(r.Firewall.Before)!=3||len(r.Firewall.After.Final)!=3||len(r.Firewall.After.Temporary)!=2||len(r.Firewall.After.AffectedMACs)==0{return fmt.Errorf("incomplete forward firewall plan")}
+ if e:=r.validateForwardGuards();e!=nil{return e}
  // After staging, all objects must have confirmed creation.
  if r.Phase!="forward_prepare"{
   all,e:=r.plannedChains();if e!=nil{return e}
   if len(r.Stages)!=len(all){return fmt.Errorf("incomplete forward stages")}
   for _,s:=range r.Stages{if s.Status!="created_complete"{return fmt.Errorf("unconfirmed forward stage")}}
+ }
+ return nil
+}
+
+func(r Record)validateForwardGuards()error{
+ f:=r.Forward
+ if !f.GuardProtocol{
+  if len(f.Guards)!=0{return fmt.Errorf("guard receipts without protocol")}
+  return nil // older preview records: no early guard resume
+ }
+ if len(f.Guards)>2{return fmt.Errorf("too many guard receipts")}
+ if r.Phase=="forward_prepare"&&len(f.Guards)!=0{return fmt.Errorf("premature guard receipt")}
+ for i,v:=range f.Guards{
+  if v.Name!=r.Firewall.After.Temporary[i].Name||(v.Status!="started"&&v.Status!="attached")||(i<len(f.Guards)-1&&v.Status!="attached"){return fmt.Errorf("invalid guard receipt")}
+ }
+ if r.Phase!="forward_prepare"&&r.Phase!="forward_guard"{
+  if len(f.Guards)!=2||f.Guards[1].Status!="attached"{return fmt.Errorf("incomplete guard receipts")}
  }
  return nil
 }

@@ -35,7 +35,7 @@ func PrepareForward(p config.AdaptiveProfile,boot string,prior runtime.Record,sa
  fw,e:=firewall.Build(a.Projection,b.Projection,a.LAN,b.Kernel.Slot);if e!=nil{return out,e}
  x,e:=runtime.Digest(a);if e!=nil{return out,e};y,e:=runtime.Digest(b);if e!=nil{return out,e}
  rawA,e:=json.Marshal(a);if e!=nil{return out,e};rawB,e:=json.Marshal(b);if e!=nil{return out,e}
- out=control.Record{Schema:control.Schema,Phase:"forward_prepare",UpdatedUnix:now,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Previous:a.Kernel.Assignments,Desired:b.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:boot,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{Before:a.Kernel.Chains,After:fw},Forward:&control.ForwardPayload{Before:rawA,After:rawB}}
+ out=control.Record{Schema:control.Schema,Phase:"forward_prepare",UpdatedUnix:now,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Previous:a.Kernel.Assignments,Desired:b.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:boot,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{Before:a.Kernel.Chains,After:fw},Forward:&control.ForwardPayload{Before:rawA,After:rawB,GuardProtocol:true}}
  return out,out.Validate()
 }
 func validateForwardPair(a,b runtime.Record)error{

@@ -73,6 +73,11 @@ func observeForward(ctx context.Context,runner systemio.Runner,r Record)(forward
   switch r.Phase{
   case "forward_guard":
    if b.Attached||!(a.First&&!t.Attached||t.First&&a.Position==2){return o,fmt.Errorf("unexpected guard insertion state")}
+   if r.Forward.GuardProtocol{
+    status:="not_started";if i<len(r.Forward.Guards){status=r.Forward.Guards[i].Status}
+    if status=="attached"&&!t.Attached{return o,fmt.Errorf("confirmed guard disappeared")}
+    if status=="not_started"&&t.Attached{return o,fmt.Errorf("unexpected unrecorded guard jump")}
+   }
   case "forward_rules":
    if !t.First||a.Position!=2||b.Attached{return o,fmt.Errorf("guarded prior order changed")}
   case "forward_attach":
@@ -98,7 +103,11 @@ func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardG
  if resume{
   if pending==nil{return out,nil}
   rec=*pending
-  if rec.Forward==nil||rec.Phase=="forward_prepare"||rec.Phase=="forward_guard"{return fail(fmt.Errorf("forward phase not eligible for resume"))}
+  if rec.Forward==nil{return fail(fmt.Errorf("not a forward journal"))}
+  if rec.Phase=="forward_guard"&&!rec.Forward.GuardProtocol{return fail(fmt.Errorf("legacy guard phase lacks receipts"))}
+  if rec.Phase=="forward_prepare"{
+   for _,v:=range rec.Stages{if v.Status!="created_complete"&&v.Status!="started"{return fail(fmt.Errorf("ambiguous or partial stage requires explicit recovery"))}}
+  }
  }else{
   if pending!=nil{return out,ErrRecoveryRequired}
   rec,e=g.Prepare(ctx);if e!=nil{return out,e}
@@ -113,11 +122,20 @@ func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardG
  if _,e=check();e!=nil{if resume{return fail(e)};return out,e}
  if !resume{
   if e=c.Journal.Save(rec);e!=nil{return out,e}
+ }
+ if rec.Phase=="forward_prepare"{
   all,e:=rec.plannedChains();if e!=nil{return fail(e)}
-  for _,v:=range all{
+  for i,v:=range all{
    if _,e=check();e!=nil{return fail(e)}
-   if e=rec.updateStage(v,"started");e!=nil{return fail(e)}
-   if e=c.Journal.Save(rec);e!=nil{return fail(e)}
+   if i<len(rec.Stages){
+    if rec.Stages[i].Status=="created_complete"{continue}
+    // A started but absent chain is safe to create anew. Matching
+    // existing objects without creation confirmation are NEVER adopted.
+    if rec.Stages[i].Status!="started"{return fail(fmt.Errorf("stage not eligible"))}
+   }else{
+    if e=rec.updateStage(v,"started");e!=nil{return fail(e)}
+    if e=c.Journal.Save(rec);e!=nil{return fail(e)}
+   }
    created,se:=d.StageTracked(ctx,v)
    status:="uncertain";if created{status="created_partial";if se==nil{status="created_complete"}}
    if e=rec.updateStage(v,status);e!=nil{return fail(e)}
@@ -126,10 +144,23 @@ func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardG
    if !created{return fail(fmt.Errorf("unconfirmed forward creation"))}
   }
   if _,e=check();e!=nil{return fail(e)}
+  // Existing preparation records can be upgraded only while all
+  // guards are detached and the old ledger/first chains are intact.
+  rec.Forward.GuardProtocol=true
   if e=phase("forward_guard");e!=nil{return fail(e)}
-  for _,v:=range rec.Firewall.After.Temporary{
+ }
+ if rec.Phase=="forward_guard"{
+  for i,v:=range rec.Firewall.After.Temporary{
+   o,e:=check();if e!=nil{return fail(e)}
+   if i<len(rec.Forward.Guards)&&rec.Forward.Guards[i].Status=="attached"{continue}
+   if i==len(rec.Forward.Guards){
+    rec.Forward.Guards=append(rec.Forward.Guards,StageEvidence{Name:v.Name,Status:"started"})
+    if e=c.Journal.Save(rec);e!=nil{return fail(e)}
+   }
+   if !o.chains[v.Name].Attached{if e=d.AttachFirst(ctx,v);e!=nil{return fail(e)}}
    if _,e=check();e!=nil{return fail(e)}
-   if e=d.AttachFirst(ctx,v);e!=nil{return fail(e)}
+   rec.Forward.Guards[i].Status="attached"
+   if e=c.Journal.Save(rec);e!=nil{return fail(e)}
   }
   if _,e=check();e!=nil{return fail(e)}
   if e=phase("forward_rules");e!=nil{return fail(e)}
