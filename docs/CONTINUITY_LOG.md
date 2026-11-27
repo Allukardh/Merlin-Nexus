@@ -164,3 +164,6 @@ Four preceding workflows SUCCESS, cumulative ARM64 artifact metadata verified. A
 
 ## 2026-11-27 — exclusive routing green; historical new-start closure
 Five previous workflows SUCCESS, cumulative artifact metadata verified. Ordinary direct Execute and intentObserver admission refuse new removals, including forged labels; metadata check refuses removal under lock. Retain pure historical planning and existing journal recovery; historical simulator adapter in _test.go only, no production compatibility switch. Add independent refusal and historical recovery-to-dedicated-entry tests. Four new CI runs pending; no local or hardware execution.
+
+## 2026-11-27 — historical closure green; manual evidence contract
+Four previous workflows SUCCESS; cumulative artifact metadata verified. Added unified versioned manual partial inspection/execution with separate explicit choices and bounded canonical wire evidence, hash/profile/target binding, raw payload canonical verification, existing locked reproof. Tests for all four choices, replay, malformed/forged evidence and no worker event consumption. Six CI runs pending. No local or hardware execution, production gate remains closed.
