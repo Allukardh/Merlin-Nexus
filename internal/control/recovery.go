@@ -19,12 +19,14 @@ const (
 type DetachedPlan struct{
  Side RecoverySide
  Active []firewall.Chain
+ Release []firewall.Chain // confirmed temporary jumps still attached
  Remove []firewall.Chain
  Observed []firewall.Chain // exact current specs, including detached partial prefixes
  Ledger kernelrules.Ledger
 }
 type RecoveryResult struct{
  Side RecoverySide `json:"side,omitempty"`
+ Released []string `json:"released,omitempty"`
  Removed []string `json:"removed,omitempty"`
  Cleared bool `json:"cleared"`
 }
@@ -35,14 +37,20 @@ type RecoveryGate interface{
  VerifyNative(context.Context,Record,DetachedPlan)error
 }
 func(r Record) DetachedPlan(ctx context.Context,runner systemio.Runner,side RecoverySide)(DetachedPlan,error){
+ return r.recoveryPlan(ctx,runner,side,false)
+}
+func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side RecoverySide,release bool)(DetachedPlan,error){
  p:=DetachedPlan{Side:side}
  if err:=r.Validate();err!=nil{return p,err}
  if r.Identity==nil||r.Firewall==nil||runner==nil{return p,fmt.Errorf("recovery identity and firewall record required")}
- switch r.Phase{
+ if release{
+  if side!=AfterSide||!r.canResumeRelease(){return p,fmt.Errorf("guard release requires exact committed after-state")}
+ }else{switch r.Phase{
  case "begin","prepare","recheck":
   if side!=BeforeSide{return p,fmt.Errorf("pre-cutover phase requires prior state")}
  case "cleanup","finished":
  default:return p,fmt.Errorf("phase %s requires guarded recovery or operator review",r.Phase)
+ }
  }
  all,e:=r.plannedChains();if e!=nil{return p,e}
  if side==BeforeSide{
@@ -55,6 +63,9 @@ func(r Record) DetachedPlan(ctx context.Context,runner systemio.Runner,side Reco
  raw6,e:=runner.Run(ctx,"ip","-6","rule","show");if e!=nil{return p,e}
  if e=p.Ledger.Verify(raw4,raw6);e!=nil{return p,e}
  d:=firewall.Driver{Runner:runner}
+ if release&&(len(r.Firewall.After.Final)!=3||len(r.Firewall.After.Temporary)!=2||len(r.Stages)!=len(all)){return p,fmt.Errorf("incomplete guard release evidence")}
+ temporary:=map[string]bool{}
+ for _,c:=range r.Firewall.After.Temporary{temporary[c.Name]=true}
  active:=map[string]bool{}
  for _,c:=range p.Active{
   active[c.Name]=true
@@ -76,6 +87,16 @@ func(r Record) DetachedPlan(ctx context.Context,runner systemio.Runner,side Reco
  }
  for i,c:=range all{
   confirmed:=i<len(r.Stages)&&(r.Stages[i].Status=="created_complete"||r.Stages[i].Status=="created_partial")
+  if release{
+   if !confirmed||r.Stages[i].Status!="created_complete"{return p,fmt.Errorf("unconfirmed completed stage %s",c.Name)}
+   if temporary[c.Name]{
+    o,e:=d.Inspect(ctx,c);if e!=nil{return p,e}
+    if !o.Complete||(o.Attached&&o.Position!=2){return p,fmt.Errorf("temporary guard missing, partial or misordered: %s",c.Name)}
+    p.Observed=append(p.Observed,c)
+    if o.Attached{p.Release=append(p.Release,c)}
+    continue
+   }
+  }
   if active[c.Name]{
    if !confirmed||r.Stages[i].Status!="created_complete"{return p,fmt.Errorf("active new chain creation unconfirmed")}
    continue
@@ -83,7 +104,10 @@ func(r Record) DetachedPlan(ctx context.Context,runner systemio.Runner,side Reco
   if e=detached(c,confirmed);e!=nil{return p,e}
  }
  for _,c:=range r.Firewall.Before{
-  if !active[c.Name]{if e=detached(c,true);e!=nil{return p,e}}
+  if !active[c.Name]{
+   if release{o,e:=d.Inspect(ctx,c);if e!=nil{return p,e};if !o.Complete||o.Attached{return p,fmt.Errorf("old chain changed before cleanup: %s",c.Name)}}
+   if e=detached(c,true);e!=nil{return p,e}
+  }
  }
  return p,nil
 }
@@ -91,6 +115,18 @@ func(r Record) DetachedPlan(ctx context.Context,runner systemio.Runner,side Reco
 // coherent. It never changes a policy rule, attaches/detaches a jump, or
 // releases a guard. Any uncertainty leaves the journal in place.
 func(c Controller) RecoverDetached(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(out RecoveryResult,err error){
+ return c.recover(ctx,runner,gate,false)
+}
+
+// RecoverCommitted additionally resumes a partially released guard, but only
+// when the exact next committed policy is already active. No route writes.
+func(c Controller) RecoverCommitted(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
+ return c.recover(ctx,runner,gate,true)
+}
+func(r Record)canResumeRelease()bool{
+ return r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
+}
+func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease bool)(out RecoveryResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("recovery adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -99,13 +135,28 @@ func(c Controller) RecoverDetached(ctx context.Context,runner systemio.Runner,ga
  fail:=func(e error)(RecoveryResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  side,err:=gate.Identify(ctx,*rec);if err!=nil{return fail(err)}
  out.Side=side
+ release:=allowRelease&&rec.canResumeRelease()
  inspect:=func()(DetachedPlan,error){
   fresh,e:=gate.Identify(ctx,*rec);if e!=nil{return DetachedPlan{},e}
   if fresh!=side{return DetachedPlan{},fmt.Errorf("committed recovery side changed")}
-  p,e:=rec.DetachedPlan(ctx,runner,side);if e!=nil{return p,e}
+  p,e:=rec.recoveryPlan(ctx,runner,side,release);if e!=nil{return p,e}
   return p,gate.VerifyNative(ctx,*rec,p)
  }
  d:=firewall.Driver{Runner:runner}
+ if release{
+  for{
+   p,e:=inspect();if e!=nil{return fail(e)}
+   if len(p.Release)==0{break}
+   target:=p.Release[0]
+   if e=d.Detach(ctx,target);e!=nil{return fail(e)}
+   out.Released=append(out.Released,target.Name)
+  }
+  // Both guards are detached and exact committed policy was reverified.
+  // Record cleanup before any deletion so a later crash can resume it.
+  rec.Phase="cleanup"
+  if e:=c.Journal.Save(*rec);e!=nil{return fail(e)}
+  release=false
+ }
  // Revalidate all active/remaining objects before each detached removal.
  // A retry after partial cleanup is possible without inventing ownership.
  for{
