@@ -15,7 +15,8 @@ import (
 
 // Fixture-only reversal of a real interrupted forward transaction. Each
 // operation is manually performed after the read-only observer accepts
-// the started receipt; this is not a reverse executor or durable journal.
+// the started receipt. The fixture also persists and inspects each reverse
+// receipt; it is not a reverse executor.
 func TestPartialReverseStageAllBoundaries(t *testing.T){
  ctx:=context.Background();f,_,g,p,prior:=partialProofFixture(t,true)
  v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil||v.Plan==nil{t.Fatal(v,e)}
@@ -52,9 +53,26 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
  next:=origin.Firewall.After.Final[0]
  if e=d.Detach(ctx,next);e!=nil{t.Fatal(e)};if e=d.AttachFirst(ctx,next);e!=nil{t.Fatal(e)}
  if o:=mustObserve();!reflect.DeepEqual(o,first){t.Fatal("fixture did not restore origin")}
+ rev,e:=control.NewPartialReverseRecord(origin,digest,first);if e!=nil{t.Fatal(e)}
+ persist:=func(candidate control.Record)control.Record{
+  t.Helper();if e:=f.ctl.Journal.Save(candidate);e!=nil{t.Fatal(e)}
+  saved,e:=f.ctl.Journal.Load();if e!=nil||saved==nil{t.Fatal(saved,e)}
+  return *saved
+ }
+ rev=persist(rev)
+ pending:=func(want string){
+  t.Helper();x,e:=control.RecordFingerprint(rev);if e!=nil{t.Fatal(e)}
+  n:=f.k.writes;out,e:=g.InspectPendingPartialReverse(ctx,f.ctl,p,x)
+  if e!=nil||!out.EvidenceComplete||out.ProofBoundary!=want||out.ApplyEnabled||out.JournalFingerprint!=x||f.k.writes!=n{t.Fatal(out,e)}
+  if want=="restored"&&!out.Restored.Complete{t.Fatal(out)}
+ }
+ boundary:=func()string{if rev.Phase=="partial_reverse_rules"||rev.Phase=="partial_reverse_swap"{return "retained_only"};return "restored"}
+ pending("retained_only")
  for i,s:=range plan.Steps{
   rows=append(rows,control.StageEvidence{Name:s.Kind+"/"+s.Name,Status:"started"})
   o:=mustObserve()
+  rev,e=control.AdvancePartialReverseReceipt(rev,s.Kind+"/"+s.Name,"started");if e!=nil{t.Fatal(e)};rev=persist(rev)
+  pending(boundary())
   c:=chains[s.Name]
   switch s.Kind{
   case "restore_rule":
@@ -69,13 +87,16 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
   default:t.Fatal("unknown reverse operation",s)
   }
   mustObserve()
+  pending(boundary())
   rows[i].Status="complete"
+  rev,e=control.AdvancePartialReverseReceipt(rev,s.Kind+"/"+s.Name,"complete");if e!=nil{t.Fatal(e)};rev=persist(rev)
   mustObserve()
+  pending(boundary())
  }
  out:=mustObserve()
  if !reflect.DeepEqual(out.Plan.Ledger,origin.Before)||!reflect.DeepEqual(out.Plan.Observed,origin.Firewall.Before){t.Fatal(out)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
- if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal("fixture modified durable origin",j,e)}
+ if j,e:=f.ctl.Journal.Load();e!=nil||j==nil||j.Phase!="partial_reverse_done"{t.Fatal(j,e)}else{got,e:=j.PartialReverseOrigin();if e!=nil||!reflect.DeepEqual(got,origin){t.Fatal("fixture modified durable origin",got,e)}}
  for _,c:=range origin.Firewall.Before{
   tab:=f.k.tables[c.Binary+"/"+c.Table]
   if strings.Join(tab.chains[tab.parent][0]," ")!="-j "+c.Name{t.Fatal("prior not first",c.Name)}
