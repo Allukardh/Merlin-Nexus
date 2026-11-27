@@ -133,3 +133,28 @@ func TestPartialSpecialistBoundExecutionRejectsChangedPersistSide(t *testing.T){
   assertPartialDone(t,f,*a.Plan)
  }
 }
+
+func TestPartialSpecialistBoundExecutionDoesNotFallbackOnProofFailure(t *testing.T){
+ ctx:=context.Background()
+ f,files,g,p,prior:=partialProofFixture(t,true)
+ a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+ g.Runner=reverseOriginRunner{f.k,true}
+ func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+ g.Runner=f.k
+ life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+ selected,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,InspectPartialForward);if e!=nil{t.Fatal(e)}
+ // Mixed rule proof is retained-only. A subsequent failed native
+ // return proof must stop forward at verify, not switch to reversal.
+ f.k.nativeReturnWrong6=true
+ raw:=files.raw;n:=f.k.writes
+ out,e:=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,ExecutePartialForwardResume)
+ if e==nil||out.Complete||out.Reverse!=nil||out.Forward==nil||out.Forward.Committed||!f.k.guarded()||f.k.writes!=n||files.raw!=raw{t.Fatal(out,e)}
+ origin,_:=expandedPending(t,f,"partial_verify")
+ if origin.PartialRemoval.Reverse!=nil{t.Fatal("unexpected reverse journal")}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+ selected,e=g.InspectPartialSpecialist(ctx,f.ctl,p,life,InspectPartialReverseStart);if e!=nil{t.Fatal(e)}
+ out,e=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,ExecutePartialReverseStart)
+ if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||files.raw!=raw{t.Fatal(out,e)}
+ assertPartialReverseDone(t,f,prior,*a.Plan)
+}
