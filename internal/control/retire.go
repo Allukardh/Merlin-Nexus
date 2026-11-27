@@ -21,14 +21,15 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
  o.plan.Ledger.IPv6,e=knownSubset(kernelrules.V6,b,r.Before.IPv6,nil);if e!=nil{return o,e}
  switch r.Phase{
  case "retire_prepare","retire_guard":if !reflect.DeepEqual(o.plan.Ledger,r.Before){return o,fmt.Errorf("prior retirement ledger changed")}
- case "retire_rules":
+ case "retire_rules","retire_rollback":
+ case "retire_rollback_release","retire_rollback_cleanup":if !reflect.DeepEqual(o.plan.Ledger,r.Before){return o,fmt.Errorf("restored retirement ledger incomplete")}
  default:if len(o.plan.Ledger.IPv4)+len(o.plan.Ledger.IPv6)!=0{return o,fmt.Errorf("retirement ledger not empty")}
  }
  d:=firewall.Driver{Runner:runner}
  for i,c:=range append(append([]firewall.Chain{},r.Firewall.Before...),r.Firewall.After.Temporary...){
   v,e:=d.Inspect(ctx,c);if e!=nil{return o,e}
   o.chains[c.Name]=v
-  if r.Phase=="retire_cleanup"{if v.Attached{return o,fmt.Errorf("retirement cleanup chain attached")}}else if r.Phase=="retire_prepare"&&i>=3{
+  if r.Phase=="retire_cleanup"||(r.Phase=="retire_rollback_cleanup"&&i>=3){if v.Attached{return o,fmt.Errorf("retirement cleanup chain attached")}}else if r.Phase=="retire_prepare"&&i>=3{
    j:=i-3
    if j<len(r.Stages)&&r.Stages[j].Status=="created_complete"{if !v.Complete||v.Attached{return o,fmt.Errorf("confirmed retirement stage changed")}}else if v.Exists{return o,fmt.Errorf("unconfirmed retirement stage exists")}
   }else if !v.Complete{return o,fmt.Errorf("retirement chain missing or partial")}
@@ -39,7 +40,8 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
   if i==2{
    switch r.Phase{
    case "retire_prepare","retire_guard","retire_rules":if !a.First{return o,fmt.Errorf("prior mark jump changed")}
-   case "retire_detach":if a.Attached&&!a.First{return o,fmt.Errorf("prior mark order changed")}
+   case "retire_detach","retire_rollback":if a.Attached&&!a.First{return o,fmt.Errorf("prior mark order changed")}
+   case "retire_rollback_release","retire_rollback_cleanup":if !a.First{return o,fmt.Errorf("restored mark not first")}
    default:if a.Attached{return o,fmt.Errorf("retired mark attached")}
    }
    continue
@@ -56,13 +58,16 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
   case "retire_verify","retire_persist":if a.Attached||!t.First{return o,fmt.Errorf("retirement verification requires guards")}
   case "retire_release":if a.Attached||(t.Attached&&!t.First){return o,fmt.Errorf("unsafe retirement release")}
   case "retire_cleanup":if a.Attached||t.Attached{return o,fmt.Errorf("unsafe retirement cleanup")}
+  case "retire_rollback":if !(t.First&&(!a.Attached||a.Position==2)||a.First&&t.Position==2){return o,fmt.Errorf("unsafe retirement rollback order")}
+  case "retire_rollback_release":if !(t.First&&a.Position==2||a.First&&(!t.Attached||t.Position==2)){return o,fmt.Errorf("restored filter order incomplete")}
+  case "retire_rollback_cleanup":if !a.First||t.Attached{return o,fmt.Errorf("unsafe retirement rollback cleanup")}
   }
  }
  return o,nil
 }
 // Retire converges to explicit idle, never performs ordinary rollback.
 // A failure leaves durable evidence and may retain temporary protection.
-// Rollback is a separate future entry; no native Director writes.
+// Rollback is a separate entry; no native Director writes.
 func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(out ForwardResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("retirement adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
@@ -73,6 +78,7 @@ func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGat
  if resume{
   if j==nil{return out,nil};r=*j
   if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
+  if r.Phase=="retire_rollback"||r.Phase=="retire_rollback_release"||r.Phase=="retire_rollback_cleanup"{return fail(fmt.Errorf("retirement rollback requires dedicated entry"))}
  }else{
   if j!=nil{return fail(ErrRecoveryRequired)}
   r,e=g.Prepare(ctx);if e!=nil{return out,e}

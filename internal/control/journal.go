@@ -42,7 +42,7 @@ type Record struct {
 
 func validPhase(s string)bool{
 	switch s{
-	case "retire_prepare","retire_guard","retire_rules","retire_detach","retire_verify","retire_persist","retire_release","retire_cleanup","forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
+	case "retire_rollback","retire_rollback_release","retire_rollback_cleanup","retire_prepare","retire_guard","retire_rules","retire_detach","retire_verify","retire_persist","retire_release","retire_cleanup","forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
 	default:return false
 	}
 }

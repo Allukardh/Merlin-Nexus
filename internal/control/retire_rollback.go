@@ -1,0 +1,85 @@
+package control
+
+import(
+ "context"
+ "errors"
+ "fmt"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+ "github.com/Allukardh/Merlin-Nexus/internal/runlock"
+ "github.com/Allukardh/Merlin-Nexus/internal/systemio"
+)
+type RetirementRollbackGate interface{
+ Audit(context.Context,Record,DetachedPlan)error
+ VerifyPrior(context.Context,Record)error
+}
+type RetirementRollbackResult struct{
+ Restored bool `json:"restored"`
+ Complete bool `json:"complete"`
+}
+// RollbackRetirement restores only a still-committed prior policy.
+// It does not reverse the operator's native zero selection. A later
+// cycle must reconcile it again. No rollback after idle persistence.
+func(c Controller)RollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate)(out RetirementRollbackResult,err error){
+ if runner==nil||g==nil{return out,fmt.Errorf("retirement rollback adapters required")}
+ lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
+ defer func(){err=errors.Join(err,lock.Release())}()
+ fail:=func(e error)(RetirementRollbackResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
+ j,e:=c.Journal.Load();if e!=nil{return fail(e)}
+ if j==nil{return out,nil}
+ r:=*j
+ if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
+ switch r.Phase{
+ case "retire_rules","retire_detach","retire_verify","retire_rollback","retire_rollback_release","retire_rollback_cleanup":
+ default:return fail(fmt.Errorf("retirement rollback phase not eligible"))
+ }
+ check:=func()(forwardObservation,error){o,e:=observeRetirement(ctx,runner,r);if e!=nil{return o,e};return o,g.Audit(ctx,r,o.plan)}
+ phase:=func(p string)error{r.Phase=p;return c.Journal.Save(r)}
+ if _,e=check();e!=nil{return fail(e)}
+ if r.Phase=="retire_rules"||r.Phase=="retire_detach"||r.Phase=="retire_verify"{
+  if e=phase("retire_rollback");e!=nil{return fail(e)}
+ }
+ d:=firewall.Driver{Runner:runner}
+ if r.Phase=="retire_rollback"{
+  for _,f:=range []kernelrules.Family{kernelrules.V4,kernelrules.V6}{
+   o,e:=check();if e!=nil{return fail(e)}
+   live,want:=o.plan.Ledger.IPv4,r.Before.IPv4
+   if f==kernelrules.V6{live,want=o.plan.Ledger.IPv6,r.Before.IPv6}
+   if e=kernelrules.Reconcile(ctx,runner,f,live,want);e!=nil{return fail(e)}
+  }
+  for _,v:=range r.Firewall.Before{
+   o,e:=check();if e!=nil{return fail(e)}
+   if !o.chains[v.Name].Attached{if e=d.AttachFirst(ctx,v);e!=nil{return fail(e)}}
+  }
+  // Verify the candidate coherent prior state before recording release.
+  candidate:=r;candidate.Phase="retire_rollback_release"
+  o,e:=observeRetirement(ctx,runner,candidate);if e!=nil{return fail(e)}
+  if e=g.Audit(ctx,candidate,o.plan);e!=nil{return fail(e)}
+  if e=g.VerifyPrior(ctx,candidate);e!=nil{return fail(e)}
+  if e=phase(candidate.Phase);e!=nil{return fail(e)}
+ }
+ if r.Phase=="retire_rollback_release"{
+  for _,v:=range r.Firewall.After.Temporary{
+   if _,e=check();e!=nil{return fail(e)}
+   if e=g.VerifyPrior(ctx,r);e!=nil{return fail(e)}
+   out.Restored=true
+   if e=d.Detach(ctx,v);e!=nil{return fail(e)}
+  }
+  if _,e=check();e!=nil{return fail(e)}
+  if e=phase("retire_rollback_cleanup");e!=nil{return fail(e)}
+ }
+ if r.Phase!="retire_rollback_cleanup"{return fail(fmt.Errorf("unexpected retirement rollback phase"))}
+ for _,v:=range r.Firewall.After.Temporary{
+  if _,e=check();e!=nil{return fail(e)}
+  if e=g.VerifyPrior(ctx,r);e!=nil{return fail(e)}
+  out.Restored=true
+  if e=d.RemoveDetached(ctx,v);e!=nil{return fail(e)}
+ }
+ o,e:=check();if e!=nil{return fail(e)}
+ if len(o.plan.Observed)!=3{return fail(fmt.Errorf("rollback temporary objects remain"))}
+ if e=g.VerifyPrior(ctx,r);e!=nil{return fail(e)}
+ if e=c.Journal.clear();e!=nil{return fail(e)}
+ out.Restored=true;out.Complete=true
+ return out,nil
+}

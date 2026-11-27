@@ -104,3 +104,19 @@ func(t retirementGate)Persist(ctx context.Context,r control.Record)error{
  if e=t.Verify(ctx,r);e!=nil{return e}
  return t.g.Store.Save(b,b.BootID)
 }
+
+func(g IntentGate)RollbackRetirement(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(control.RetirementRollbackResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.RetirementRollbackResult{},fmt.Errorf("incomplete retirement rollback adapters")}
+ return c.RollbackRetirement(ctx,g.Runner,retirementGate{g,p})
+}
+func(t retirementGate)VerifyPrior(ctx context.Context,r control.Record)error{
+ a,b,e:=t.state(ctx,r);if e!=nil{return e}
+ // The original committed digest must still be present. No restoration
+ // after idle persistence, and no rewriting native intent.
+ st,e:=t.g.Store.Load(a.BootID);if e!=nil{return e};if st==nil{return fmt.Errorf("prior record absent")}
+ x,e:=runtime.Digest(*st);if e!=nil{return e};if x!=r.Identity.BeforeDigest{return fmt.Errorf("prior record no longer committed")}
+ if _,e=t.native(ctx,a,b);e!=nil{return e}
+ ev,e:=routeverify.Verify(ctx,t.g.Runner,a.Projection,a.LAN.Interface,t.g.Target4,t.g.Target6)
+ if e!=nil||!ev.Complete{return fmt.Errorf("restored prior route not verified: %v",e)}
+ return nil
+}
