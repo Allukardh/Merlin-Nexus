@@ -4,6 +4,8 @@ import(
  "context"
  "errors"
  "fmt"
+ "reflect"
+ "sort"
 
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
@@ -62,7 +64,18 @@ func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,
    o,e:=check();if e!=nil{return fail(e)}
    live,want:=o.plan.Ledger.IPv4,r.Before.IPv4
    if f==kernelrules.V6{live,want=o.plan.Ledger.IPv6,r.Before.IPv6}
-   if e=kernelrules.Reconcile(ctx,runner,f,live,want);e!=nil{return fail(e)}
+   if expanded{
+    for _,v:=range want{
+     found:=false;for _,u:=range live{if u==v{found=true;break}}
+     if found{continue}
+     next:=append(append([]kernelrules.Rule(nil),live...),v)
+     sort.Slice(next,func(i,j int)bool{return next[i].Priority<next[j].Priority})
+     if e=kernelrules.Reconcile(ctx,runner,f,live,next);e!=nil{return fail(e)}
+     o,e=check();if e!=nil{return fail(e)}
+     live=o.plan.Ledger.IPv4;if f==kernelrules.V6{live=o.plan.Ledger.IPv6}
+     if !reflect.DeepEqual(live,next){return fail(fmt.Errorf("retirement ledger changed between restorations"))}
+    }
+   }else if e=kernelrules.Reconcile(ctx,runner,f,live,want);e!=nil{return fail(e)}
   }
   for _,v:=range r.Firewall.Before{
    o,e:=check();if e!=nil{return fail(e)}
