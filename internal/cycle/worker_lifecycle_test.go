@@ -226,3 +226,35 @@ func TestWorkerInitialAbortCancelledContextAndChangedIntent(t *testing.T){
  v,e=w.RunOnce(context.Background())
  if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
 }
+
+func TestWorkerPendingPartialNeverSelectsOrAcknowledgesRecovery(t *testing.T){
+ ctx:=context.Background()
+ for _,reverse:=range []bool{false,true}{
+  name:="forward";if reverse{name="reverse"}
+  t.Run(name,func(t *testing.T){
+   f:=cycle.NewPartialPendingWorkerFixture(t,reverse)
+   w,probes:=worker(t,f)
+   f.Advance(1910);enqueue(t,w,f,schedule.Director)
+   before:=mailbox(t,w,f);prior:=f.State();journal:=f.Journal();n:=f.Writes()
+   inspect,e:=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile)
+   if e!=nil||inspect.Proposal.Action!="blocked"||inspect.Partial==nil||!inspect.Partial.StructuralComplete{t.Fatal(inspect,e)}
+   want:=[]string{"inspect_forward","inspect_reverse_start"}
+   if reverse{want=[]string{"inspect_reverse_resume"}}
+   if !reflect.DeepEqual(inspect.Partial.Inspections,want){t.Fatal(inspect)}
+   for _,action:=range want{
+    out,e:=w.Dispatch(ctx,orchestrator.Work{Inspection:inspect,Action:action})
+    if e==nil||out.Complete||out.Reconciled||out.Probed||f.Writes()!=n||*probes!=0{t.Fatal(action,out,e)}
+   }
+   // Even a modified advisory with a forged action cannot reach a
+   // writer through the real adapter.
+   forged:=inspect;forged.Proposal.Action="recover_intent"
+   out,e:=w.Dispatch(ctx,orchestrator.Work{Inspection:forged,Action:"recover_intent"})
+   if e==nil||out.Complete||f.Writes()!=n||*probes!=0{t.Fatal(out,e)}
+   for _,now:=range []int64{1910,2220}{
+    f.Advance(now)
+    v,e:=w.RunOnce(ctx)
+    if e!=nil||v.Action!="blocked"||v.Status!="blocked"||v.CadenceRecorded||v.WorkCompleted||v.ApplyEnabled||*probes!=0||f.Writes()!=n||!f.Guarded()||!reflect.DeepEqual(f.State(),prior)||!reflect.DeepEqual(f.Journal(),journal)||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+   }
+  })
+ }
+}
