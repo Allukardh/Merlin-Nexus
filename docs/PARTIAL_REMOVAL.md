@@ -17,3 +17,19 @@ Separate journal, immutable canonical before/after pair and mode, strict prior/d
 
 ## Validation
 Pure matrix uses counterfactual three-host records derived from real bootstrap without installing synthetic policy; real two-host simulator covers native-only and shared overlay prior. Post-proof tests explicitly stage both guards before fixture-only rule convergence, not a complete transaction. Earlier failed CIs are recorded in STATUS and superseded by corrected cumulative head; verify final CI before promotion. Hardware timing, actual packet proof and firmware concurrency remain open.
+
+## Independent journal and forward stage contract — 2026-11-27
+The advisory plan now includes a canonical partial_prepare journal proposal. Record.PartialRemoval contains immutable before/after JSON, derived mode and ordered receipts. Separate typed decode reconstructs the retained subset and compares full runtime/transition/ledger/firewall/identity evidence, not merely hashes. Generic recovery and lifecycle remain blocked for partial journals. There is no rollback phase or executor yet even for a restorable candidate.
+
+| Phase | Required evidence |
+| --- | --- |
+| partial_prepare | exact old ledger and first old chains; confirmed stages detached; unconfirmed existing object refused |
+| partial_guard | all five stages complete; ordered guard started/attached receipts, old chain behind guard |
+| partial_swap | both guards confirmed; per parent new attached before old detached; exact contiguous prefix new, guard, old (mangle new, old) |
+| partial_rules | all new first, old detached; both guards intact; per-rule started/deleted receipt (IPv4 then IPv6), retained entries mandatory |
+| partial_verify | exact desired ledger and new first chains; both guards intact; full removed and retained route proof |
+| partial_persist | same shape; prior or desired committed record accepted only at this boundary |
+| partial_release | desired committed record; per-guard started/released receipt; repeated combined native and retained proof |
+| partial_cleanup | desired committed record, new first chains, guards detached; old/temporary cleanup receipts, only started accepts shrinking prefix/absence |
+
+Stage observer reads exact owned specs, receipts and rule sets; unattempted disappearance or reappearance of a completed removal blocks. Structural evidence alone does not validate canonical runtime policy or detect all foreign objects; the typed locked inspection also checks canonical decode, native scope, preflight/legacy, current committed state and journal before/after. Pending proof is before in prepare/guard/swap, retained_only during rule deletion, after in verify/persist/release/cleanup. Retained_only cannot authorize persist or release. Both the prior and desired marked-route simulations are bounded, not packet delivery. The first/old and new specs are identical for retained MACs by canonical construction. No claim of continuous real packet coverage under firmware races. Future executor must enforce the observation and write-ahead sequence, re-audit per individual write and preserve shared ledger, no state change until desired proof; reverse rollback needs separate contract. Current tests use fixture-only simulation of stage operations, including intentional coverage gap and missing-rule refusals. See STATUS for CI. Production gate CLOSED.

@@ -252,4 +252,14 @@ All five preceding abort lifecycle workflows verified SUCCESS; guarded abort off
 - c30347e20effda1c476d992dff8da753ef792064 / [46021756286](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021756286) — FAIL (superseded): shared WAN and multi-retained matrix; inherited unguarded fixture.
 - 73c39c1241ec779ba409d3cd3412a179abe5ffe5 / [46021854942](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021854942) — FAIL (superseded; inherited unguarded test fixture): intermediate ledger retained rule invariant.
 - c6b467d77dae3b5f016510dc1cb8aebc548812be / [46021897786](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021897786) — FAIL (superseded; inherited unguarded test fixture): retained ledger invariant tests.
-- 8ff897f9efbc193596e11ceb7bb934b37f185b9e / [46021950456](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021950456) — vet/unit PASS, full CI pending: fix route fixture by installing both guards.
+- 8ff897f9efbc193596e11ceb7bb934b37f185b9e / [46021950456](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021950456) — SUCCESS: fix route fixture by installing both guards.
+
+## Expanded partial removal journal and phase proof — 2026-11-27
+Previous cumulative 46021950456 verified full SUCCESS at 8ff897f9efbc193596e11ceb7bb934b37f185b9e. Seven code/test commits in new batch:
+- 514f52636bd551638631de356ab6fa4136cf7e6a / [46022965667](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46022965667) — SUCCESS: independent journal and ordered phase receipts with legacy isolation.
+- 32510905a370628939cbf527c395b3d2e36cad7f / [46023020447](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023020447) — vet/unit PASS, full CI pending: canonical immutable typed pair and advisory record.
+- 89ebefea0b066a18ff6e2467c80e9e81008f1162 / [46023107694](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023107694) — vet/unit PASS, full CI pending: structural phase observer and mandatory retained coverage.
+- db96bec6c6369cb63da99ac48ab2c93ad61473a3 / [46023187489](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023187489) — vet/unit PASS, full CI pending: journal round trip and tamper/isolation tests.
+- dfd4be826d311b3c860cbd4b6117a01302ece754 / [46023254138](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023254138) — vet/unit PASS, full CI pending: all forward stage receipt and retained coverage tests.
+- 4d8e094879475985a67ec5888f2a1f86a45969a1 / [46023345054](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023345054) — vet PASS, full CI pending: locked pending inspection with committed side and proof boundaries.
+- e6d4fd451ada0e020787fdfef448be697dcbc64c / [46023455655](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46023455655) — vet PASS, full CI pending: pending proof boundary and persist/release tests.
