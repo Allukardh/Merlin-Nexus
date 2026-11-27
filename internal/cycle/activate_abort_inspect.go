@@ -33,6 +33,11 @@ func(g IntentGate)InspectInitialAbort(ctx context.Context,c control.Controller,p
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""||digest==""{return out,fmt.Errorf("incomplete initial abort observation")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Record=nil;out.Routes.Complete=false}}()
+ return g.inspectInitialAbortLocked(ctx,c,p,digest)
+}
+
+// Caller holds the shared control lock.
+func(g IntentGate)inspectInitialAbortLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(out InitialAbortInspection,err error){
  j,e:=c.Journal.Load();if e!=nil{return out,e};if j==nil{return out,fmt.Errorf("original activation disappeared")}
  x,e:=control.RecordFingerprint(*j);if e!=nil{return out,e};if x!=digest{return out,fmt.Errorf("observed activation journal changed")}
  if !control.GuardedInitialAbortPhase(j.Phase)||j.Activation==nil||j.Identity==nil{return out,fmt.Errorf("initial abort phase not eligible")}
