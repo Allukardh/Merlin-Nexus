@@ -60,7 +60,7 @@ func TestManualPartialForwardDurableBoundaries(t *testing.T){
   case "prepare":
    phase="partial_prepare"
    f.k.crashBinary="iptables";f.k.crashOperation="-N";f.k.crashChain=rec.Firewall.After.Final[0].Name
-   func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected absent stage interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+   func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected absent stage interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
   case "persist_before","persist_after":
    phase="partial_persist"
    x,e:=control.RecordFingerprint(rec);if e!=nil{t.Fatal(e)}
@@ -69,7 +69,7 @@ func TestManualPartialForwardDurableBoundaries(t *testing.T){
   case "verify":
    phase="partial_verify"
    r.after=func(cmd string,args []string){if matches(cmd,args){r.after=nil;f.k.nativeReturnWrong6=true}}
-   out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)
+   out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)
    if e==nil||out.Complete||!f.k.guarded(){t.Fatal(out,e)}
    life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
    if obs,e:=g.InspectManualPartial(ctx,f.ctl,p,life,SelectManualPartialForward);e==nil||len(obs.Evidence)!=0{t.Fatal(obs,e)}
@@ -77,7 +77,7 @@ func TestManualPartialForwardDurableBoundaries(t *testing.T){
   default:
    switch kind{case "guard":phase="partial_guard";case "attach","detach":phase="partial_swap";case "rule":phase="partial_rules";case "release":phase="partial_release";case "cleanup":phase="partial_cleanup"}
    r.after=func(cmd string,args []string){if matches(cmd,args){hits++;panic("manual boundary")}}
-   func(){defer func(){if recover()!="manual boundary"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+   func(){defer func(){if recover()!="manual boundary"{t.Fatal("expected interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
   }
   r.after=nil
   j,x:=expandedPending(t,f,phase)
@@ -89,10 +89,10 @@ func TestManualPartialForwardDurableBoundaries(t *testing.T){
   if got.Phase!=phase||got.JournalFingerprint!=x||got.ProofBoundary!=boundary||got.CommittedSide!=side||f.k.writes!=n{t.Fatal(got)}
   want:=prior;if side=="after"{want=a.Plan.After}
   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&want){t.Fatal(st,e)}
-  if out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
   if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,&j){t.Fatal(saved,e)}
   r.after=func(cmd string,args []string){if matches(cmd,args){hits++}}
-  out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardResume,obs.Evidence,obs.Fingerprint)
+  out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardResume,obs.Evidence,obs.Fingerprint)
   if e!=nil||!out.Complete||out.Forward==nil||!out.Forward.Committed||out.Reverse!=nil||files.raw!=raw{t.Fatal(out,e)}
   if kind!="prepare"&&kind!="verify"&&kind!="persist_before"&&kind!="persist_after"&&hits!=1{t.Fatal("repeated completed command",hits)}
   assertPartialDone(t,f,*a.Plan)
@@ -106,7 +106,7 @@ func TestManualPartialReverseDurableBoundaries(t *testing.T){
   initial,v:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialInitial)
   a:=v.Initial.Removal
   g.Runner=reverseOriginRunner{f.k,true}
-  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected forward interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected forward interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
   g.Runner=f.k
   origin,_:=expandedPending(t,f,"partial_rules")
   selected,_:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseStart)
@@ -127,14 +127,14 @@ func TestManualPartialReverseDurableBoundaries(t *testing.T){
   if kind=="verify"{
    rr:=&retirementProofRunner{k:f.k};g.Runner=rr
    rr.onRoute=func(args []string)(string,bool){if len(args)==10&&args[0]=="-6"&&args[5]=="2001:db8::10"&&args[9]!="0x0"{return args[3]+" dev ppp0",true};return "",false}
-   out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)
+   out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)
    if e==nil||out.Complete||!f.k.guarded(){t.Fatal(out,e)}
    life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
    if obs,e:=g.InspectManualPartial(ctx,f.ctl,p,life,SelectManualPartialReverseResume);e==nil||len(obs.Evidence)!=0{t.Fatal(obs,e)}
    g.Runner=r
   }else{
    r.after=func(cmd string,args []string){if matches(cmd,args){hits++;panic("manual reverse boundary")}}
-   func(){defer func(){if recover()!="manual reverse boundary"{t.Fatal("expected reverse interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)}()
+   func(){defer func(){if recover()!="manual reverse boundary"{t.Fatal("expected reverse interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)}()
   }
   r.after=nil
   phase:="partial_reverse_rules";switch kind{case "attach","detach":phase="partial_reverse_swap";case "verify":phase="partial_reverse_verify";case "release":phase="partial_reverse_release";case "cleanup","remove":phase="partial_reverse_cleanup"}
@@ -143,11 +143,11 @@ func TestManualPartialReverseDurableBoundaries(t *testing.T){
   obs,decoded:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
   boundary:="restored";if phase=="partial_reverse_rules"||phase=="partial_reverse_swap"{boundary="retained_only"}
   if decoded.Pending.Reverse.ProofBoundary!=boundary||decoded.Pending.Reverse.JournalFingerprint!=x||f.k.writes!=n{t.Fatal(decoded.Pending.Reverse)}
-  if out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
   if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,&j){t.Fatal(saved,e)}
   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
   r.after=func(cmd string,args []string){if matches(cmd,args){hits++}}
-  out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+  out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
   if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||files.raw!=raw{t.Fatal(out,e)}
   want:=1;if kind=="cleanup"{want=len(next.Rules)};if kind=="verify"{want=0}
   if hits!=want{t.Fatal("unexpected repeated command",hits,want)}
@@ -165,7 +165,7 @@ func TestManualPartialForwardOnlyCannotSelectReverse(t *testing.T){
  r.after=func(cmd string,args []string){
   if cmd=="iptables"&&len(args)>4&&args[2]=="-I"&&args[len(args)-1]==rec.Firewall.After.Final[0].Name{panic("forward-only swap")}
  }
- func(){defer func(){if recover()!="forward-only swap"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+ func(){defer func(){if recover()!="forward-only swap"{t.Fatal("expected interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
  r.after=nil
  j,x:=expandedPending(t,f,"partial_swap")
  n:=f.k.writes;raw:=files.raw
@@ -176,12 +176,12 @@ func TestManualPartialForwardOnlyCannotSelectReverse(t *testing.T){
  }
  obs,_:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialForward)
  for _,operation:=range []ManualPartialOperation{ManualPartialReverseStart,ManualPartialReverseResume}{
-  out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
+  out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
   if e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
  }
  if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,&j){t.Fatal(saved,e)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
- out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardResume,obs.Evidence,obs.Fingerprint)
+ out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardResume,obs.Evidence,obs.Fingerprint)
  if e!=nil||!out.Complete||out.Forward==nil||!out.Forward.Committed||out.Reverse!=nil||files.raw!=raw{t.Fatal(out,e)}
  assertPartialDone(t,f,*v.Initial.Removal.Plan)
 }

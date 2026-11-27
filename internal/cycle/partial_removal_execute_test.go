@@ -291,7 +291,7 @@ func exercisePartialRemovalFourHost(t *testing.T,manual bool){
   if manual{
    obs,wire:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialInitial)
    if !reflect.DeepEqual(wire.Initial.Removal.Plan,&q){t.Fatal("wire changed four-host proposal")}
-   result,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
+   result,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
    if e!=nil||!result.Complete||result.Forward==nil||!result.Forward.Committed||result.Reverse!=nil{t.Fatal(result,e)}
   }else{
    result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*advisory.Record)

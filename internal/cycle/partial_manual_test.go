@@ -10,6 +10,7 @@ import (
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
 )
 
 func TestManualPartialInitialWireAndExecution(t *testing.T){
@@ -27,7 +28,7 @@ func TestManualPartialInitialWireAndExecution(t *testing.T){
   if e!=nil||decoded.Initial==nil||decoded.Pending!=nil||decoded.ApplyEnabled||!decoded.Initial.EvidenceComplete{t.Fatal(decoded,e)}
   round,e:=EncodeManualPartialEvidence(decoded);if e!=nil||!reflect.DeepEqual(round,obs){t.Fatal(round,e)}
   refuse:=func(op ManualPartialOperation,data []byte,fp string){
-   t.Helper();v,e:=g.ExecuteManualPartial(ctx,f.ctl,p,op,data,fp)
+   t.Helper();v,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,op,data,fp)
    if e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
    if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
    if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
@@ -55,10 +56,10 @@ func TestManualPartialInitialWireAndExecution(t *testing.T){
   refuse(ManualPartialForwardStart,forged.Evidence,forged.Fingerprint)
   other,e:=config.Adaptive("stability");if e!=nil{t.Fatal(e)}
   if other.Name==p.Name{other,e=config.Adaptive("performance");if e!=nil{t.Fatal(e)}}
-  if v,e:=g.ExecuteManualPartial(ctx,f.ctl,other,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint);e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+  if v,e:=executeConfirmedManualTest(ctx,g,f.ctl,other,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint);e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
   f.k.now+=10
   var pretty bytes.Buffer;if e=json.Indent(&pretty,obs.Evidence,"","  ");e!=nil{t.Fatal(e)}
-  done,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,pretty.Bytes(),obs.Fingerprint)
+  done,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,pretty.Bytes(),obs.Fingerprint)
   if e!=nil||!done.Complete||done.Forward==nil||!done.Forward.Committed||done.Reverse!=nil||files.raw!=raw{t.Fatal(done,e)}
   assertPartialDone(t,f,*decoded.Initial.Removal.Plan)
  }
@@ -82,7 +83,7 @@ func TestManualPartialPendingWireChoicesAndReplay(t *testing.T){
   n:=f.k.writes;raw:=files.raw
   for _,op:=range []ManualPartialOperation{"",ManualPartialForwardStart,ManualPartialForwardResume,ManualPartialReverseStart,ManualPartialReverseResume}{
    if op==operation{continue}
-   v,e:=g.ExecuteManualPartial(ctx,f.ctl,p,op,obs.Evidence,obs.Fingerprint)
+   v,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,op,obs.Evidence,obs.Fingerprint)
    if e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
   }
   if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
@@ -90,22 +91,22 @@ func TestManualPartialPendingWireChoicesAndReplay(t *testing.T){
   if reverse{
    r:=&abortMutationRunner{k:f.k};g.Runner=r
    adds:=0;r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="add"{adds++;if adds==1{panic("manual reverse interrupted")}}}
-   func(){defer func(){if recover()!="manual reverse interrupted"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)}()
+   func(){defer func(){if recover()!="manual reverse interrupted"{t.Fatal("expected interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)}()
    n=f.k.writes
-   v,e:=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint);if e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+   v,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint);if e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
    life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
    obs,e=g.InspectManualPartial(ctx,f.ctl,p,life,SelectManualPartialReverseResume);if e!=nil{t.Fatal(e)}
    operation=ManualPartialReverseResume
-   v,e=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
+   v,e=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
    if e!=nil||!v.Complete||v.Reverse==nil||!v.Reverse.Restored||v.Forward!=nil||adds!=1{t.Fatal(v,e,adds)}
    assertPartialReverseDone(t,f,prior,*a.Plan)
   }else{
-   v,e:=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
+   v,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
    if e!=nil||!v.Complete||v.Forward==nil||!v.Forward.Committed||v.Reverse!=nil{t.Fatal(v,e)}
    assertPartialDone(t,f,*a.Plan)
   }
   n=f.k.writes
-  v,e:=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
+  v,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
   if e==nil||v.Complete||f.k.writes!=n||files.raw!=raw{t.Fatal(v,e)}
  }
 }
@@ -120,7 +121,7 @@ func TestManualPartialEvidenceCannotAuthorizeByHashAlone(t *testing.T){
  v.Initial.Removal.Routes.Retained.Devices[0].IPv4.ObservedEgress="wgc5"
  forged,e:=EncodeManualPartialEvidence(v);if e!=nil{t.Fatal(e)}
  refuse:=func(data []byte,fp string){
-  t.Helper();out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,data,fp)
+  t.Helper();out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,data,fp)
   if e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
   if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
@@ -133,6 +134,12 @@ func TestManualPartialEvidenceCannotAuthorizeByHashAlone(t *testing.T){
  r.PartialRemoval.Before=append([]byte(`{"schema":1,`),r.PartialRemoval.Before[1:]...)
  if _,e=EncodeManualPartialEvidence(v);e==nil{t.Fatal("duplicate raw record field accepted")}
  files.raw=raw+"<0>Other>192.0.2.99>>WGC3";refuse(obs.Evidence,obs.Fingerprint);files.raw=raw
- done,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
+ done,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
  if e!=nil||!done.Complete||files.raw!=raw{t.Fatal(done,e)}
+}
+
+// Test-only helper: all existing wire/boundary tests exercise the
+// confirmation-bound entry. Production callers supply acknowledgements.
+func executeConfirmedManualTest(ctx context.Context,g IntentGate,c control.Controller,p config.AdaptiveProfile,op ManualPartialOperation,raw []byte,fp string)(ManualPartialResult,error){
+ return g.ExecuteManualPartial(ctx,c,p,ManualPartialConfirmation{Operation:op,Fingerprint:fp,AcknowledgeFreshProofRequired:true,AcknowledgeNativeSelectionUnchanged:true},raw,fp)
 }

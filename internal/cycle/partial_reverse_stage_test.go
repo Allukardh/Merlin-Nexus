@@ -132,7 +132,7 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
  f.k.priorRouteWrong6=false
  obs,wire:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
  if wire.Pending.Lifecycle.PendingPhase!="partial_reverse_done"||wire.Pending.Reverse.ProofBoundary!="restored"||wire.Pending.Reverse.JournalFingerprint!=x{t.Fatal(wire)}
- finished,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+ finished,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
  if e!=nil||!finished.Complete||finished.Reverse==nil||!finished.Reverse.Restored||f.k.writes!=n{t.Fatal(finished,e)}
  assertPartialReverseDone(t,f,prior,*v.Plan)
 }

@@ -320,7 +320,12 @@ func TestManualPartialContractNeverAcknowledgesWorkerEvents(t *testing.T){
   }
   v,e:=w.RunOnce(ctx)
   if e!=nil||v.Status!="blocked"||v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f)!=newer||!reflect.DeepEqual(f.State(),prior)||!reflect.DeepEqual(f.Journal(),journal){t.Fatal(v,e)}
-  done,e:=f.Gate.ExecuteManualPartial(ctx,f.Controller,f.Profile,operation,obs.Evidence,obs.Fingerprint)
+  confirmation:=cycle.ManualPartialConfirmation{Operation:operation,Fingerprint:obs.Fingerprint,AcknowledgeFreshProofRequired:true,AcknowledgeNativeSelectionUnchanged:true}
+  for _,bad:=range []cycle.ManualPartialConfirmation{{}, {Operation:operation,Fingerprint:obs.Fingerprint,AcknowledgeFreshProofRequired:true}, {Operation:operation,Fingerprint:"stale",AcknowledgeFreshProofRequired:true,AcknowledgeNativeSelectionUnchanged:true}}{
+   refused,e:=f.Gate.ExecuteManualPartial(ctx,f.Controller,f.Profile,bad,obs.Evidence,obs.Fingerprint)
+   if e==nil||refused.Complete||f.Writes()!=n||*probes!=0||mailbox(t,w,f)!=newer||!reflect.DeepEqual(f.State(),prior)||!reflect.DeepEqual(f.Journal(),journal){t.Fatal(refused,e)}
+  }
+  done,e:=f.Gate.ExecuteManualPartial(ctx,f.Controller,f.Profile,confirmation,obs.Evidence,obs.Fingerprint)
   if e!=nil||!done.Complete||f.Journal()!=nil||*probes!=0||mailbox(t,w,f)!=newer{t.Fatal(done,e)}
   if kind=="reverse_start"||kind=="reverse_resume"{
    if done.Reverse==nil||!done.Reverse.Restored||done.Forward!=nil||!reflect.DeepEqual(f.State(),prior){t.Fatal(done)}

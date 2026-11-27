@@ -67,14 +67,14 @@ func TestManualPartialOperatorReviewPendingChoices(t *testing.T){
  obs,_:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseStart)
  r:=&abortMutationRunner{k:f.k};g.Runner=r
  r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="add"{panic("review interruption")}}
- func(){defer func(){if recover()!="review interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint)}()
+ func(){defer func(){if recover()!="review interruption"{t.Fatal("expected interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint)}()
  r.after=nil
  life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
  if got:=DescribeManualPartialAvailability(life);got.ApplyEnabled||!reflect.DeepEqual(got.Options,[]ManualPartialOption{manualOption(SelectManualPartialReverseResume)}){t.Fatal(got)}
  obs,_=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
  review,e:=ReviewManualPartialEvidence(obs.Evidence,obs.Fingerprint)
  if e!=nil||review.ProofBoundary!="retained_only"||review.Option.Operation!=ManualPartialReverseResume||review.FullScopeRouteProof||review.ApplyEnabled{t.Fatal(review,e)}
- done,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+ done,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
  if e!=nil||!done.Complete{t.Fatal(done,e)}
  assertPartialReverseDone(t,f,prior,*a.Plan)
 }

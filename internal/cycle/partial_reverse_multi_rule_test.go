@@ -89,12 +89,12 @@ func exercisePartialReverseMultiRule(t *testing.T,execute,manual bool){
       check(cmd,args)
       if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="add"&&adds==1{panic("manual first restore")}
      }
-     func(){defer func(){if recover()!="manual first restore"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint)}()
+     func(){defer func(){if recover()!="manual first restore"{t.Fatal("expected interruption")}}();_,_=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint)}()
      r.after=check
      n:=f.k.writes
-     if out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+     if out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
      obs,_=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
-     out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+     out,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
      if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||adds!=len(del.IPv4)||files.raw!=raw{t.Fatal(out,e,adds)}
     }else{
      out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,advisory)

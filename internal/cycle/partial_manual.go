@@ -132,13 +132,17 @@ func(g IntentGate)InspectManualPartial(ctx context.Context,c control.Controller,
  return EncodeManualPartialEvidence(v)
 }
 
-// ExecuteManualPartial accepts an independently specified matching
-// operation, not an inspection name or raw journal fingerprint. Neither
-// branch can select an alternate writer or acknowledge worker events.
-func(g IntentGate)ExecuteManualPartial(ctx context.Context,c control.Controller,p config.AdaptiveProfile,operation ManualPartialOperation,raw []byte,fingerprint string)(out ManualPartialResult,err error){
+// ExecuteManualPartial requires an explicit confirmation of the exact
+// reviewed evidence. Decode into private typed evidence, review and
+// bind confirmation before touching any adapter. The chosen specialist
+// independently repeats the proof under its writer lock. No fallback.
+func(g IntentGate)ExecuteManualPartial(ctx context.Context,c control.Controller,p config.AdaptiveProfile,confirmation ManualPartialConfirmation,raw []byte,fingerprint string)(out ManualPartialResult,err error){
  if e:=ctx.Err();e!=nil{return out,e}
  v,e:=DecodeManualPartialEvidence(raw,fingerprint);if e!=nil{return out,e}
- if operation==""||operation!=manualPartialOperation(v.Selection){return out,fmt.Errorf("explicit matching manual partial operation required")}
+ review,e:=reviewManualPartialEvidence(v);if e!=nil{return out,e}
+ if e=validateManualPartialConfirmation(review,confirmation);e!=nil{return out,e}
+ if e=ctx.Err();e!=nil{return out,e}
+ operation:=confirmation.Operation
  if e=g.partialAdapters(c);e!=nil{return out,e}
  fp,e:=p.Fingerprint();if e!=nil{return out,e}
  if fp!=v.ProfileFingerprint||g.Target4!=v.Target4||g.Target6!=v.Target6{return out,fmt.Errorf("manual partial execution profile or targets changed")}

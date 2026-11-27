@@ -117,6 +117,12 @@ func manualReviewFingerprint(s string)bool{
 // zero removed proofs at retained_only is not zero affected devices.
 func ReviewManualPartialEvidence(raw []byte,fingerprint string)(out ManualPartialReview,err error){
  v,e:=DecodeManualPartialEvidence(raw,fingerprint);if e!=nil{return out,fmt.Errorf("manual evidence cannot be reviewed: %w",e)}
+ return reviewManualPartialEvidence(v)
+}
+
+// The caller has already decoded canonical evidence into an owned value.
+// Do not decode caller-controlled bytes again after confirmation.
+func reviewManualPartialEvidence(v ManualPartialEvidence)(out ManualPartialReview,err error){
  defer func(){if err!=nil{out=ManualPartialReview{}}}()
  if !manualReviewFingerprint(v.ProfileFingerprint){return out,fmt.Errorf("invalid recorded profile fingerprint")}
  canonical,e:=EncodeManualPartialEvidence(v);if e!=nil{return out,e}
@@ -180,6 +186,9 @@ type ManualPartialConfirmation struct {
 }
 func ValidateManualPartialConfirmation(raw []byte,fingerprint string,c ManualPartialConfirmation)error{
  review,e:=ReviewManualPartialEvidence(raw,fingerprint);if e!=nil{return e}
+ return validateManualPartialConfirmation(review,c)
+}
+func validateManualPartialConfirmation(review ManualPartialReview,c ManualPartialConfirmation)error{
  if c.Operation!=review.Option.Operation||c.Fingerprint!=review.Fingerprint||!c.AcknowledgeFreshProofRequired||!c.AcknowledgeNativeSelectionUnchanged{return fmt.Errorf("explicit matching operation and acknowledgements required")}
  return nil
 }
