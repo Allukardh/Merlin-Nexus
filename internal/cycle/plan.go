@@ -1,0 +1,102 @@
+// Package cycle prepares a complete cycle without mutating state or kernel.
+// A separate executor must hold the shared control lock and revalidate it.
+package cycle
+
+import (
+ "fmt"
+ "reflect"
+ "sort"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/decision"
+ "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelbackend"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+ "github.com/Allukardh/Merlin-Nexus/internal/routing"
+ "github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+type Prepared struct {
+ Action string `json:"action"`
+ Decisions routing.Plan `json:"decisions"`
+ Before runtime.Record `json:"before"`
+ After *runtime.Record `json:"after,omitempty"`
+ ApplyEnabled bool `json:"apply_enabled"`
+}
+func byIP(a []routing.Assignment)map[string]routing.Assignment{
+ m:=map[string]routing.Assignment{};for _,v:=range a{m[v.IP]=v};return m
+}
+// Prepare handles a stable inventory and verified path sample. First use
+// explicitly establishes the Director base, not an inferred live route.
+// Intent/profile changes are separate operations, not implicit switches.
+func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample health.Sample,current discovery.Snapshot,lan firewall.LAN,now int64)(Prepared,error){
+ out:=Prepared{Action:"blocked",Decisions:routing.Plan{Profile:p.Name,Simulation:true}}
+ before:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,Profile:p.Name,LAN:lan}
+ if prior!=nil{
+  before=*prior
+  if before.BootID!=boot{return out,runtime.ErrDifferentBoot}
+  if before.IntentFingerprint!=current.IntentFingerprint||before.Profile!=p.Name||!reflect.DeepEqual(before.LAN,lan){return out,fmt.Errorf("inventory/profile/LAN change requires explicit reconciliation")}
+  if before.CommittedUnix>now{return out,fmt.Errorf("runtime timestamp in future")}
+ }
+ if e:=before.Validate();e!=nil{return out,e}
+ out.Before=before
+ rank,e:=health.FreshRanking(p,sample,current,now,before.LastSampleUnix,health.DefaultMaxAgeSec,nil)
+ if e!=nil{return out,e}
+ out.Decisions.Ranking=rank
+ paths:=map[string]decision.Path{}
+ for _,v:=range rank{paths[v.Name]=v}
+ old:=byIP(before.Kernel.Assignments)
+ bootstrap:=before.Kernel.Slot==""
+ if !bootstrap&&len(old)!=len(current.Inventory.Hosts){return out,fmt.Errorf("inventory membership changed")}
+ var hosts []struct{IP,MAC,Base string}
+ for _,h:=range current.Inventory.Hosts{hosts=append(hosts,struct{IP,MAC,Base string}{h.IPv4,h.MAC,h.Interface})}
+ sort.Slice(hosts,func(i,j int)bool{return hosts[i].IP<hosts[j].IP})
+ states:=map[string]decision.AdaptiveState{}
+ seen:=map[string]bool{}
+ verified:=true
+ for _,h:=range hosts{
+  if seen[h.IP]{return out,fmt.Errorf("duplicate managed IP")};seen[h.IP]=true
+  var res decision.AdaptiveResult
+  if bootstrap{
+   res=decision.AdaptiveResult{Destination:h.Base,Verified:paths[h.Base].Health==decision.Up,Reason:"bootstrap_director_base"}
+  }else{
+   a,ok:=old[h.IP];if !ok||a.MAC!=h.MAC{return out,fmt.Errorf("inventory identity changed")}
+   res=decision.EvaluateAdaptive(p,now,a.Destination,h.Base,rank,before.Decisions[h.IP])
+  }
+  states[h.IP]=res.State
+  out.Decisions.Devices=append(out.Decisions.Devices,routing.DevicePlan{IP:h.IP,MAC:h.MAC,Base:h.Base,IPv4Target:res.Destination,IPv6Target:res.Destination,Decision:res})
+  verified=verified&&res.Verified
+ }
+ if !verified{out.Action="hold_unverified";return out,nil}
+ next,e:=routing.Project(out.Decisions,current.WAN4.Interface,current.WAN6.Interface);if e!=nil{return out,e}
+ var assignments []routing.Assignment
+ for _,t:=range next.IPv6Targets{assignments=append(assignments,routing.Assignment{IP:t.IPv4,MAC:t.MAC,Destination:t.Destination})}
+ after:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,
+  LastSampleUnix:sample.Result.FinishedAt,Profile:p.Name,LAN:lan,Decisions:states,Projection:next}
+ if reflect.DeepEqual(byIP(assignments),old){
+  // No firewall calls and no switch timestamp update for a state-only
+  // cycle. The future executor must independently verify before saving.
+  if len(assignments)>0&&!reflect.DeepEqual(next,before.Projection){return out,fmt.Errorf("same destination but projection drift")}
+  after.Kernel=before.Kernel
+  after.Projection=before.Projection
+  out.Action="state_only"
+ }else{
+  slot:="A";if before.Kernel.Slot=="A"{slot="B"}
+  ledger,e:=kernelrules.Build(next,before.Kernel.Ledger);if e!=nil{return out,e}
+  fw,e:=firewall.Build(before.Projection,next,lan,slot);if e!=nil{return out,e}
+  after.Kernel=kernelbackend.State{Slot:slot,Ledger:ledger,Assignments:assignments,Chains:fw.Final}
+  out.Action="switch"
+  if bootstrap{out.Action="bootstrap"}
+ }
+ if e=after.Validate();e!=nil{return out,e}
+ out.After=&after
+ return out,nil
+}
+func (p Prepared) Request()(kernelbackend.Request,error){
+ if p.After==nil||(p.Action!="bootstrap"&&p.Action!="switch"){return kernelbackend.Request{},fmt.Errorf("not a routing transaction")}
+ return kernelbackend.Request{
+  Transition:routing.Transition{IntentFingerprint:p.After.IntentFingerprint,Previous:p.Before.Kernel.Assignments,Desired:p.After.Kernel.Assignments},
+  Prior:p.Before.Kernel,OldProjection:p.Before.Projection,NewProjection:p.After.Projection,LAN:p.After.LAN,
+ },nil
+}
