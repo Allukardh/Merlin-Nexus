@@ -173,3 +173,6 @@ One intermediate formatted JSON test failed and was superseded by four passing c
 
 ## 2026-11-27 — boundary matrix green; offline operator presentation
 All six previous runs SUCCESS, cumulative artifact metadata verified. CI 27m51s; cycle test ordinary 226.560s, race 1341.995s. User asked about runtime difference: test suite and race detector are not firmware operation; physical measurements pending. Added pure availability, saved evidence review and explicit confirmation validation. Reuse existing boundary/multi-host matrix for bounded summary tests without new duplicate setup. No production or live CLI; three new CI runs pending.
+
+## 2026-11-27 — operator review green; confirmation bound to manual entry
+Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/test commit changes ExecuteManualPartial to require exact review confirmation and both explicit acknowledgements, before adapter and lock admission. Existing full specialist proof still runs inside lock. All existing wire/matrix tests migrated; new refusal tests and four-mode mailbox protection. One new full CI pending. No local or router tests; production gate closed.
