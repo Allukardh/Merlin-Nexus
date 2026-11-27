@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"strings"
+ "os"
 	"testing"
 )
 
@@ -87,4 +88,27 @@ func TestRejectAmbiguities(t *testing.T) {
 			t.Fatalf("must refuse DHCP %q", raw)
 		}
 	}
+}
+
+func TestDirectorStatusAndFallback(t *testing.T){
+ for _,tc:=range []struct{name,raw,status string;primary error;reads int}{
+  {"disabled","<0>Laptop>192.168.1.43>>WGC1",IntentZero,nil,1},
+  {"native_only","<1>Laptop>192.168.1.43>>WAN",IntentZero,nil,1},
+  {"selected",testRules,IntentSelected,nil,1},
+  {"empty","",IntentEmptyUnconfirmed,nil,1},
+  {"whitespace"," \n",IntentEmptyUnconfirmed,nil,1},
+  {"malformed","<1>broken",IntentInvalid,nil,1},
+  {"denied",testRules,IntentUnavailable,os.ErrPermission,1},
+  {"fallback",testRules,IntentSelected,os.ErrNotExist,2},
+ }{t.Run(tc.name,func(t *testing.T){
+  reads:=0
+  s,_,e:=ReadDirector(func(p string)([]byte,error){reads++;if p==VPNDirectorPrimary&&tc.primary!=nil{return nil,tc.primary};return []byte(tc.raw),nil})
+  if e==nil{e=s.Resolve(testDHCP)}
+  if reads!=tc.reads||s.IntentStatus!=tc.status||(e==nil)!=(tc.status==IntentZero||tc.status==IntentSelected){t.Fatalf("status=%s reads=%d err=%v",s.IntentStatus,reads,e)}
+ })}
+ s,_,e:=ReadDirector(func(string)([]byte,error){return nil,os.ErrNotExist})
+ if e==nil||s.IntentStatus!=IntentUnavailable{t.Fatal("missing sources accepted")}
+ s,_,e=ReadDirector(func(string)([]byte,error){return []byte(testRules),nil})
+ if e!=nil{t.Fatal(e)}
+ if e=s.Resolve("<bad>192.168.1.43");e==nil||s.IntentStatus!=IntentInvalid{t.Fatal("invalid reservations accepted")}
 }

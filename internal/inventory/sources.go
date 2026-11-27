@@ -194,5 +194,6 @@ func ReadSources(ctx context.Context) (Sources, error) {
  if err!=nil{return out,err}
  raw,err:=exec.CommandContext(ctx,"nvram","get","dhcp_staticlist").CombinedOutput()
  if err!=nil{return out,fmt.Errorf("nvram get dhcp_staticlist: %w",err)}
- return out,out.Resolve(string(raw))
+ err=out.Resolve(string(raw))
+ return out,err
 }
