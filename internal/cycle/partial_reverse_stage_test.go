@@ -65,6 +65,9 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
   n:=f.k.writes;out,e:=g.InspectPendingPartialReverse(ctx,f.ctl,p,x)
   if e!=nil||!out.EvidenceComplete||out.ProofBoundary!=want||out.ApplyEnabled||out.JournalFingerprint!=x||f.k.writes!=n{t.Fatal(out,e)}
   if want=="restored"&&!out.Restored.Complete{t.Fatal(out)}
+  life,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p)
+  if e!=nil||life.Proposal.Action!="blocked"||life.Proposal.NeedsSample||life.Proposal.ApplyEnabled||life.Partial==nil||life.PendingDigest!=x||life.Partial.JournalFingerprint!=x||life.Partial.Phase!=rev.Phase||life.Partial.CommittedSide!="before"||life.Partial.ApplyEnabled||!life.Partial.StructuralComplete||!reflect.DeepEqual(life.Partial.Inspections,[]string{"inspect_reverse_resume"})||f.k.writes!=n{t.Fatal(rev.Phase,life,e)}
+
  }
  boundary:=func()string{if rev.Phase=="partial_reverse_rules"||rev.Phase=="partial_reverse_swap"{return "retained_only"};return "restored"}
  pending("retained_only")
