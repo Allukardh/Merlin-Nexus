@@ -34,11 +34,11 @@ func partialPlanningFixture(t *testing.T,retained,one,two,baseOne,baseTwo string
   ip:=fmt.Sprintf("192.0.2.%d",10+j);mac:=fmt.Sprintf("02:00:00:00:00:%02d",10+j)
   ds=append(ds,routing.DevicePlan{IP:ip,MAC:mac,Base:d.base,IPv4Target:d.dest,IPv6Target:d.dest,Decision:decision.AdaptiveResult{Destination:d.dest,Verified:true}})
  }
- a.Projection,e=routing.Project(routing.Plan{Devices:ds},"eth0","ppp0");if e!=nil{t.Fatal(e)}
+ a.Projection,e=routing.Project(routing.Plan{Devices:ds},"ppp0","ppp0");if e!=nil{t.Fatal(e)}
  a.Preferred=map[string]string{};a.Decisions=map[string]decision.AdaptiveState{};a.Kernel.Assignments=nil
  for _,v:=range ds{
   a.Preferred[v.IP]=v.Base
-  a.Decisions[v.IP]=decision.AdaptiveState{LastSwitchUnix:900,DegradeRuns:map[string]int{"wgc1":2}}
+  st:=decision.AdaptiveState{};st.LastSwitchUnix=900;st.DegradeRuns=map[string]int{"wgc1":2};a.Decisions[v.IP]=st
   a.Kernel.Assignments=append(a.Kernel.Assignments,routing.Assignment{IP:v.IP,MAC:v.MAC,Destination:v.IPv4Target})
  }
  a.Kernel.Ledger,e=kernelrules.Build(a.Projection,a.Kernel.Ledger);if e!=nil{t.Fatal(e)}
