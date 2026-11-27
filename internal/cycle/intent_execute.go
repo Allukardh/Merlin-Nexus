@@ -77,7 +77,19 @@ func(t *intentObserver)read(ctx context.Context,st runtime.Record)(discovery.Sna
  audit:=preflight.Audit(ctx,g.Runner,s,st.Kernel.Ledger,allowed)
  if !audit.Ready||!reflect.DeepEqual(st.LAN,audit.LAN){return s,fmt.Errorf("native intent audit: %v",audit.Issues)}
  if v:=doctor.LegacyHooks(g.Files,g.Hooks);len(v)!=0{return s,fmt.Errorf("legacy hooks: %v",v)}
- for _,c:=range t.plan.Changes{if e=exactNativeBase(s.Rules4,c.IP,c.NewBase);e!=nil{return s,e}}
+ // Even retained hosts must keep their native source rule. A native
+ // rebuild may have changed more than the edit that initiated this plan.
+ if len(s.Inventory.Hosts)!=len(t.plan.After.Kernel.Assignments){return s,fmt.Errorf("current host coverage changed")}
+ for _,h:=range s.Inventory.Hosts{
+  if t.plan.After.Preferred[h.IPv4]!=h.Interface{return s,fmt.Errorf("current native preference changed")}
+  if e=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return s,e}
+ }
+ // Refuse a changed MAC/IP binding even with an otherwise valid plan.
+ byHost:=byIP(t.plan.After.Kernel.Assignments)
+ for _,h:=range s.Inventory.Hosts{
+  m,e:=normalizedMAC(h.MAC);if e!=nil{return s,e}
+  a,ok:=byHost[h.IPv4];if !ok||a.MAC!=m{return s,fmt.Errorf("current host identity changed")}
+ }
  return s,nil
 }
 func(t *intentObserver)RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){

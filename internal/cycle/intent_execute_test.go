@@ -51,6 +51,10 @@ func TestIntentAdditionRollbackAndRetry(t *testing.T){
  n:=f.k.writes
  if _,e=g.Execute(ctx,f.ctl,p,s);e==nil||f.k.writes!=n{t.Fatalf("missing native rule accepted %v",e)}
  f.k.nativeBase["192.0.2.11"]="wgc2"
+ delete(f.k.nativeBase,"192.0.2.10")
+ s=intentSample(t,f,p,1305)
+ if _,e=g.Execute(ctx,f.ctl,p,s);e==nil||f.k.writes!=n{t.Fatalf("missing retained native base accepted %v",e)}
+ f.k.nativeBase["192.0.2.10"]="wgc1"
  s=intentSample(t,f,p,1310)
  f.k.fail6=true
  v,e:=g.Execute(ctx,f.ctl,p,s)
