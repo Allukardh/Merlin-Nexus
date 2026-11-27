@@ -8,6 +8,10 @@ import(
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelbackend"
+ "github.com/Allukardh/Merlin-Nexus/internal/observer"
+ "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
 )
 
@@ -19,7 +23,7 @@ func assertPartialDone(t *testing.T,f recoveryFixture,q PartialRemovalPlan){
  for _,c:=range q.Firewall.Temporary{if _,ok:=f.k.tables[c.Binary+"/"+c.Table].chains[c.Name];ok{t.Fatal("guard remains",c.Name)}}
  for _,c:=range q.Firewall.Final{tab:=f.k.tables[c.Binary+"/"+c.Table];if !reflect.DeepEqual(tab.chains[c.Name],c.Rules)||len(tab.chains[tab.parent])==0||strings.Join(tab.chains[tab.parent][0]," ")!="-j "+c.Name{t.Fatal("desired chain not first",c.Name)}}
  if e=q.After.Kernel.Ledger.Verify(mustRuleRead(t,f,"-4"),mustRuleRead(t,f,"-6"));e!=nil{t.Fatal(e)}
- if !reflect.DeepEqual(f.k.nativeBase,map[string]string{"192.0.2.11":"wgc2"}){t.Fatal("native base changed",f.k.nativeBase)}
+ if !reflect.DeepEqual(f.k.nativeBase,q.After.Preferred){t.Fatal("native base changed",f.k.nativeBase)}
 }
 func mustRuleRead(t *testing.T,f recoveryFixture,family string)string{
  t.Helper();v,e:=f.k.Run(context.Background(),"ip",family,"rule","show");if e!=nil{t.Fatal(e)};return v
@@ -224,4 +228,62 @@ func TestPartialRemovalStartedAbsentStageCanResume(t *testing.T){
  if len(j.Stages)!=1||j.Stages[0].Status!="started"{t.Fatal(j)}
  if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertPartialDone(t,f,*v.Plan)
+}
+
+func TestPartialRemovalActualFourHostMatrix(t *testing.T){
+ ctx:=context.Background()
+ const third="<1>Third>192.0.2.12>>WGC1"
+ const fourth="<1>Fourth>192.0.2.13>>WGC3"
+ for _,tc:=range []struct{name string;switchPrior,removeThird bool;mode RetirementMode;del4,del6 int}{
+  {"native_shared_mark",false,false,RetirementForwardOnly,0,1},
+  {"mixed_native_overlay",true,false,RetirementForwardOnly,1,1},
+  {"restorable_shared_mark",true,true,RetirementRestorable,2,0},
+ }{t.Run(tc.name,func(t *testing.T){
+  f,files,g,p:=cleanBootstrapFixture(t)
+  f.k.extraHosts=true;f.k.thirdTunnel=true
+  files.raw=firstHost+secondHost+third+fourth
+  f.k.nativeBase["192.0.2.12"]="wgc1";f.k.nativeBase["192.0.2.13"]="wgc3"
+  s:=intentSample(t,f,p,1000)
+  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+  v,e:=g.Bootstrap(ctx,f.ctl,p,s,false,i);if e!=nil||!v.Complete{t.Fatal(v,e)}
+  prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil||len(prior.Kernel.Assignments)!=4{t.Fatal(prior,e)}
+  if tc.switchPrior{
+   f.k.lost=true
+   s=intentSample(t,f,p,1300);cur:=discovery.Read(ctx,f.k,files,1300)
+   a:=preflight.Audit(ctx,f.k,cur,prior.Kernel.Ledger,prior.Kernel.Chains);if !a.Ready{t.Fatal(a.Issues)}
+   q,e:=Prepare(p,integrationBoot,prior,s,cur,a.LAN,1300);if e!=nil||q.Action!="switch"{t.Fatal(q,e)}
+   o:=&observer.Observer{Runner:f.k,Files:files,Store:f.store,Hooks:f.gate.Hooks,Clock:f.gate.Clock,Before:q.Before,After:*q.After,Sample:s,Profile:p,Target4:g.Target4,Target6:g.Target6}
+   req,e:=q.Request();if e!=nil{t.Fatal(e)}
+   result,e:=kernelbackend.Run(ctx,f.ctl,f.k,firewall.Driver{Runner:f.k},o,req);if e!=nil||!result.Committed{t.Fatal(result,e)}
+   prior,e=f.store.Load(integrationBoot);if e!=nil||prior==nil||prior.Projection.IPv4Overrides["192.0.2.10"]!="wgc2"||prior.Projection.IPv4Overrides["192.0.2.12"]!="wgc2"{t.Fatal(prior,e)}
+   f.k.lost=false
+  }
+  // Native Director edit is performed by the fixture, not Nexus.
+  files.raw="<0>Online>192.0.2.10>>WGC1"+secondHost
+  delete(f.k.nativeBase,"192.0.2.10")
+  if tc.removeThird{
+   files.raw+="<0>Third>192.0.2.12>>WGC1"+fourth
+   delete(f.k.nativeBase,"192.0.2.12")
+  }else{
+   files.raw+=third+"<0>Fourth>192.0.2.13>>WGC3"
+   delete(f.k.nativeBase,"192.0.2.13")
+  }
+  f.k.now=1900
+  rr:=&retirementProofRunner{k:f.k};g.Runner=rr
+  n:=f.k.writes
+  advisory,e:=g.InspectPartialRemoval(ctx,f.ctl,p)
+  if e!=nil||advisory.Record==nil||advisory.Plan==nil||!advisory.Routes.Complete||f.k.writes!=n{t.Fatal(advisory,e)}
+  q:=*advisory.Plan
+  if q.Scope.Mode!=tc.mode||len(q.Scope.Removed)!=2||len(q.Scope.Retained)!=2||len(q.Delete.IPv4)!=tc.del4||len(q.Delete.IPv6)!=tc.del6{t.Fatal(q)}
+  for _,h:=range q.Scope.Retained{
+   ip:=h.Assignment.IP
+   if !reflect.DeepEqual(q.After.Decisions[ip],prior.Decisions[ip])||q.After.Preferred[ip]!=prior.Preferred[ip]||q.After.Projection.IPv4Overrides[ip]!=prior.Projection.IPv4Overrides[ip]{t.Fatal("retained history or policy changed",h)}
+  }
+  raw:=files.raw
+  result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*advisory.Record)
+  if e!=nil||!result.Committed||!result.Complete{t.Fatal(result,e)}
+  assertPartialDone(t,f,q)
+  if files.raw!=raw||q.After.LastSampleUnix!=prior.LastSampleUnix{t.Fatal("native intent or quality sample changed")}
+  for _,cmd:=range rr.calls{if strings.HasPrefix(cmd,"ping"){t.Fatal("unexpected quality probe",cmd)}}
+ })}
 }
