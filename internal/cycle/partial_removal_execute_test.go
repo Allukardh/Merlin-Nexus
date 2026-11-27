@@ -186,3 +186,42 @@ func TestPartialRemovalStopsAfterLostCoverageOrNativeChange(t *testing.T){
   assertPartialDone(t,f,*v.Plan)
  })}
 }
+
+func TestPartialRemovalCancelledContextAndCleanupAudit(t *testing.T){
+ ctx,cancel:=context.WithCancel(context.Background());defer cancel()
+ f,files,g,p,prior:=partialProofFixture(t,true)
+ v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="del"{r.after=nil;cancel()}}
+ out,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*v.Record)
+ if !errors.Is(e,context.Canceled)||!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||out.Committed||!f.k.guarded(){t.Fatal(out,e)}
+ j,x:=expandedPending(t,f,"partial_rules")
+ if len(j.PartialRemoval.Rules)!=1||j.PartialRemoval.Rules[0].Status!="started"{t.Fatal(j)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ raw:=files.raw
+ old:=j.Firewall.Before[0]
+ r.after=func(cmd string,args []string){
+  if cmd==old.Binary&&len(args)>4&&args[2]=="-D"&&args[3]==old.Name{r.after=nil;files.raw=raw+"<0>Other>192.0.2.99>>WGC3"}
+ }
+ out,e=g.ResumePartialRemovalObserved(context.Background(),f.ctl,p,x)
+ if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||!out.Committed{t.Fatal(out,e)}
+ j,x=expandedPending(t,f,"partial_cleanup")
+ if len(j.PartialRemoval.Removed)!=1||j.PartialRemoval.Removed[0].Status!="started"{t.Fatal(j)}
+ obs,e:=(firewall.Driver{Runner:f.k}).Inspect(context.Background(),old)
+ if e!=nil||!obs.Exists||obs.Attached||obs.PrefixLength!=len(old.Rules)-1{t.Fatal(obs,e)}
+ n:=f.k.writes
+ if out,e=g.ResumePartialRemovalObserved(context.Background(),f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+ files.raw=raw
+ if out,e=g.ResumePartialRemovalObserved(context.Background(),f.ctl,p,x);e!=nil||!out.Committed||!out.Complete{t.Fatal(out,e)}
+ assertPartialDone(t,f,*v.Plan)
+}
+func TestPartialRemovalStartedAbsentStageCanResume(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=partialProofFixture(t,false)
+ v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+ f.k.crashBinary="iptables";f.k.crashOperation="-N";f.k.crashChain=v.Record.Firewall.After.Final[0].Name
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected absent stage interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*v.Record)}()
+ j,x:=expandedPending(t,f,"partial_prepare")
+ if len(j.Stages)!=1||j.Stages[0].Status!="started"{t.Fatal(j)}
+ if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+ assertPartialDone(t,f,*v.Plan)
+}
