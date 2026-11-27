@@ -16,6 +16,10 @@ type FirmwareRunner struct{}
 func (FirmwareRunner) Run(ctx context.Context, name string, args ...string) (string, error) {
 	switch name {
 	case "ip", "wg", "nvram", "ping", "ping6":
+	case "iptables", "ip6tables":
+		if len(args)!=3 || args[0]!="-t" || (args[1]!="filter" && args[1]!="mangle") || args[2]!="-S" { return "",fmt.Errorf("preview firewall runner permits only table inspection") }
+	case "cru":
+		if len(args)!=1 || args[0]!="l" { return "",fmt.Errorf("preview cron runner permits only listing") }
 	default:
 		return "", fmt.Errorf("firmware command not allowed: %q", name)
 	}
