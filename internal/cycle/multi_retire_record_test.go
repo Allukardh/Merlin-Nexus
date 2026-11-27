@@ -51,9 +51,9 @@ func TestExpandedRetirementRecordRoundTrip(t *testing.T){
    if e!=nil||!reflect.DeepEqual(before,q.Before)||!reflect.DeepEqual(after,q.After){t.Fatal("typed round trip",e)}
    if _,_,e=DecodeRetirement(*j);e==nil{t.Fatal("legacy decoder accepted expanded journal")}
    if _,e=control.RecordFingerprint(*j);e!=nil{t.Fatal(e)}
-   // An expanded record can be represented but must not be scheduled.
+   // Only its dedicated expanded recovery action is proposed.
    v:=ClassifyLifecycle(p,integrationBoot,&a,j,s,drift.Report{Classification:"intact"},a.LAN,1600)
-   if v.Action!="blocked"||!strings.Contains(v.Reason,"expanded retirement"){t.Fatal(v)}
+   if v.Action!="recover_expanded_retirement"||v.NeedsSample||v.ApplyEnabled{t.Fatal(v)}
    j.Phase="retire_rollback"
    e=j.Validate()
    if (e==nil)!=(overlays==2){t.Fatal("rollback phase classification",e)}

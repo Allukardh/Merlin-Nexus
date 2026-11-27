@@ -124,7 +124,7 @@ func TestExpandedRetirementRealMixedPriorRemainsAdvisory(t *testing.T){
  q,e:=PrepareExpandedIdleRelease(p,integrationBoot,prior,s,prior.LAN,1900)
  if e!=nil||q.Scope.Mode!=RetirementForwardOnly||len(q.Scope.Hosts)!=2||!q.Scope.Hosts[0].OwnedIPv4Overlay||q.Scope.Hosts[1].OwnedIPv4Overlay||len(q.Before.Kernel.Ledger.IPv6)!=1{t.Fatal(q,e)}
  // The existing execution path is deliberately still single-overlay.
- if v:=ClassifyLifecycle(p,integrationBoot,&prior,nil,s,drift.Report{Classification:"intact"},prior.LAN,1900);v.Action!="blocked"{t.Fatal(v)}
+ if v:=ClassifyLifecycle(p,integrationBoot,&prior,nil,s,drift.Report{Classification:"intact"},prior.LAN,1900);v.Action!="plan_expanded_retirement"||v.NeedsSample||v.ApplyEnabled{t.Fatal(v)}
  if _,e=g.Retire(ctx,f.ctl,p,false);e==nil||f.k.writes!=n{t.Fatal("old executor expanded",e)}
  if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal("advisory work wrote journal",e)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal("state changed",e)}

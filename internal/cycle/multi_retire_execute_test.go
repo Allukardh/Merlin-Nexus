@@ -319,10 +319,7 @@ func TestExpandedEntriesRefuseLegacyRetirement(t *testing.T){
 func TestExpandedRetirementObservedInitialBinding(t *testing.T){
  ctx:=context.Background();f,files,g,p,prior:=expandedExecutionFixture(t,"mixed")
  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
- if i.Proposal.Action!="blocked"||i.CommittedDigest==""{t.Fatal(i)}
- // Future dispatch action is intentionally not yet emitted by classifier.
- // Exercise binding with the actual observed identities and a test action.
- i.Proposal=lifecycle("plan_expanded_retirement","test-only expanded proposal",false)
+ if i.Proposal.Action!="plan_expanded_retirement"||i.CommittedDigest==""{t.Fatal(i)}
  n:=f.k.writes
  for _,mutate:=range []func(*LifecycleInspection){
   func(v *LifecycleInspection){v.BootID="wrong"},

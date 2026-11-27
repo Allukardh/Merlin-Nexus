@@ -54,7 +54,7 @@ func TestLifecycleActiveRepairBeforeRanking(t *testing.T){
  files.raw="<0>Online>192.0.2.10>>WGC1";delete(f.k.nativeBase,"192.0.2.10")
  cur=discovery.Read(ctx,f.k,files,1300)
  q=ClassifyLifecycle(p,integrationBoot,st,nil,cur,clean,st.LAN,1300)
- if q.Action!="blocked"{t.Fatal("native-only retirement routed",q)}
+ if q.Action!="plan_expanded_retirement"||q.NeedsSample||q.ApplyEnabled{t.Fatal("native-only retirement not routed",q)}
  _=g
  f,files,_,p,prior:=retireFixture(t)
  cur=discovery.Read(ctx,f.k,files,1600)

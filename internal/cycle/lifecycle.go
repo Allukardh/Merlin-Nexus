@@ -48,7 +48,17 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
   case pending.Activation!=nil&&id.BeforeAbsent:return lifecycle("recover_bootstrap","pending controlled bootstrap",true)
   case pending.Activation!=nil:return lifecycle("recover_activation","pending activation requires its dedicated recovery",true)
   case pending.Retirement!=nil:
-   if pending.RetirementMode!=""{return block("expanded retirement execution not enabled")}
+   if pending.RetirementMode!=""{
+    a,b,e:=DecodeExpandedRetirement(*pending);if e!=nil{return block("expanded retirement canonical evidence invalid")}
+    if _,e=expandedRetirementCommittedSide(*pending,prior);e!=nil{return block("expanded retirement committed side invalid")}
+    if a.ProfileFingerprint!=fp||a.Profile!=p.Name||now<b.CommittedUnix||!reflect.DeepEqual(b.LAN,lan){return block("expanded retirement profile, clock or LAN changed")}
+    if current.Inventory.IntentStatus!=inventory.IntentZero||len(current.Inventory.VPNRules)==0||len(current.Inventory.Hosts)!=0{return block("expanded retirement requires explicit zero selection")}
+    if strings.HasPrefix(pending.Phase,"retire_rollback"){
+     if pending.RetirementMode!=control.RetirementRestorable{return block("forward-only retirement cannot roll back")}
+     return lifecycle("recover_expanded_retirement_rollback","pending expanded retirement rollback",false)
+    }
+    return lifecycle("recover_expanded_retirement","pending expanded retirement requires its dedicated recovery",false)
+   }
    if strings.HasPrefix(pending.Phase,"retire_rollback"){return lifecycle("recover_retirement_rollback","pending retirement rollback",false)}
    return lifecycle("recover_retirement","pending retirement requires its dedicated recovery",false)
   case pending.Forward!=nil:return lifecycle("recover_forward","pending forward convergence",true)
@@ -85,10 +95,10 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
  }
  if zero{
   if sameIntent||!sameProfile{return block("zero intent or profile inconsistent with active state")}
-  if len(prior.Kernel.Assignments)!=1{return block("multiple-host retirement not implemented")}
-  a:=prior.Kernel.Assignments[0]
-  if !priorOverlay(a.Destination,prior.Projection.IPv4Overrides[a.IP]){return block("native-only retirement not implemented")}
-  return lifecycle("plan_retirement","explicit zero selection with restorable prior overlay",false)
+  scope,e:=ClassifyRetirementPrior(*prior);if e!=nil{return block("retirement prior scope invalid")}
+  if len(scope.Hosts)==1&&scope.Mode==RetirementRestorable{return lifecycle("plan_retirement","explicit zero selection with restorable prior overlay",false)}
+  if _,e=PrepareExpandedIdleRelease(p,boot,*prior,current,lan,now);e!=nil{return block("expanded retirement scope not ready: "+e.Error())}
+  return lifecycle("plan_expanded_retirement","explicit zero selection with expanded prior scope",false)
  }
  if sameIntent&&sameProfile{return lifecycle("plan_cycle","stable active intent",true)}
  if sameIntent{return lifecycle("plan_profile","explicit profile metadata reconciliation",true)}
