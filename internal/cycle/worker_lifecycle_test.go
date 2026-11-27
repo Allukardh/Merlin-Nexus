@@ -152,3 +152,56 @@ func TestWorkerExpandedEventArrivesDuringKernelWork(t *testing.T){
  f.Advance(1910);n:=f.Writes();v,e=w.RunOnce(ctx)
  if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
 }
+
+func TestWorkerInitialAbortFailureRecoveryAndReselection(t *testing.T){
+ ctx:=context.Background()
+ for _,idle:=range []bool{false,true}{t.Run(map[bool]string{false:"bootstrap",true:"idle"}[idle],func(t *testing.T){
+  f:=cycle.NewInitialAbortWorkerFixture(t,idle)
+  f.FailExpandedNativeReturnAfterCutover()
+  w,probes:=worker(t,f)
+  var prior interface{}
+  if idle{prior=f.State()}
+  f.Advance(2000);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f)
+  v,e:=w.RunOnce(ctx)
+  if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="recover_initial_abort_start"||v.CadenceRecorded||*probes!=0||!f.Guarded()||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  j:=f.Journal();if j==nil||j.Phase!="activate_abort_verify"{t.Fatal(j)}
+  if f.HasState()!=idle||idle&&!reflect.DeepEqual(prior,f.State()){t.Fatal("prior changed")}
+  n:=f.Writes();f.Advance(2010)
+  v,e=w.RunOnce(ctx)
+  if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="recover_initial_abort"||v.CadenceRecorded||*probes!=0||f.Writes()!=n||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  f.ClearExpandedNativeReturnFailure();f.Advance(2020)
+  v,e=w.RunOnce(ctx)
+  if e!=nil||v.Action!="recover_initial_abort"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.Journal()!=nil||f.HasState()!=idle||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  if idle&&!reflect.DeepEqual(prior,f.State()){t.Fatal("idle changed during abort")}
+  f.Advance(2030);n=f.Writes()
+  v,e=w.RunOnce(ctx)
+  if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||f.Writes()!=n||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+  f.Advance(2330);f.SelectBoth();enqueue(t,w,f,schedule.Director)
+  v,e=w.RunOnce(ctx)
+  if e!=nil||v.Action!="plan_activation"||!v.CadenceRecorded||*probes!=1||f.State().Idle||len(f.State().Kernel.Assignments)!=2||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+ })}
+}
+func TestWorkerActualFailedBootstrapThenZeroIntentAbort(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewCleanWorkerFixture(t);w,probes:=worker(t,f)
+ f.Advance(1000);enqueue(t,w,f,schedule.Startup);f.FailIPv6()
+ v,e:=w.RunOnce(ctx)
+ if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="plan_bootstrap"||v.CadenceRecorded||*probes!=1||f.HasState()||!f.Guarded(){t.Fatal(v,e)}
+ f.ClearIPv6Failure();f.SelectZero();f.Advance(1010);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f)
+ v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_initial_abort_start"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=1||f.HasState()||f.Journal()!=nil||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(1020);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=1||!f.State().Idle||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}
+func TestWorkerInitialAbortRetainsNewEventDuringDeletion(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewInitialAbortWorkerFixture(t,false)
+ var w orchestrator.Worker
+ f.OnInitialAbortRuleDelete(func(){boot,_:=f.Boot();if _,e:=w.Mailbox.Enqueue(boot,schedule.Firewall,f.Now());e!=nil{t.Fatal(e)}})
+ w,probes:=worker(t,f)
+ f.Advance(2000);enqueue(t,w,f,schedule.Director)
+ v,e:=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_initial_abort_start"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.HasState()||f.Journal()!=nil{t.Fatal(v,e)}
+ m:=mailbox(t,w,f)
+ if m.Pending.Generation!=2||m.Pending.Reasons!=schedule.Director|schedule.Firewall{t.Fatal(m)}
+ f.Advance(2010);n:=f.Writes();v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||f.Writes()!=n||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}

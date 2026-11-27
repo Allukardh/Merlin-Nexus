@@ -103,3 +103,19 @@ func(f *WorkerFixture)OnExpandedRuleDelete(fn func()){
  r.onRule=func(op string){if op=="del"{r.onRule=nil;fn()}}
  f.Gate.Runner=r
 }
+
+func NewInitialAbortWorkerFixture(t *testing.T,idle bool)*WorkerFixture{
+ t.Helper()
+ f,files,g,p,_,_:=initialAbortFixture(t,idle,"activate_verify")
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
+func(f *WorkerFixture)SelectZero(){
+ f.files.raw=expandedZero
+ delete(f.f.k.nativeBase,"192.0.2.10");delete(f.f.k.nativeBase,"192.0.2.11")
+}
+func(f *WorkerFixture)ClearIPv6Failure(){f.f.k.fail6=false}
+func(f *WorkerFixture)OnInitialAbortRuleDelete(fn func()){
+ r:=&abortMutationRunner{k:f.f.k}
+ r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-6"&&args[1]=="rule"&&args[2]=="del"{r.after=nil;fn()}}
+ f.Gate.Runner=r
+}

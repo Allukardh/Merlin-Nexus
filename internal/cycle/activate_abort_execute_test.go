@@ -182,6 +182,7 @@ func TestInitialAbortObservedIdentityAndSpecialistIsolation(t *testing.T){
  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
  n:=f.k.writes
  for _,mutate:=range []func(*LifecycleInspection){
+  func(v *LifecycleInspection){v.Proposal.Action="blocked"},
   func(v *LifecycleInspection){v.PendingDigest="wrong"},
   func(v *LifecycleInspection){v.PendingPhase="activate_attach"},
   func(v *LifecycleInspection){v.BootID="wrong"},
