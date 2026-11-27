@@ -33,6 +33,11 @@ func TestPendingPartialRemovalProofAndCommittedSide(t *testing.T){
    t.Helper();n:=f.k.writes
    out,e:=g.InspectPendingPartialRemoval(ctx,f.ctl,p,digest)
    if e!=nil||!out.EvidenceComplete||out.ApplyEnabled||out.ProofBoundary!=boundary||out.CommittedSide!=side||out.JournalFingerprint!=digest||!out.Routes.Retained.Complete||out.Routes.Complete!=(boundary!="retained_only")||f.k.writes!=n{t.Fatal(r.Phase,out,e)}
+   life,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p)
+   choices:=[]string{"inspect_forward"}
+   if overlay&&(r.Phase=="partial_rules"||r.Phase=="partial_verify")&&side=="before"{choices=append(choices,"inspect_reverse_start")}
+   if e!=nil||life.Proposal.Action!="blocked"||life.Proposal.NeedsSample||life.Proposal.ApplyEnabled||life.Partial==nil||life.PendingDigest!=digest||life.Partial.JournalFingerprint!=digest||life.Partial.Phase!=r.Phase||life.Partial.CommittedSide!=side||life.Partial.ApplyEnabled||!life.Partial.StructuralComplete||!reflect.DeepEqual(life.Partial.Inspections,choices)||f.k.writes!=n{t.Fatal(r.Phase,life,e)}
+
   }
   refuse("stale fingerprint","wrong")
   lock,e:=runlock.Acquire(f.ctl.LockPath);if e!=nil{t.Fatal(e)}
