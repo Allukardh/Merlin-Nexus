@@ -1,6 +1,6 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Prior activation foundation runs 45988261177/45988317997 SUCCESS. Corrected activation executor and lifecycle classifier full CI SUCCESS. Scheduler policy and mailbox CI tracked below. Operator explicitly permits larger independent offline batches, complementary work and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — coherent lifecycle inspection and serialized advisory worker.** Starting main d81078e; schedule policy and mailbox runs 45992145452/45992315512 SUCCESS. Implement read-only inspection, one worker lease and injected dispatch/completion contract. No live command. Production gate CLOSED. Prior activation foundation runs 45988261177/45988317997 SUCCESS. Corrected activation executor and lifecycle classifier full CI SUCCESS. Scheduler policy and mailbox CI tracked below. Operator explicitly permits larger independent offline batches, complementary work and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main bc24cb394f8a07f1f0ba39ca4d2a121902abfc01. Latest code f89490694d18627d0ab02f37e3b21f02f29bd3da.
@@ -8,8 +8,8 @@ Starting main bc24cb394f8a07f1f0ba39ca4d2a121902abfc01. Latest code f89490694d18
 - 4f2a95ce734fd9cd46524b483b3376a8889d9fa9 / [45991767945](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45991767945) — FAILURE: activation tests; observation type corrected, unused import remained.
 - 3d60f4c38ef08fe76600c171b5f7650670610c1d / [45991895288](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45991895288) — SUCCESS: corrected activation executor and combined interruption/refusal fixtures.
 - e217925f5646f874c35540d5f224485c5b1a8f8c / [45991988286](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45991988286) — SUCCESS: pure advisory lifecycle classification and pending recovery priority.
-- 56e290af83ce9907162a52977c08fb48476497ca / [45992145452](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45992145452) — vet/unit PASS; full CI pending: pure event filtering, generation coalescing and cadence.
-- f89490694d18627d0ab02f37e3b21f02f29bd3da / [45992315512](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45992315512) — pending at checkpoint: boot-bound atomic mailbox and completion acknowledgement tests.
+- 56e290af83ce9907162a52977c08fb48476497ca / [45992145452](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45992145452) — SUCCESS: pure event filtering, generation coalescing and cadence.
+- f89490694d18627d0ab02f37e3b21f02f29bd3da / [45992315512](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45992315512) — SUCCESS: boot-bound atomic mailbox and completion acknowledgement tests.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
