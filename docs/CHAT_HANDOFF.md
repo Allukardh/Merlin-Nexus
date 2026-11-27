@@ -6,8 +6,8 @@
 - Prior checkpoint 663fef030ee87d39f54bcc79bdc11db240ae96a8. All five preceding workflows 45999281254, 45999345849, 45999417032, 45999504292, 45999567177 independently verified full SUCCESS at exact refs in STATUS.
 - PREPARED 31d4ebcbc72920bab17e6d173f6be13d3005933e.
 - d95cd682bae339f11187128dba0c04471f4c8f97 / [46000569194](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000569194) — SUCCESS: locked observed recovery entry points.
-- fbdf7145efad141b3be92b1549ca7daf8f0477ee / [46000649044](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000649044) — PENDING (in_progress; go vet ./..., go test ./..., go test -race ./..., Build offline ARM64 preview PASS): route all recovery actions through observed journal entries.
-- 5ff959fb1a3db0438e7a58efc9a4ee029a5b545d / [46000707209](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000707209) — PENDING (in_progress; go vet ./..., go test ./..., go test -race ./... PASS): six specialist stale/absent/empty/busy/exact fingerprint integration fixtures.
+- fbdf7145efad141b3be92b1549ca7daf8f0477ee / [46000649044](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000649044) — SUCCESS: route all recovery actions through observed journal entries.
+- 5ff959fb1a3db0438e7a58efc9a4ee029a5b545d / [46000707209](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000707209) — SUCCESS: six specialist stale/absent/empty/busy/exact fingerprint integration fixtures.
 - ced06ded7bc68157e8b04e489cd79517aae7754c / [46000771976](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000771976) — PENDING (in_progress; go vet ./..., go test ./... PASS): worker recovery mailbox preservation and missing identity refusals.
 
 ## Next atomic action

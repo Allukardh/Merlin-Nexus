@@ -162,8 +162,8 @@ All six prior-session code workflows completed SUCCESS: 45863570269, 45863846102
 
 ## Uniform observed recovery entry points — 2026-11-27
 - d95cd682bae339f11187128dba0c04471f4c8f97 / [46000569194](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000569194) — SUCCESS: locked observed recovery entry points.
-- fbdf7145efad141b3be92b1549ca7daf8f0477ee / [46000649044](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000649044) — PENDING (in_progress; go vet ./..., go test ./..., go test -race ./..., Build offline ARM64 preview PASS): route all recovery actions through observed journal entries.
-- 5ff959fb1a3db0438e7a58efc9a4ee029a5b545d / [46000707209](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000707209) — PENDING (in_progress; go vet ./..., go test ./..., go test -race ./... PASS): six specialist stale/absent/empty/busy/exact fingerprint integration fixtures.
+- fbdf7145efad141b3be92b1549ca7daf8f0477ee / [46000649044](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000649044) — SUCCESS: route all recovery actions through observed journal entries.
+- 5ff959fb1a3db0438e7a58efc9a4ee029a5b545d / [46000707209](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000707209) — SUCCESS: six specialist stale/absent/empty/busy/exact fingerprint integration fixtures.
 - ced06ded7bc68157e8b04e489cd79517aae7754c / [46000771976](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46000771976) — PENDING (in_progress; go vet ./..., go test ./... PASS): worker recovery mailbox preservation and missing identity refusals.
 
 - Design only: [multiple-host and native-only retirement](docs/MULTI_HOST_RETIREMENT.md). Derive rollback eligibility per complete prior policy; mixed or native-only scope requires forward-only convergence. No expanded retirement executor yet.
