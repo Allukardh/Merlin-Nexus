@@ -8,6 +8,7 @@ import(
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
 )
 
 func assertPartialDone(t *testing.T,f recoveryFixture,q PartialRemovalPlan){
@@ -119,4 +120,69 @@ func TestPartialRemovalUnconfirmedCreationRefused(t *testing.T){
  if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&a){t.Fatal(st,e)}
  if k,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(k,&j){t.Fatal(k,e)}
+}
+
+type partialPersistInterrupt struct{
+ *partialRemovalGate
+ after bool
+}
+func(t *partialPersistInterrupt)PersistPartial(ctx context.Context,r control.Record)error{
+ if t.after{if e:=t.partialRemovalGate.PersistPartial(ctx,r);e!=nil{return e}}
+ panic("partial persist interruption")
+}
+func TestPartialRemovalResumeAcrossPersistBoundary(t *testing.T){
+ ctx:=context.Background()
+ for _,after:=range []bool{false,true}{
+  f,_,g,p,prior:=partialProofFixture(t,true)
+  v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+  x,e:=control.RecordFingerprint(*v.Record);if e!=nil{t.Fatal(e)}
+  gate:=&partialPersistInterrupt{&partialRemovalGate{g:g,c:f.ctl,p:p,expected:v.Record},after}
+  func(){defer func(){if recover()!="partial persist interruption"{t.Fatal("expected persist interruption")}}();_,_=f.ctl.PartialRemovalObserved(ctx,g.Runner,gate,x,false)}()
+  j,x:=expandedPending(t,f,"partial_persist")
+  if !f.k.guarded()||len(j.PartialRemoval.Released)!=0{t.Fatal(j)}
+  want:=prior;if after{want=v.Plan.After}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&want){t.Fatal(st,e)}
+  n:=f.k.writes;f.k.nativeReturnWrong6=true
+  if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  f.k.nativeReturnWrong6=false
+  if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+  assertPartialDone(t,f,*v.Plan)
+ }
+}
+func TestPartialRemovalStopsAfterLostCoverageOrNativeChange(t *testing.T){
+ ctx:=context.Background()
+ for _,kind:=range []string{"guard","retained_rule","retained_chain","intent"}{t.Run(kind,func(t *testing.T){
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  d:=firewall.Driver{Runner:f.k}
+  rec:=*v.Record
+  raw:=files.raw;var undo func()
+  r.after=func(cmd string,args []string){
+   if cmd!="iptables"||len(args)<5||args[2]!="-I"||args[len(args)-1]!=rec.Firewall.After.Final[0].Name{return}
+   r.after=nil
+   switch kind{
+   case "guard":
+    c:=rec.Firewall.After.Temporary[1];if e:=d.Detach(ctx,c);e!=nil{t.Fatal(e)};undo=func(){if e:=d.AttachFirst(ctx,c);e!=nil{t.Fatal(e)}}
+   case "retained_rule":
+    v:=rec.After.IPv6[0];rows:=f.k.rules["-6"];old:=rows[v.Priority];delete(rows,v.Priority);undo=func(){rows[v.Priority]=old}
+   case "retained_chain":
+    c:=rec.Firewall.Before[2];if e:=d.Detach(ctx,c);e!=nil{t.Fatal(e)};undo=func(){if e:=d.AttachFirst(ctx,c);e!=nil{t.Fatal(e)}}
+   case "intent":
+    files.raw=raw+"<0>Other>192.0.2.99>>WGC3";undo=func(){files.raw=raw}
+   }
+  }
+  out,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,rec)
+  if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||out.Committed||undo==nil{t.Fatal(out,e)}
+  j,x:=expandedPending(t,f,"partial_swap")
+  if len(j.PartialRemoval.Swap)!=1||j.PartialRemoval.Swap[0].Status!="started"{t.Fatal(j)}
+  old,e:=d.Inspect(ctx,rec.Firewall.Before[0]);if e!=nil||!old.Attached{t.Fatal(old,e)}
+  n:=f.k.writes
+  if out,e=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  // Fixture-only restoration of external interference; never automatic.
+  undo()
+  if out,e=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+  assertPartialDone(t,f,*v.Plan)
+ })}
 }
