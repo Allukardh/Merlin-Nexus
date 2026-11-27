@@ -33,13 +33,14 @@ type Record struct {
 	After kernelrules.Ledger `json:"after"`
 	Firewall *FirewallRecord `json:"firewall,omitempty"`
 	Identity *RecoveryIdentity `json:"identity,omitempty"`
+	Forward *ForwardPayload `json:"forward,omitempty"`
 	Stages []StageEvidence `json:"stages,omitempty"`
 	Result *routing.TransactionResult `json:"result,omitempty"`
 }
 
 func validPhase(s string)bool{
 	switch s{
-	case "begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
+	case "forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
 	default:return false
 	}
 }
@@ -50,6 +51,7 @@ func (r Record) Validate()error{
 	if err:=r.Before.Validate();err!=nil{return err}
 	if err:=r.After.Validate();err!=nil{return err}
 	if r.Identity!=nil {if err:=r.Identity.Validate();err!=nil{return err}}
+	if err:=r.validateForward();err!=nil{return err}
 	return r.validateStages()
 }
 
