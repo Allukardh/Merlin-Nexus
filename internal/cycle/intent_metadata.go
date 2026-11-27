@@ -44,6 +44,8 @@ func(g MetadataGate)commitBound(ctx context.Context,c control.Controller,p confi
   now:=g.Clock().Unix()
   s:=discovery.Read(ctx,g.Runner,g.Files,now)
   if !freshIntent(s,now){return s,fmt.Errorf("incomplete discovery")}
+  removed,_,e:=intentRemovalScope(*prior,s);if e!=nil{return s,e}
+  if removed{return s,fmt.Errorf("removal requires a dedicated lifecycle contract")}
   if bound!=nil{for _,h:=range s.Inventory.Hosts{if e:=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return s,e}}}
   a:=preflight.Audit(ctx,g.Runner,s,prior.Kernel.Ledger,prior.Kernel.Chains)
   if !a.Ready||!reflect.DeepEqual(a.LAN,prior.LAN){return s,fmt.Errorf("native metadata audit: %v",a.Issues)}
