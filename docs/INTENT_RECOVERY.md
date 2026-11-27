@@ -6,3 +6,5 @@ Shared rules must remain present during mixed-policy recovery; disappearance is 
 Additional fixture interrupts redundant IPv4 overlay removal after the policy rule was removed, then restores the exact prior state and retries while preserving the newly selected native base. See STATUS for CI evidence.
 
 Scope extension: changed effective destination accepted only with exact prior overlay and new native base, same identity, complete canonical policy and shared rules; see PREFERENCE_ROLLBACK.md. Prior narrow recovery CIs SUCCESS. Native-only rollback and removal not accepted.
+
+Narrow removal recovery now reconstructs both policies from exact assignments/ledgers, checks unchanged removed identity and native selector grammar, and verifies unmarked native main lookup before committed release. Preserve shared rules; native-only removal, last-host and other native destinations remain gated. See NATIVE_RETURN.md.

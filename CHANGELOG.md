@@ -69,3 +69,8 @@
 ### Actual preference change with prior overlay
 - Extend dedicated intent execution and recovery when a previously owned exact overlay preserves the prior effective route despite a new native base.
 - Simulated WGC3 preference, rollback and retry; reject native-only prior before writes. Pure native return eligibility with DHCP, native rules and overlay checks; no removal executor. CI in STATUS.
+
+### Narrow native-main return
+- Remove selected identity only with independently restorable prior overlay, unchanged reservation/neighbor/LAN, strict native rules and another managed host remaining.
+- Verify native main mark-zero dual-family forwarding simulation, preserve shared rules and retained decision history; dedicated recovery and native postcondition tests. Fixture mismatch injection corrected; CI in STATUS.
+- Specify separate forward-convergence design for native-only base changes; not implemented.

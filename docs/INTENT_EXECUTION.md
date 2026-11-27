@@ -8,3 +8,5 @@ Native source-rule and exact identity checks now cover all current managed hosts
 Prior corrected execution CI 45928907486 SUCCESS. Dedicated recovery remains narrow and does not authorize actual preference changes or removals.
 
 Scope extension: actual preference changes are supported only with an independently restorable prior IPv4 overlay (PREFERENCE_ROLLBACK.md). Native-only preference and removal remain gated. Prior narrow CI SUCCESS.
+
+Narrow removal to verified native main now supported internally with restorable prior overlay; see NATIVE_RETURN.md. Native-only prior and other native policy returns still gated; NATIVE_ONLY_CONVERGENCE.md is design only.
