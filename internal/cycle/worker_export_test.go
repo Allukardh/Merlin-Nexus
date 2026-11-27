@@ -139,3 +139,9 @@ func NewPartialPendingWorkerFixture(t *testing.T,reverse bool)*WorkerFixture{
  }
  return &WorkerFixture{t,f,files,g,p,f.ctl}
 }
+
+func NewPartialEntryWorkerFixture(t *testing.T,overlay bool)*WorkerFixture{
+ t.Helper()
+ f,files,g,p,_:=partialProofFixture(t,overlay)
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
