@@ -281,3 +281,6 @@ Four-host forward removal CI verified SUCCESS at all four exact refs: abaa0bd349
 
 ## 2026-11-27 — reverse groundwork verified; durable reverse journal pending CI
 All six prior reverse groundwork commits verified SUCCESS at exact recorded refs (46027799146, 46027845646, 46027910178, 46027950557, 46028004599, 46028030889). Cumulative f6b2fc476f8ee3f1c122f82180708e3d750f99de, artifact 15214096213, 1332968 bytes, GitHub archive SHA-256 2f375b27107bce2702d38539b6299333e1ce1f9a81dbbb1ceab5446899deba1d. Durable reverse record, phase/receipt derivation, initial observed ledger, typed pending inspector and persisted simulated receipt tests added; new CI pending in CHAT_HANDOFF. No actual reverse entry or executor, no production approval.
+
+## 2026-11-27 — durable reverse gate verified; explicit executor pending CI
+All ten prior durable reverse/binding/multi-rule workflows SUCCESS at exact refs in CHAT_HANDOFF. Cumulative 51f856094c871280bffd6ded7a3da08ba49312ba / 46031708615 all steps passed, artifact 15214548731, 1340688 bytes, GitHub archive SHA-256 fa26de14d590759f6c6916947f078599f797b67ab64cdbc0b830d56753dddea6. Internal explicit reverse controller and typed entry/resume added, with simulator interruption and refusal tests. New CI pending; no worker/CLI integration or production approval.
