@@ -10,3 +10,5 @@
 7. Stable 1.0 after physical gates. Future functions scoped separately.
 
 Expanded retirement route-proof and read-only initial/pending inspection implemented (CI in STATUS). Dedicated restored-prior proof for all-overlay rollback implemented (CI in STATUS). Expanded typed gate/executor with explicit internal entries, interrupted recovery tests and observed initial binding implemented (CI in STATUS). Next: distinct lifecycle/adapter/worker wiring and end-to-end mailbox/idle/reactivation tests. Physical gates unchanged.
+
+Expanded retirement lifecycle/adapter/worker integration implemented with distinct bound actions, no-sample recovery and mailbox/idle/reactivation tests (CI in STATUS). After full CI, complete this offline feature and proceed to guarded initial-policy abort contract and expanded partial removal. Production gates unchanged.
