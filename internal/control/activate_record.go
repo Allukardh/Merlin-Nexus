@@ -15,12 +15,13 @@ func(r Record)validateActivation()error{
  }
  y,e:=compactDigest(f.After);if e!=nil{return e}
  if y!=r.Identity.AfterDigest{return fmt.Errorf("activation digest mismatch")}
- if len(f.Guards)>2||(r.Phase=="activate_prepare"&&len(f.Guards)!=0){return fmt.Errorf("invalid activation guard count")}
+ preGuard:=r.Phase=="activate_prepare"||r.Phase=="activate_cancel"
+ if len(f.Guards)>2||(preGuard&&len(f.Guards)!=0){return fmt.Errorf("invalid activation guard count")}
  for i,v:=range f.Guards{if v.Name!=r.Firewall.After.Temporary[i].Name||(v.Status!="started"&&v.Status!="attached")||(i<len(f.Guards)-1&&v.Status!="attached"){return fmt.Errorf("invalid activation guard receipt")}}
- if r.Phase!="activate_prepare"{
+ if !preGuard{
   if len(r.Stages)!=5{return fmt.Errorf("incomplete activation stages")}
   for _,v:=range r.Stages{if v.Status!="created_complete"{return fmt.Errorf("unconfirmed activation stage")}}
  }
- if r.Phase!="activate_prepare"&&r.Phase!="activate_guard"&&(len(f.Guards)!=2||f.Guards[1].Status!="attached"){return fmt.Errorf("incomplete activation guards")}
+ if !preGuard&&r.Phase!="activate_guard"&&(len(f.Guards)!=2||f.Guards[1].Status!="attached"){return fmt.Errorf("incomplete activation guards")}
  return nil
 }

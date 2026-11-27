@@ -95,6 +95,7 @@ func(c Controller) activate(ctx context.Context,runner systemio.Runner,g Forward
   if pending==nil{return out,nil}
   rec=*pending
   if rec.Activation==nil{return fail(fmt.Errorf("not an activation journal"))}
+  if rec.Phase=="activate_cancel"{return fail(fmt.Errorf("explicit initial cancellation required"))}
   if rec.Phase=="activate_prepare"{
    for _,v:=range rec.Stages{if v.Status!="created_complete"&&v.Status!="started"{return fail(fmt.Errorf("ambiguous or partial stage requires explicit recovery"))}}
   }
