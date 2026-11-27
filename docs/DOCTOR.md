@@ -10,3 +10,5 @@ Forward journals now expose journal_guards with ordered recorded insertion statu
 Repair journals also expose journal_guards and repair_initial_attached (when nonempty). These are historical receipt and observation diagnostics only; they do not authorize automatic recovery. Older repair journals report legacy-unrecorded guards.
 
 Initial-policy cancellation diagnostics expose journal_fingerprint (validated record at read time) and cancellation_receipts (recorded deletion attempts/completions). A pending activate_cancel is explicitly reported as requiring operator-directed completion; no automatic recovery authorization. Doctor remains read-only, not a coherent locked recovery authorization; specialist revalidates all evidence under lock. Tests and CI in STATUS.
+
+For validated explicit expanded retirement evidence, doctor exposes retirement_mode and reports that expanded execution is not enabled. This is recorded mode, not a recovery authorization; low-level shape and typed canonical/live audits are distinct. No writes or automatic fallback.
