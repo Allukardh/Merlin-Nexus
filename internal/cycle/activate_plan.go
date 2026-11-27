@@ -51,10 +51,15 @@ func activationInventory(s discovery.Snapshot,b runtime.Record)error{
  }
  return nil
 }
-func activationRecord(a,b runtime.Record)(control.Record,error){
+func activationRecord(a,b runtime.Record)(control.Record,error){return initialRecord(&a,b)}
+func initialRecord(prior *runtime.Record,b runtime.Record)(control.Record,error){
+ var a runtime.Record
+ if prior!=nil{a=*prior}
  var out control.Record
- if e:=a.Validate();e!=nil{return out,e};if e:=b.Validate();e!=nil{return out,e}
- if !a.Idle||b.Idle||b.Kernel.Slot!="A"||len(b.Kernel.Assignments)==0||a.BootID!=b.BootID||a.IntentFingerprint==b.IntentFingerprint||a.Profile!=b.Profile||a.ProfileFingerprint!=b.ProfileFingerprint||!reflect.DeepEqual(a.LAN,b.LAN)||b.LastSampleUnix<=a.CommittedUnix||b.CommittedUnix<b.LastSampleUnix||len(b.Kernel.Ledger.IPv4)!=0||len(b.Projection.IPv4Overrides)!=0{return out,fmt.Errorf("invalid activation state pair")}
+ if prior!=nil{if e:=a.Validate();e!=nil{return out,e}}
+ if e:=b.Validate();e!=nil{return out,e}
+ if prior!=nil&&(!a.Idle||a.BootID!=b.BootID||a.IntentFingerprint==b.IntentFingerprint||a.Profile!=b.Profile||a.ProfileFingerprint!=b.ProfileFingerprint||!reflect.DeepEqual(a.LAN,b.LAN)||b.LastSampleUnix<=a.CommittedUnix){return out,fmt.Errorf("invalid idle prior")}
+ if b.Idle||b.Kernel.Slot!="A"||len(b.Kernel.Assignments)==0||b.ProfileFingerprint==""||b.LastSampleUnix<=0||b.CommittedUnix<b.LastSampleUnix||len(b.Kernel.Ledger.IPv4)!=0||len(b.Projection.IPv4Overrides)!=0{return out,fmt.Errorf("invalid activation state pair")}
  ips:=[]string{};macs:=map[string]bool{}
  for _,v:=range b.Kernel.Assignments{
   if v.Destination!=b.Preferred[v.IP]||!reflect.DeepEqual(b.Decisions[v.IP],decision.AdaptiveState{})||macs[v.MAC]{return out,fmt.Errorf("activation must use base and reset history")}
@@ -63,22 +68,28 @@ func activationRecord(a,b runtime.Record)(control.Record,error){
  if !sort.StringsAreSorted(ips){return out,fmt.Errorf("noncanonical activation order")}
  l,e:=kernelrules.Build(b.Projection,a.Kernel.Ledger);if e!=nil||!reflect.DeepEqual(l,b.Kernel.Ledger){return out,fmt.Errorf("noncanonical activation ledger")}
  fw,e:=firewall.Build(a.Projection,b.Projection,b.LAN,"A");if e!=nil{return out,e}
- x,e:=runtime.Digest(a);if e!=nil{return out,e};y,e:=runtime.Digest(b);if e!=nil{return out,e}
- rawA,e:=json.Marshal(a);if e!=nil{return out,e};rawB,e:=json.Marshal(b);if e!=nil{return out,e}
- out=control.Record{Schema:control.Schema,Phase:"activate_prepare",UpdatedUnix:b.CommittedUnix,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Desired:b.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:a.BootID,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{After:fw},Activation:&control.ForwardPayload{Before:rawA,After:rawB,GuardProtocol:true}}
+ var x string
+ rawA:=json.RawMessage("null")
+ if prior!=nil{x,e=runtime.Digest(a);if e!=nil{return out,e};rawA,e=json.Marshal(a);if e!=nil{return out,e}}
+ y,e:=runtime.Digest(b);if e!=nil{return out,e};rawB,e:=json.Marshal(b);if e!=nil{return out,e}
+ out=control.Record{Schema:control.Schema,Phase:"activate_prepare",UpdatedUnix:b.CommittedUnix,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Desired:b.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:b.BootID,BeforeAbsent:prior==nil,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{After:fw},Activation:&control.ForwardPayload{Before:rawA,After:rawB,GuardProtocol:true}}
  return out,out.Validate()
 }
-func DecodeActivation(r control.Record)(runtime.Record,runtime.Record,error){
+func DecodeActivation(r control.Record)(runtime.Record,runtime.Record,error){return decodeInitial(r,false)}
+func DecodeBootstrap(r control.Record)(runtime.Record,error){_,b,e:=decodeInitial(r,true);return b,e}
+func decodeInitial(r control.Record,absent bool)(runtime.Record,runtime.Record,error){
  var a,b runtime.Record
  if e:=r.Validate();e!=nil{return a,b,e}
- if r.Activation==nil{return a,b,fmt.Errorf("not activation journal")}
+ if r.Activation==nil||r.Identity.BeforeAbsent!=absent{return a,b,fmt.Errorf("initial transaction prior kind mismatch")}
  decode:=func(raw json.RawMessage,v *runtime.Record)error{
   d:=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields()
   if e:=d.Decode(v);e!=nil{return e};var extra any;if e:=d.Decode(&extra);e!=io.EOF{return fmt.Errorf("trailing activation record")}
   return v.Validate()
  }
- if e:=decode(r.Activation.Before,&a);e!=nil{return a,b,e};if e:=decode(r.Activation.After,&b);e!=nil{return a,b,e}
- want,e:=activationRecord(a,b);if e!=nil{return a,b,e}
+ var prior *runtime.Record
+ if !absent{if e:=decode(r.Activation.Before,&a);e!=nil{return a,b,e};prior=&a}
+ if e:=decode(r.Activation.After,&b);e!=nil{return a,b,e}
+ want,e:=initialRecord(prior,b);if e!=nil{return a,b,e}
  if !reflect.DeepEqual(want.Identity,r.Identity)||!reflect.DeepEqual(want.Transition,r.Transition)||!reflect.DeepEqual(want.Before,r.Before)||!reflect.DeepEqual(want.After,r.After)||!reflect.DeepEqual(want.Firewall,r.Firewall){return a,b,fmt.Errorf("activation canonical evidence mismatch")}
  return a,b,nil
 }

@@ -31,11 +31,11 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  }
  if w.Action!="check_active"&&w.Action!=expected.Proposal.Action{return out,fmt.Errorf("worker action differs from inspection")}
  if expected.Proposal.ApplyEnabled||expected.Proposal.Action=="blocked"{return out,fmt.Errorf("invalid worker proposal")}
- // Only these explicitly wired operations are supported. Controlled bootstrap still needs its own bridge.
+ // Only these explicitly wired operations are supported.
  needsSample:=false
  switch w.Action{
  case "check_active","enter_idle","repair","recover_repair","plan_retirement","recover_retirement","recover_retirement_rollback","recover_intent","recover_cycle":
- case "plan_activation","recover_activation","recover_forward","plan_profile","plan_intent","plan_cycle":needsSample=true
+ case "plan_activation","recover_activation","recover_forward","plan_profile","plan_intent","plan_cycle","plan_bootstrap","recover_bootstrap":needsSample=true
  default:return out,fmt.Errorf("specialist dispatch not wired: %s",w.Action)
  }
  if w.NeedsSample!=needsSample{return out,fmt.Errorf("invalid dispatch sample requirement")}
@@ -58,6 +58,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "recover_repair":var v control.RepairResult;v,err=r.Resume(ctx,c);done=v.Complete
  case "plan_retirement","recover_retirement":var v control.ForwardResult;v,err=g.Retire(ctx,c,p,w.Action=="recover_retirement");done=v.Complete&&v.Committed
  case "recover_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackRetirement(ctx,c,p);done=v.Complete&&v.Restored
+ case "plan_bootstrap","recover_bootstrap":var v control.ForwardResult;v,err=g.Bootstrap(ctx,c,p,sample,w.Action=="recover_bootstrap",expected);done=v.Complete&&v.Committed
  case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.Activate(ctx,c,p,sample,w.Action=="recover_activation");done=v.Complete&&v.Committed
  case "recover_forward":var v control.ForwardResult;v,err=g.ExecuteForward(ctx,c,p,sample,true);done=v.Complete&&v.Committed
  case "plan_profile","plan_intent":var v cycle.IntentDispatchResult;v,err=g.ExecuteIntent(ctx,c,p,sample,expected);done=v.Complete

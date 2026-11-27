@@ -14,19 +14,22 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
-type activationGate struct{g IntentGate;p config.AdaptiveProfile;sample health.Sample}
+type activationGate struct{g IntentGate;p config.AdaptiveProfile;sample health.Sample;bootstrap bool;expected *LifecycleInspection}
 func(g IntentGate)Activate(ctx context.Context,c control.Controller,p config.AdaptiveProfile,s health.Sample,resume bool)(control.ForwardResult,error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.ForwardResult{},fmt.Errorf("incomplete activation adapters")}
- return c.Activate(ctx,g.Runner,activationGate{g,p,s},resume)
+ return c.Activate(ctx,g.Runner,activationGate{g:g,p:p,sample:s},resume)
 }
-func(t activationGate)Prepare(ctx context.Context)(control.Record,error){return t.g.InspectActivation(ctx,t.p,t.sample)}
+func(t activationGate)Prepare(ctx context.Context)(control.Record,error){
+ if t.bootstrap{return t.g.InspectBootstrap(ctx,t.p,t.sample,t.expected)}
+ return t.g.InspectActivation(ctx,t.p,t.sample)
+}
 func(t activationGate)state(ctx context.Context,r control.Record)(runtime.Record,runtime.Record,error){
- a,b,e:=DecodeActivation(r);if e!=nil{return a,b,e}
+ a,b,e:=decodeInitial(r,t.bootstrap);if e!=nil{return a,b,e}
  boot,e:=runtime.BootID(t.g.Files);if e!=nil{return a,b,e}
- if boot!=a.BootID{return a,b,runtime.ErrDifferentBoot}
+ if boot!=b.BootID{return a,b,runtime.ErrDifferentBoot}
  saved,e:=t.g.Store.Load(boot);if e!=nil{return a,b,e}
- if saved==nil{return a,b,fmt.Errorf("committed record missing")}
- x,e:=runtime.Digest(*saved);if e!=nil{return a,b,e}
+ var x string
+ if saved!=nil{x,e=runtime.Digest(*saved);if e!=nil{return a,b,e}}else if !t.bootstrap{return a,b,fmt.Errorf("committed record missing")}
  switch r.Phase{
  case "activate_release","activate_cleanup":if x!=r.Identity.AfterDigest{return a,b,fmt.Errorf("intended record not committed")}
  case "activate_persist":if x!=r.Identity.BeforeDigest&&x!=r.Identity.AfterDigest{return a,b,fmt.Errorf("unexpected persisted state")}
@@ -50,7 +53,7 @@ func(t activationGate)Audit(ctx context.Context,r control.Record,live control.De
   required=append(required,v.Destination)
   if e=routeverify.VerifyNativeIPv4(ctx,t.g.Runner,b.LAN.Interface,v.IP,t.g.Target4,v.Destination);e!=nil{return e}
  }
- if t.sample.Snapshot.ObservedAt<=a.CommittedUnix{return fmt.Errorf("sample predates idle commit")}
+ if !t.bootstrap&&t.sample.Snapshot.ObservedAt<=a.CommittedUnix{return fmt.Errorf("sample predates idle commit")}
  // The caller collects evidence before acquiring the lock. On a later
  // resume a fresh sample may corroborate the SAME immutable destination,
  // never alter its selected policy or saved counters.

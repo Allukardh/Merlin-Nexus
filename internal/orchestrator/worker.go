@@ -98,7 +98,7 @@ func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  case "plan_cycle":
   if !due.Reconcile{out.Status="not_due";return out,nil}
   if !due.Probe&&due.EventReasons&(schedule.Tunnel|schedule.Startup)==0{action="check_active";sample=false}
- case "repair","plan_bootstrap","plan_activation","plan_retirement","plan_intent","plan_profile","recover_activation","recover_retirement","recover_retirement_rollback","recover_forward","recover_repair","recover_intent","recover_cycle":
+ case "repair","plan_bootstrap","plan_activation","plan_retirement","plan_intent","plan_profile","recover_activation","recover_bootstrap","recover_retirement","recover_retirement_rollback","recover_forward","recover_repair","recover_intent","recover_cycle":
  default:return out,fmt.Errorf("unsupported lifecycle action %q",action)
  }
  out.Action=action

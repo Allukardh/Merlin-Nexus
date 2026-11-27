@@ -44,6 +44,7 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
   if !freshIntent(current,now)||current.IntentFingerprint!=pending.Transition.IntentFingerprint{return block("pending native intent unavailable or changed")}
   if prior!=nil&&!reflect.DeepEqual(prior.LAN,lan){return block("pending LAN changed")}
   switch{
+  case pending.Activation!=nil&&id.BeforeAbsent:return lifecycle("recover_bootstrap","pending controlled bootstrap",true)
   case pending.Activation!=nil:return lifecycle("recover_activation","pending activation requires its dedicated recovery",true)
   case pending.Retirement!=nil:
    if strings.HasPrefix(pending.Phase,"retire_rollback"){return lifecycle("recover_retirement_rollback","pending retirement rollback",false)}
