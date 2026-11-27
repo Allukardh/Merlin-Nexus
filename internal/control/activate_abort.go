@@ -80,7 +80,7 @@ func(c Controller)AbortInitialObserved(ctx context.Context,runner systemio.Runne
    }
    o,e:=check();if e!=nil{return e}
    if kind=="removed"{
-    if o.Chains[v.Name].Exists{if e=d.RemoveDetached(ctx,v);e!=nil{return e}}
+    if o.Chains[v.Name].Exists{if e=d.RemoveDetachedChecked(ctx,v,func()error{_,e:=check();return e});e!=nil{return e}}
    }else if o.Chains[v.Name].Attached{if e=d.Detach(ctx,v);e!=nil{return e}}
    o,e=check();if e!=nil{return e}
    if o.Chains[v.Name].Attached||kind=="removed"&&o.Chains[v.Name].Exists{return fmt.Errorf("initial abort operation not verified")}

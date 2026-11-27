@@ -198,7 +198,20 @@ func(d Driver)Detach(ctx context.Context,c Chain)error{
 // owns this spec (possibly a partial stage). It never clears an attached or
 // foreign chain and removes known rules from the end, preserving the prefix.
 func(d Driver)RemoveDetached(ctx context.Context,c Chain)error{
+ return d.removeDetached(ctx,c,nil)
+}
+
+// RemoveDetachedChecked preserves the same narrow deletion grammar and
+// additionally requires an independent full-scope audit before every
+// rule or chain deletion, including retries of a shrinking prefix.
+func(d Driver)RemoveDetachedChecked(ctx context.Context,c Chain,audit func()error)error{
+ if audit==nil{return fmt.Errorf("cleanup audit required")}
+ return d.removeDetached(ctx,c,audit)
+}
+func(d Driver)removeDetached(ctx context.Context,c Chain,audit func()error)error{
 	for{
+  if e:=ctx.Err();e!=nil{return e}
+  if audit!=nil{if e:=audit();e!=nil{return e}}
 		o,err:=d.Inspect(ctx,c);if err!=nil{return err}
 		if o.Attached{return fmt.Errorf("refuse attached chain removal")}
 		if !o.Exists{return nil}
