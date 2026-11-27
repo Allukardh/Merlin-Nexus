@@ -157,3 +157,11 @@ Latest cumulative code e708050297d8557ed5196e3ef956cda2b519996c. First incomplet
 
 ## PREPARED — bound execution verified; initial entry and admission hardening
 All six workflows 46056074347, 46056096203, 46056111721, 46056147136, 46056169298, 46056186055 SUCCESS, cumulative e708050297d8557ed5196e3ef956cda2b519996c all checks passed. Artifact 15227820396, 1340699 bytes, GitHub archive sha256:cb8c54c7069d0e0fe0286b035ebf8cbd184b79f162bdc0bf7f9eeed800db84dc. Next independent admission interference tests, explicit initial forward selection and bound entry under writer lock; no CLI/worker or firmware activation. Production gate closed.
+
+## Latest PREPARED — explicit initial entry and bound admission tests
+Previous six bound execution workflows all SUCCESS; cumulative e708050297d8557ed5196e3ef956cda2b519996c, artifact 15227820396 metadata verified above. New commits:
+- 91f8f6caff8db01397447832ee691bd2de4004b3 / 46060047737: explicit bound initial entry; in_progress/pending.
+- eab0e96670563ad44e7fdd967a80cfd8ee18dc14 / 46060062329: both initial modes, invalid evidence, clock and lock tests; in_progress/pending.
+- caeccb6535c15fa1568c5f32e2f3eea8605e9a74 / 46060085061: pending bound writer admission interference; in_progress/pending.
+- 6a7125e76fbbd436693ee99d46b939505f0337d3 / 46060103758: initial entry interference and competing journal; in_progress/pending.
+Latest cumulative code 6a7125e76fbbd436693ee99d46b939505f0337d3. First incomplete gate: verify four new workflows, diagnose any failures and confirm cumulative artifact. Next: conservative routing/ownership policy for initial partial removal versus legacy plan_intent path, including strict subset, mixed membership/preferences/profile, invalid proof and no alternate writer on failure. Existing ordinary intent dispatch deliberately unchanged this round; do not claim exclusive initial routing or automatic worker integration yet. Pending partial journals remain blocked to worker. No local tests, CLI activation, native changes, production or physical router action.
