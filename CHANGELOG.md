@@ -74,3 +74,7 @@
 - Remove selected identity only with independently restorable prior overlay, unchanged reservation/neighbor/LAN, strict native rules and another managed host remaining.
 - Verify native main mark-zero dual-family forwarding simulation, preserve shared rules and retained decision history; dedicated recovery and native postcondition tests. Fixture mismatch injection corrected; CI in STATUS.
 - Specify separate forward-convergence design for native-only base changes; not implemented.
+
+### Native-only convergence foundation
+- Distinct forward journal with immutable full before/after records and digest checks; typed canonical decoder, ordinary recovery refusal.
+- Read-only native-only proposal and split-path inspection, preserving retained policies and counters; no mutation. Combined round-trip and refusal tests, CI in STATUS.

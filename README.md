@@ -33,4 +33,6 @@ Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATIO
 
 [Preference change with prior overlay](docs/PREFERENCE_ROLLBACK.md) and [native return eligibility](docs/NATIVE_RETURN.md). Narrow native-main removal execution added; native-only changes, other native policies and last-host removal remain gated.
 
-[Native-only convergence design](docs/NATIVE_ONLY_CONVERGENCE.md) — design only, not executable.
+[Native-only convergence design](docs/NATIVE_ONLY_CONVERGENCE.md) — immutable journal and read-only plan foundation added; mutating executor/recovery not implemented.
+
+Latest forward CI in STATUS. No live controller.

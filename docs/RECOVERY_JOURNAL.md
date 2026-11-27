@@ -10,3 +10,5 @@ Recovery identity: RECOVERY_IDENTITY.md; exact prior/next committed state digest
 Critical recovery is internal: see COMMITTED_RECOVERY.md and GUARDED_ROLLBACK.md. Exact after-side release, established prior-side guarded rollback and distinct retry phases now implemented; ambiguous, lost-guard and initial absent-state cases remain gated. No production command.
 
 Distinct repair_* phases identify native rebuild reconstruction, not a destination switch. Normal recovery refuses these phases. ResumeRepair handles only verified release/cleanup; other repair phases require dedicated recovery work. See DRIFT_REPAIR.md.
+
+Forward_* phases carry immutable before/after runtime payloads and integrity digests; ordinary recovery refuses them. Cycle DecodeForward checks canonical typed state and firewall plan. No forward executor or resume yet; see NATIVE_ONLY_CONVERGENCE.md.
