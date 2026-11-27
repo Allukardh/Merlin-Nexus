@@ -243,13 +243,13 @@ All seven previous explicit executor workflows verified SUCCESS. Five code commi
 
 ## Expanded partial removal planning and proof — 2026-11-27
 All five preceding abort lifecycle workflows verified SUCCESS; guarded abort offline feature complete. New advisory partial-removal batch (failures retained in history; latest combined revision must pass before promotion):
-- a90c13bcb916245d638a3902bef9fe49db3b8310 / [46021340014](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021340014) — vet/unit PASS, full CI pending: pure partial removal scope and planner.
+- a90c13bcb916245d638a3902bef9fe49db3b8310 / [46021340014](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021340014) — SUCCESS: pure partial removal scope and planner.
 - 7190171e80c2657d622a1c7bffa4bd0e401a89af / [46021420319](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021420319) — FAIL (superseded): matrix embedded field literal compilation.
 - 53e528c2ec40d11a5a9bff08b2ae85161bfd016a / [46021504946](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021504946) — FAIL (superseded): combined route proof; inherited test compilation error.
 - 847360392883a2105283814581f606f440cf0de2 / [46021570745](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021570745) — FAIL (superseded): locked inspection; inherited test compilation error.
-- dd95fa6f0aff4760a49d1d04eca565f566fdb7c5 / [46021619200](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021619200) — vet/unit PASS, full CI pending: fix embedded fixture fields.
+- dd95fa6f0aff4760a49d1d04eca565f566fdb7c5 / [46021619200](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021619200) — SUCCESS: fix embedded fixture fields.
 - 11810328df2263f5ac9ed7b7ae1cb54f30376a56 / [46021686438](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021686438) — FAIL (superseded): route boundary test fixture missing temporary guards.
 - c30347e20effda1c476d992dff8da753ef792064 / [46021756286](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021756286) — FAIL (superseded): shared WAN and multi-retained matrix; inherited unguarded fixture.
-- 73c39c1241ec779ba409d3cd3412a179abe5ffe5 / [46021854942](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021854942) — vet PASS, full CI pending: intermediate ledger retained rule invariant.
-- c6b467d77dae3b5f016510dc1cb8aebc548812be / [46021897786](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021897786) — CI pending: retained ledger invariant tests.
-- 8ff897f9efbc193596e11ceb7bb934b37f185b9e / [46021950456](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021950456) — CI pending: fix route fixture by installing both guards.
+- 73c39c1241ec779ba409d3cd3412a179abe5ffe5 / [46021854942](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021854942) — FAIL (superseded; inherited unguarded test fixture): intermediate ledger retained rule invariant.
+- c6b467d77dae3b5f016510dc1cb8aebc548812be / [46021897786](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021897786) — FAIL (superseded; inherited unguarded test fixture): retained ledger invariant tests.
+- 8ff897f9efbc193596e11ceb7bb934b37f185b9e / [46021950456](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021950456) — vet/unit PASS, full CI pending: fix route fixture by installing both guards.
