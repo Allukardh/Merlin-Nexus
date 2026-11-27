@@ -80,6 +80,7 @@ func DecodeBootstrap(r control.Record)(runtime.Record,error){_,b,e:=decodeInitia
 func decodeInitial(r control.Record,absent bool)(runtime.Record,runtime.Record,error){
  var a,b runtime.Record
  if e:=r.Validate();e!=nil{return a,b,e}
+ if r.InitialAbort!=nil{return a,b,fmt.Errorf("initial abort requires dedicated decoder")}
  if r.Activation==nil||r.Identity.BeforeAbsent!=absent{return a,b,fmt.Errorf("initial transaction prior kind mismatch")}
  decode:=func(raw json.RawMessage,v *runtime.Record)error{
   d:=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields()

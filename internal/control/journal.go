@@ -36,6 +36,7 @@ type Record struct {
 	Identity *RecoveryIdentity `json:"identity,omitempty"`
 	Repair *RepairEvidence `json:"repair,omitempty"`
 	Activation *ForwardPayload `json:"activation,omitempty"`
+	InitialAbort *InitialAbortEvidence `json:"initial_abort,omitempty"`
 	Retirement *ForwardPayload `json:"retirement,omitempty"`
 	RetirementMode RetirementMode `json:"retirement_mode,omitempty"`
 	Forward *ForwardPayload `json:"forward,omitempty"`
@@ -46,7 +47,7 @@ type Record struct {
 
 func validPhase(s string)bool{
 	switch s{
-	case "activate_cancel","activate_prepare","activate_guard","activate_rules","activate_attach","activate_verify","activate_persist","activate_release","activate_cleanup","retire_rollback","retire_rollback_release","retire_rollback_cleanup","retire_prepare","retire_guard","retire_rules","retire_detach","retire_verify","retire_persist","retire_release","retire_cleanup","forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
+	case "activate_abort_detach","activate_abort_rules","activate_abort_verify","activate_abort_release","activate_abort_cleanup","activate_cancel","activate_prepare","activate_guard","activate_rules","activate_attach","activate_verify","activate_persist","activate_release","activate_cleanup","retire_rollback","retire_rollback_release","retire_rollback_cleanup","retire_prepare","retire_guard","retire_rules","retire_detach","retire_verify","retire_persist","retire_release","retire_cleanup","forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
 	default:return false
 	}
 }
@@ -62,7 +63,8 @@ func (r Record) Validate()error{
 	if err:=r.validateForward();err!=nil{return err}
 	if err:=r.validateRepairEvidence();err!=nil{return err}
 	if err:=r.validateStages();err!=nil{return err}
-	return r.validateCancellation()
+	if err:=r.validateCancellation();err!=nil{return err}
+	return r.validateInitialAbort()
 }
 
 // RecordFingerprint binds an observation to the entire validated journal,
