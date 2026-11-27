@@ -155,3 +155,6 @@ All three corrective workflows passed including full race suite and cumulative a
 
 ## 2026-11-27 — explicit inspection green; bound writer gate
 Six previous workflows passed including full race, cumulative artifact metadata verified. Extracted locked specialist helper and added distinct execution choices; initial full evidence comparison happens in first controller audit under writer lock. Subsequent existing gates remain unchanged. Added offline tests for forward/reverse and interrupted resume, stale stage and committed-side changes, failed forward proof with no fallback. CI pending; no local execution, worker/CLI activation or physical router changes.
+
+## 2026-11-27 — pending execution green; initial entry binding
+Six preceding bound execution workflows SUCCESS; cumulative artifact metadata verified. Added initial explicit forward entry and inspection tied to canonical prior/desired plan and exact full proof before journal creation. Retain original proposal timestamp, refuse regression or other change. Complemented pending and initial entry tests for lock, cancellation and external native/journal interference. Ordinary intent dispatch not rerouted in this round. New CI pending, production closed.
