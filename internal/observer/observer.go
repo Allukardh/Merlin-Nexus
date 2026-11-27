@@ -69,7 +69,14 @@ func(o *Observer) staged()([]firewall.Chain,error){
  a=append(a,p.Final...);a=append(a,p.Temporary...)
  return a,nil
 }
-func(o *Observer) Preflight(ctx context.Context,t routing.Transition)error{
+func(o *Observer) Preflight(ctx context.Context,t routing.Transition)error{return o.preflight(ctx,t,false)}
+
+// PreflightUnchanged validates an evaluation-only cycle without allowing any detached or temporary chains.
+func(o *Observer) PreflightUnchanged(ctx context.Context,t routing.Transition)error{
+ if !reflect.DeepEqual(o.Before.Kernel,o.After.Kernel)||!reflect.DeepEqual(o.Before.Projection,o.After.Projection){return fmt.Errorf("not an unchanged kernel policy")}
+ return o.preflight(ctx,t,true)
+}
+func(o *Observer) preflight(ctx context.Context,t routing.Transition,unchanged bool)error{
  if e:=o.validate();e!=nil{return e}
  if e:=o.boot();e!=nil{return e}
  if t.IntentFingerprint!=o.After.IntentFingerprint||!reflect.DeepEqual(t.Previous,o.Before.Kernel.Assignments)||!reflect.DeepEqual(t.Desired,o.After.Kernel.Assignments){return fmt.Errorf("transition differs from verified state")}
@@ -79,9 +86,14 @@ func(o *Observer) Preflight(ctx context.Context,t routing.Transition)error{
  }else if !reflect.DeepEqual(*current,o.Before){return fmt.Errorf("committed record changed")}
  s,e:=o.snapshot(ctx);if e!=nil{return e}
  if !hostsMatch(s,o.After){return fmt.Errorf("managed device identities changed")}
- allowed,e:=o.staged();if e!=nil{return e}
+ allowed:=o.Before.Kernel.Chains
+ if !unchanged{allowed,e=o.staged();if e!=nil{return e}}
  a:=preflight.Audit(ctx,o.Runner,s,o.Before.Kernel.Ledger,allowed)
  if !a.Ready||!reflect.DeepEqual(a.LAN,o.After.LAN){return fmt.Errorf("native preflight or connected scope changed: %v",a.Issues)}
+ if unchanged{
+  d:=firewall.Driver{Runner:o.Runner}
+  for _,c:=range allowed{obs,err:=d.Inspect(ctx,c);if err!=nil||!obs.Complete||!obs.Attached||!obs.First{return fmt.Errorf("unchanged policy chain drift: %s",c.Name)}}
+ }
  if issues:=doctor.LegacyHooks(o.Files,o.Hooks);len(issues)!=0{return fmt.Errorf("legacy hook audit: %v",issues)}
  if _,e=health.FreshRanking(o.Profile,o.Sample,s,o.now(),o.Before.LastSampleUnix,health.DefaultMaxAgeSec,required(o.After));e!=nil{return e}
  // No network probes here. Verify existing effective paths before changing
