@@ -1,11 +1,11 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Previous retirement rollback CIs 45934491945, 45934530808, 45934599520 all SUCCESS. Explicit activation proposal and immutable journal validation vet/unit PASS, full CI below. No activation mutation executor yet. Operator authorizes offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — activation executor and recovery.** Starting main bc24cb3; activation foundation runs 45988261177/45988317997 SUCCESS. Operator permits larger offline batches. Implement locked activation, guarded resume, combined tests and lifecycle routing design. No live command. Production gate CLOSED. Previous retirement rollback CIs 45934491945, 45934530808, 45934599520 all SUCCESS. Explicit activation proposal and immutable journal validation vet/unit PASS, full CI below. No activation mutation executor yet. Operator authorizes offline development and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main d90876cd7652f4c4fd598c70a16ec4cf934c3035. Latest code 51349f03b6d1083077a16ccc7a9ec634098022b5.
-- f17e359cb37c73f43ea1e95a4751af61a214aec0 / [45988261177](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45988261177) — vet/unit PASS; full CI pending: explicit activation proposal, typed immutable journal and native preflight.
-- 51349f03b6d1083077a16ccc7a9ec634098022b5 / [45988317997](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45988317997) — vet/unit PASS; full CI pending: retirement-to-idle-to-two-host proposal, journal round trip and refusal tests.
+- f17e359cb37c73f43ea1e95a4751af61a214aec0 / [45988261177](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45988261177) — SUCCESS: explicit activation proposal, typed immutable journal and native preflight.
+- 51349f03b6d1083077a16ccc7a9ec634098022b5 / [45988317997](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45988317997) — SUCCESS: retirement-to-idle-to-two-host proposal, journal round trip and refusal tests.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
