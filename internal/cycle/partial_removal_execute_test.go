@@ -70,3 +70,53 @@ func TestPartialRemovalFailureAfterRuleDeletionKeepsGuards(t *testing.T){
  if out,e=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertPartialDone(t,f,*v.Plan)
 }
+
+func TestPartialRemovalResumeAfterSuccessfulMutation(t *testing.T){
+ ctx:=context.Background()
+ for _,tc:=range []struct{phase,kind string;index int}{
+  {"partial_guard","guard",0},{"partial_swap","attach",0},{"partial_swap","detach",1},{"partial_rules","rule",0},{"partial_release","release",0},{"partial_cleanup","cleanup",0},
+ }{t.Run(tc.kind,func(t *testing.T){
+  f,_,g,p,_:=partialProofFixture(t,true)
+  v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+  rec:=*v.Record
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  matches:=func(cmd string,args []string)bool{
+   if tc.kind=="rule"{return cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="del"}
+   if len(args)<4{return false}
+   switch tc.kind{
+   case "guard":return cmd=="iptables"&&args[2]=="-I"&&args[len(args)-1]==rec.Firewall.After.Temporary[0].Name
+   case "attach":return cmd=="iptables"&&args[2]=="-I"&&args[len(args)-1]==rec.Firewall.After.Final[0].Name
+   case "detach":return cmd=="iptables"&&args[2]=="-D"&&args[len(args)-1]==rec.Firewall.Before[0].Name
+   case "release":return cmd=="iptables"&&args[2]=="-D"&&args[len(args)-1]==rec.Firewall.After.Temporary[0].Name
+   case "cleanup":return cmd=="iptables"&&args[2]=="-X"&&args[3]==rec.Firewall.Before[0].Name
+   }
+   return false
+  }
+  hits:=0;r.after=func(cmd string,args []string){if matches(cmd,args){hits++;panic("successful partial operation")}}
+  func(){defer func(){if recover()!="successful partial operation"{t.Fatal("expected interruption",tc)}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,rec)}()
+  j,x:=expandedPending(t,f,tc.phase)
+  var receipts []control.StageEvidence
+  switch tc.kind{case "guard":receipts=j.PartialRemoval.Guards;case "attach","detach":receipts=j.PartialRemoval.Swap;case "rule":receipts=j.PartialRemoval.Rules;case "release":receipts=j.PartialRemoval.Released;case "cleanup":receipts=j.PartialRemoval.Removed}
+  if len(receipts)!=tc.index+1||receipts[tc.index].Status!="started"{t.Fatal(receipts)}
+  n:=f.k.writes
+  if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,"stale");!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  r.after=func(cmd string,args []string){if matches(cmd,args){hits++}}
+  out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x)
+  if e!=nil||!out.Committed||!out.Complete||hits!=1{t.Fatal(out,e,hits)}
+  assertPartialDone(t,f,*v.Plan)
+ })}
+}
+func TestPartialRemovalUnconfirmedCreationRefused(t *testing.T){
+ ctx:=context.Background();f,_,g,p,a:=partialProofFixture(t,true)
+ v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ name:=v.Record.Firewall.After.Final[0].Name
+ r.after=func(cmd string,args []string){if cmd=="iptables"&&len(args)==4&&args[2]=="-N"&&args[3]==name{panic("unconfirmed creation")}}
+ func(){defer func(){if recover()!="unconfirmed creation"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*v.Record)}()
+ j,x:=expandedPending(t,f,"partial_prepare")
+ if len(j.Stages)!=1||j.Stages[0].Status!="started"{t.Fatal(j)}
+ n:=f.k.writes;r.after=nil
+ if out,e:=g.ResumePartialRemovalObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&a){t.Fatal(st,e)}
+ if k,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(k,&j){t.Fatal(k,e)}
+}
