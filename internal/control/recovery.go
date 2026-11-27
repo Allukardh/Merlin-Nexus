@@ -117,26 +117,31 @@ func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side Reco
 // coherent. It never changes a policy rule, attaches/detaches a jump, or
 // releases a guard. Any uncertainty leaves the journal in place.
 func(c Controller) RecoverDetached(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(out RecoveryResult,err error){
- return c.recover(ctx,runner,gate,false)
+ return c.recover(ctx,runner,gate,false,false)
 }
 
 // RecoverCommitted resumes release of a verified committed policy or
 // rolls back a known mixed policy under both temporary guards.
 func(c Controller) RecoverCommitted(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
- return c.recover(ctx,runner,gate,true)
+ return c.recover(ctx,runner,gate,true,false)
 }
 func(r Record)canResumeRelease()bool{
  return r.Phase=="persist"||r.Phase=="rollback_unguard"||r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
 }
 func(r Record)releaseSide()RecoverySide{if r.Phase=="rollback_unguard"{return BeforeSide};return AfterSide}
-func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease bool)(out RecoveryResult,err error){
+// RecoverIntent uses a dedicated gate for changed native intent; ordinary
+// recovery never consumes these journals.
+func(c Controller) RecoverIntent(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
+ return c.recover(ctx,runner,gate,true,true)
+}
+func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease,intentOnly bool)(out RecoveryResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("recovery adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
  defer func(){err=errors.Join(err,lock.Release())}()
  rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
  if rec==nil{return out,nil}
  fail:=func(e error)(RecoveryResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
- if rec.Transition.PreviousIntentFingerprint!=""{return fail(fmt.Errorf("changed-intent journal requires dedicated recovery"))}
+ if (rec.Transition.PreviousIntentFingerprint!="")!=intentOnly{return fail(fmt.Errorf("journal intent kind does not match recovery entry"))}
  side,err:=gate.Identify(ctx,*rec);if err!=nil{return fail(err)}
  out.Side=side
  if allowRelease&&rec.canRollback()&&side==BeforeSide{
