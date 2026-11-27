@@ -131,3 +131,13 @@ Latest cumulative code 7a32276226b0f83c29f925793542dad2c1258ced. First incomplet
 
 ## PREPARED — explicit specialist selection after worker isolation gate
 46049572069, 46049601903, 46049617904 all SUCCESS. Cumulative 7a32276226b0f83c29f925793542dad2c1258ced all steps passed including full race -timeout=25m; artifact 15224792049, 1340697 bytes, GitHub archive sha256:87db7e6c2b34019ef995da421faf764c45b584e4a6ac2e148c3ad4232b7af6b7. Main 312a3a754be5237ef1f4fc159d46e8eee04d511f before checkpoint. Prior CI failures superseded. Next typed read-only explicit specialist selection bound to exact lifecycle identity and observed stage; no automatic fallback, no worker dispatch or production. Test stale, wrong choice, failure isolation and structural-vs-route evidence.
+
+## Latest PREPARED — explicit read-only specialist selection
+Previous three workflows 46049572069, 46049601903, 46049617904 all SUCCESS; cumulative artifact 15224792049 metadata verified as above. New commits:
+- e1d9b738ea22f54d4a2e8b67e8919f45ac0e7785 / 46052451427: exact structural lifecycle stage; in_progress/pending.
+- 188cc738ccddc96c896f517b0727abd857486e56 / 46052461964: locked lifecycle helper; in_progress/pending.
+- cb6d7bf5d7c8d60eedc2869e64abd43f9cbbbc87 / 46052480734: explicit typed read-only specialist selection; in_progress/pending.
+- 29b202101c4651bed4e6053187ee7ec385679708 / 46052506873: explicit choice and no fallback tests; in_progress/pending.
+- 41c3929c8d43e5e60125ee9f1750064c5e5a7f06 / 46052518372: same-journal changed structural stage refusal; in_progress/pending.
+- fbdfc8db3f755f8e5172c70cd0abe26f81efd964 / 46052545886: native change during selected proof and cancellation; in_progress/pending.
+Latest cumulative code fbdfc8db3f755f8e5172c70cd0abe26f81efd964. First incomplete gate: verify six new workflows, fix failures, confirm cumulative artifact. Next after green: explicit bound execution contract (separate inspection choice from execution; no automatic dispatch or fallback; reject stale selected evidence under writer lock), tests and CLI/worker policy design only after validated. Ordinary worker remains blocked on partial journal. No local tests, native edits, production or router action.
