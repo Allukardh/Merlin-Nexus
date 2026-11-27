@@ -33,10 +33,11 @@ func byIP(a []routing.Assignment)map[string]routing.Assignment{
 func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample health.Sample,current discovery.Snapshot,lan firewall.LAN,now int64)(Prepared,error){
  out:=Prepared{Action:"blocked",Decisions:routing.Plan{Profile:p.Name,Simulation:true}}
  before:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,Profile:p.Name,LAN:lan}
+ fingerprint,e:=p.Fingerprint();if e!=nil{return out,e}
  if prior!=nil{
   before=*prior
   if before.BootID!=boot{return out,runtime.ErrDifferentBoot}
-  if before.IntentFingerprint!=current.IntentFingerprint||before.Profile!=p.Name||!reflect.DeepEqual(before.LAN,lan){return out,fmt.Errorf("inventory/profile/LAN change requires explicit reconciliation")}
+  if before.IntentFingerprint!=current.IntentFingerprint||before.Profile!=p.Name||(before.ProfileFingerprint!=""&&before.ProfileFingerprint!=fingerprint)||!reflect.DeepEqual(before.LAN,lan){return out,fmt.Errorf("inventory/profile/LAN change requires explicit reconciliation")}
   if before.CommittedUnix>now{return out,fmt.Errorf("runtime timestamp in future")}
  }
  if e:=before.Validate();e!=nil{return out,e}
@@ -53,6 +54,7 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
  for _,h:=range current.Inventory.Hosts{hosts=append(hosts,struct{IP,MAC,Base string}{h.IPv4,h.MAC,h.Interface})}
  sort.Slice(hosts,func(i,j int)bool{return hosts[i].IP<hosts[j].IP})
  states:=map[string]decision.AdaptiveState{}
+ preferred:=map[string]string{}
  seen:=map[string]bool{}
  verified:=true
  visible:=map[string]bool{}
@@ -60,6 +62,8 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
  next:=routing.KernelProjection{IPv4Overrides:map[string]string{},IPv4ExpectedEgress:map[string]string{}}
  for _,h:=range hosts{
   if seen[h.IP]{return out,fmt.Errorf("duplicate managed IP")};seen[h.IP]=true
+  preferred[h.IP]=h.Base
+  if before.Preferred!=nil&&before.Preferred[h.IP]!=h.Base{return out,fmt.Errorf("preferred path changed; explicit reconciliation required")}
   var res decision.AdaptiveResult
   if bootstrap{
    res=decision.AdaptiveResult{Destination:h.Base,Verified:paths[h.Base].Health==decision.Up,Reason:"bootstrap_director_base"}
@@ -96,7 +100,7 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
  var assignments []routing.Assignment
  for _,t:=range next.IPv6Targets{assignments=append(assignments,routing.Assignment{IP:t.IPv4,MAC:t.MAC,Destination:t.Destination})}
  after:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,
-  LastSampleUnix:sample.Result.FinishedAt,Profile:p.Name,LAN:lan,Decisions:states,Projection:next}
+  LastSampleUnix:sample.Result.FinishedAt,Profile:p.Name,ProfileFingerprint:fingerprint,Preferred:preferred,LAN:lan,Decisions:states,Projection:next}
  if reflect.DeepEqual(byIP(assignments),old){
   // No firewall calls and no switch timestamp update for a state-only
   // cycle. The future executor must independently verify before saving.

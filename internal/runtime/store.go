@@ -37,6 +37,8 @@ type Record struct {
  CommittedUnix int64 `json:"committed_unix"`
  LastSampleUnix int64 `json:"last_sample_unix"`
  Profile string `json:"profile"`
+ ProfileFingerprint string `json:"profile_fingerprint,omitempty"`
+ Preferred map[string]string `json:"preferred,omitempty"`
  Kernel kernelbackend.State `json:"kernel"`
  Projection routing.KernelProjection `json:"projection"`
  LAN firewall.LAN `json:"lan"`
@@ -60,6 +62,18 @@ func (r Record) Validate()error{
  byIP:=map[string]routing.Assignment{}
  for _,a:=range r.Kernel.Assignments{if _,ok:=byIP[a.IP];ok{return fmt.Errorf("duplicate assignment")};byIP[a.IP]=a}
  if len(byIP)!=len(r.Projection.IPv6Targets)||len(r.Decisions)!=len(byIP)||len(r.Projection.IPv4ExpectedEgress)!=len(byIP){return fmt.Errorf("assignment/decision coverage mismatch")}
+ // Older preview records remain readable for diagnostics/recovery, but
+ // explicit intent reconciliation must refuse to infer their original base.
+ if r.ProfileFingerprint!=""&&!digestPattern.MatchString(r.ProfileFingerprint){return fmt.Errorf("invalid profile fingerprint")}
+ if r.Preferred!=nil||r.ProfileFingerprint!=""{
+  if len(r.Preferred)!=len(byIP)||r.ProfileFingerprint==""{return fmt.Errorf("incomplete intent metadata")}
+  for ip,a:=range byIP{
+   base:=r.Preferred[ip]
+   if len(base)!=4||!strings.HasPrefix(base,"wgc")||base[3]<'1'||base[3]>'5'{return fmt.Errorf("invalid preferred path")}
+   _,override:=r.Projection.IPv4Overrides[ip]
+   if override!=(a.Destination!=base){return fmt.Errorf("preferred path and override disagree")}
+  }
+ }
  for ip,table:=range r.Projection.IPv4Overrides{
   a,ok:=byIP[ip];want:=a.Destination;if want=="wan"{want="main"}
   if !ok||table!=want{return fmt.Errorf("orphaned or inconsistent IPv4 override")}

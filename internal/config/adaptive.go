@@ -2,6 +2,9 @@ package config
 
 import (
 	"fmt"
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
 	"math"
 	"net/netip"
 )
@@ -71,3 +74,10 @@ func validTargets(targets []string, v4 bool) bool {
 	}
 	return true
 }
+
+ // Fingerprint binds counters to the complete policy, not just its label.
+ func(p AdaptiveProfile) Fingerprint()(string,error){
+  if e:=p.Validate();e!=nil{return "",e}
+  raw,e:=json.Marshal(p);if e!=nil{return "",e}
+  sum:=sha256.Sum256(raw);return hex.EncodeToString(sum[:]),nil
+ }
