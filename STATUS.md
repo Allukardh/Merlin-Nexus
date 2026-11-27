@@ -235,8 +235,21 @@ All eleven previous evidence workflows verified SUCCESS. Seven code commits in n
 
 ## Guarded initial abort lifecycle and Doctor — 2026-11-27
 All seven previous explicit executor workflows verified SUCCESS. Five code commits in new batch:
-- b74774ba87dac4bf7133f06be8ef5399b83a29ae / [46016127626](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016127626) — vet/unit PASS, full CI pending: dedicated pending abort lifecycle and exact scope/shape checks.
-- 5d09f1bc0512a4658177e336cba271d584f067bc / [46016190228](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016190228) — vet/unit PASS, full CI pending: no-sample internal adapter/worker and doctor receipt diagnostics.
-- 314cd04717d1cbdab83f959c4737eda2662f9204 / [46016260814](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016260814) — vet/unit PASS, full CI pending: worker recovery, absent/idle, actual bootstrap failure, reselection and mailbox tests.
-- 7627f0aafe14a70d2d9ddb8aa66af884573ffa24 / [46016321712](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016321712) — vet/unit PASS, full CI pending: doctor read-only diagnostics and ineligible phase/scope tests.
-- 8cf0f74f2c54bc6fae2585a1b1595f97fd481d7a / [46016384302](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016384302) — vet PASS, full CI pending: worker cancelled context and changed selection during pending abort.
+- b74774ba87dac4bf7133f06be8ef5399b83a29ae / [46016127626](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016127626) — SUCCESS: dedicated pending abort lifecycle and exact scope/shape checks.
+- 5d09f1bc0512a4658177e336cba271d584f067bc / [46016190228](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016190228) — SUCCESS: no-sample internal adapter/worker and doctor receipt diagnostics.
+- 314cd04717d1cbdab83f959c4737eda2662f9204 / [46016260814](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016260814) — SUCCESS: worker recovery, absent/idle, actual bootstrap failure, reselection and mailbox tests.
+- 7627f0aafe14a70d2d9ddb8aa66af884573ffa24 / [46016321712](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016321712) — SUCCESS: doctor read-only diagnostics and ineligible phase/scope tests.
+- 8cf0f74f2c54bc6fae2585a1b1595f97fd481d7a / [46016384302](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016384302) — SUCCESS: worker cancelled context and changed selection during pending abort.
+
+## Expanded partial removal planning and proof — 2026-11-27
+All five preceding abort lifecycle workflows verified SUCCESS; guarded abort offline feature complete. New advisory partial-removal batch (failures retained in history; latest combined revision must pass before promotion):
+- a90c13bcb916245d638a3902bef9fe49db3b8310 / [46021340014](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021340014) — vet/unit PASS, full CI pending: pure partial removal scope and planner.
+- 7190171e80c2657d622a1c7bffa4bd0e401a89af / [46021420319](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021420319) — FAIL (superseded): matrix embedded field literal compilation.
+- 53e528c2ec40d11a5a9bff08b2ae85161bfd016a / [46021504946](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021504946) — FAIL (superseded): combined route proof; inherited test compilation error.
+- 847360392883a2105283814581f606f440cf0de2 / [46021570745](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021570745) — FAIL (superseded): locked inspection; inherited test compilation error.
+- dd95fa6f0aff4760a49d1d04eca565f566fdb7c5 / [46021619200](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021619200) — vet/unit PASS, full CI pending: fix embedded fixture fields.
+- 11810328df2263f5ac9ed7b7ae1cb54f30376a56 / [46021686438](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021686438) — FAIL (superseded): route boundary test fixture missing temporary guards.
+- c30347e20effda1c476d992dff8da753ef792064 / [46021756286](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021756286) — FAIL (superseded): shared WAN and multi-retained matrix; inherited unguarded fixture.
+- 73c39c1241ec779ba409d3cd3412a179abe5ffe5 / [46021854942](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021854942) — vet PASS, full CI pending: intermediate ledger retained rule invariant.
+- c6b467d77dae3b5f016510dc1cb8aebc548812be / [46021897786](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021897786) — CI pending: retained ledger invariant tests.
+- 8ff897f9efbc193596e11ceb7bb934b37f185b9e / [46021950456](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46021950456) — CI pending: fix route fixture by installing both guards.
