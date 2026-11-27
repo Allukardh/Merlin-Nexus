@@ -344,3 +344,44 @@ func TestExpandedRetirementObservedInitialBinding(t *testing.T){
  if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertExpandedIdle(t,f,files,want)
 }
+
+func TestExpandedRecoveryBoundObservation(t *testing.T){
+ ctx:=context.Background()
+ f,files,g,p,_:=expandedExecutionFixture(t,"mixed")
+ f.k.crashDelete6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.RetireExpanded(ctx,f.ctl,p)}()
+ j,_:=expandedPending(t,f,"retire_rules");_,want,e:=DecodeExpandedRetirement(j);if e!=nil{t.Fatal(e)}
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_expanded_retirement"{t.Fatal(i,e)}
+ n:=f.k.writes
+ for _,mutate:=range []func(*LifecycleInspection){
+  func(v *LifecycleInspection){v.BootID="wrong"},
+  func(v *LifecycleInspection){v.PendingPhase="retire_verify"},
+  func(v *LifecycleInspection){v.PendingDigest="wrong"},
+  func(v *LifecycleInspection){v.CommittedDigest="wrong"},
+  func(v *LifecycleInspection){v.CommittedIntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.IntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.LAN.Interface="wrong"},
+  func(v *LifecycleInspection){v.Proposal.NeedsSample=true},
+ }{
+  v:=i;mutate(&v)
+  if out,e:=g.ResumeExpandedRetirementBound(ctx,f.ctl,p,v);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+ }
+ if j2,e:=f.ctl.Journal.Load();e!=nil||j2==nil||!reflect.DeepEqual(j,*j2){t.Fatal("journal changed",e)}
+ if out,e:=g.ResumeExpandedRetirementBound(ctx,f.ctl,p,i);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+ assertExpandedIdle(t,f,files,want)
+}
+func TestExpandedLifecycleRefusesLostGuardAndWrongCommittedSide(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=expandedExecutionFixture(t,"mixed")
+ f.k.crashDelete6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.RetireExpanded(ctx,f.ctl,p)}()
+ j,_:=expandedPending(t,f,"retire_rules");_,idle,e:=DecodeExpandedRetirement(j);if e!=nil{t.Fatal(e)}
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_expanded_retirement"{t.Fatal(i,e)}
+ d:=firewall.Driver{Runner:f.k}
+ if e=d.Detach(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ if i,e=g.InspectLifecycle(ctx,f.ctl,p);e!=nil||i.Proposal.Action!="blocked"||f.k.writes!=n{t.Fatal(i,e)}
+ if e=d.AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ if e=f.store.Save(idle,integrationBoot);e!=nil{t.Fatal(e)}
+ n=f.k.writes
+ if i,e=g.InspectLifecycle(ctx,f.ctl,p);e!=nil||i.Proposal.Action!="blocked"||f.k.writes!=n{t.Fatal(i,e)}
+}

@@ -95,3 +95,11 @@ func(f *WorkerFixture)BeginExpandedRollbackInterrupted(){
  _,e=f.Gate.RollbackExpandedRetirementObserved(context.Background(),f.Controller,f.Profile,x)
  if e!=nil&&!errors.Is(e,control.ErrRecoveryRequired){f.t.Fatal(e)}
 }
+
+// Install a test-only callback at the first actual IPv4 deletion. The
+// worker's adapter copies Gate, so install this before constructing it.
+func(f *WorkerFixture)OnExpandedRuleDelete(fn func()){
+ r:=&expandedRuleInterruptionRunner{k:f.f.k}
+ r.onRule=func(op string){if op=="del"{r.onRule=nil;fn()}}
+ f.Gate.Runner=r
+}

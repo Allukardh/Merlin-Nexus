@@ -135,3 +135,20 @@ func TestWorkerExpandedRollbackRecoveryRetainsEvent(t *testing.T){
  f.NativeReturnMismatch(false);f.Advance(1920);v,e=w.RunOnce(ctx)
  if e!=nil||v.Action!="plan_expanded_retirement"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
 }
+
+func TestWorkerExpandedEventArrivesDuringKernelWork(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewExpandedRetirementWorkerFixture(t,"mixed")
+ var w orchestrator.Worker
+ f.OnExpandedRuleDelete(func(){
+  boot,_:=f.Boot()
+  if _,e:=w.Mailbox.Enqueue(boot,schedule.Firewall,f.Now());e!=nil{t.Fatal(e)}
+ })
+ w,probes:=worker(t,f)
+ f.Advance(1900);enqueue(t,w,f,schedule.Director)
+ v,e:=w.RunOnce(ctx)
+ if e!=nil||v.Action!="plan_expanded_retirement"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||f.Journal()!=nil{t.Fatal(v,e)}
+ m:=mailbox(t,w,f)
+ if m.Pending.Generation!=2||m.Pending.Reasons!=schedule.Director|schedule.Firewall{t.Fatal("new event lost",m)}
+ f.Advance(1910);n:=f.Writes();v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}
