@@ -1,0 +1,89 @@
+package control
+
+import (
+ "context"
+ "errors"
+ "fmt"
+ "reflect"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/runlock"
+ "github.com/Allukardh/Merlin-Nexus/internal/systemio"
+)
+
+// ResumeRepair handles only a repair whose final policy has already been
+// verified. It cannot add or delete policy rules or select a destination.
+func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate RepairGate)(out RepairResult,err error){
+ if runner==nil||gate==nil{return out,fmt.Errorf("repair adapters required")}
+ lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
+ defer func(){err=errors.Join(err,lock.Release())}()
+ rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
+ if rec==nil{return out,nil}
+ fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
+ if rec.Phase!="repair_release"&&rec.Phase!="repair_cleanup"{return fail(fmt.Errorf("repair phase %s is not eligible",rec.Phase))}
+ s,e:=gate.Desired(ctx);if e!=nil{return fail(e)}
+ if rec.Identity==nil||rec.Firewall==nil||!reflect.DeepEqual(*rec.Identity,s.Identity)||
+ rec.Transition.IntentFingerprint!=s.Intent||!reflect.DeepEqual(rec.Transition.Previous,s.Assignments)||
+ !reflect.DeepEqual(rec.Transition.Desired,s.Assignments)||!reflect.DeepEqual(rec.After,s.Ledger)||
+ !reflect.DeepEqual(rec.Firewall.After.Temporary,s.Temporary)||len(s.Final)!=3||len(s.Temporary)!=2{return fail(fmt.Errorf("repair journal identity mismatch"))}
+ all,e:=rec.plannedChains();if e!=nil{return fail(e)}
+ if len(all)!=len(rec.Stages){return fail(fmt.Errorf("incomplete stage evidence"))}
+ for _,v:=range rec.Stages{if v.Status!="created_complete"{return fail(fmt.Errorf("unconfirmed stage %s",v.Name))}}
+ specs:=append(append([]firewall.Chain{},rec.Firewall.Before...),rec.Firewall.After.Final...)
+ if len(specs)!=len(s.Final){return fail(fmt.Errorf("incomplete final specs"))}
+ for _,v:=range s.Final{
+  match:=false;for _,z:=range specs{if reflect.DeepEqual(v,z){match=true}}
+  if !match{return fail(fmt.Errorf("final specification mismatch"))}
+ }
+ d:=firewall.Driver{Runner:runner}
+ inspect:=func()([]firewall.Chain,[]firewall.Chain,error){
+  a,e:=runner.Run(ctx,"ip","-4","rule","show");if e!=nil{return nil,nil,e}
+  b,e:=runner.Run(ctx,"ip","-6","rule","show");if e!=nil{return nil,nil,e}
+  if e=s.Ledger.Verify(a,b);e!=nil{return nil,nil,e}
+  var release,remove,live []firewall.Chain
+  for i,v:=range s.Final{
+   o,e:=d.Inspect(ctx,v);if e!=nil{return nil,nil,e}
+   if !o.Complete||!o.Attached{return nil,nil,fmt.Errorf("final chain not intact: %s",v.Name)}
+   live=append(live,v)
+   if i==2{if !o.First{return nil,nil,fmt.Errorf("mark chain not first")};continue}
+   tmp:=s.Temporary[i]
+   t,e:=d.Inspect(ctx,tmp);if e!=nil{return nil,nil,e}
+   if rec.Phase=="repair_release"{
+    if !t.Complete{return nil,nil,fmt.Errorf("temporary chain missing or partial")}
+    if t.Attached{
+     if t.Position+o.Position!=3||t.Position==o.Position{return nil,nil,fmt.Errorf("unsafe temporary order")}
+     release=append(release,tmp)
+    }else if !o.First{return nil,nil,fmt.Errorf("final chain not first")}
+   }else{
+    if t.Attached||!o.First{return nil,nil,fmt.Errorf("unexpected cleanup jump")}
+   }
+   if t.Exists{
+    observed:=tmp;observed.Rules=tmp.Rules[:t.PrefixLength]
+    live=append(live,observed)
+    if !t.Attached{remove=append(remove,tmp)}
+   }
+  }
+  if e=gate.Audit(ctx,s,s.Ledger,live);e!=nil{return nil,nil,e}
+  return release,remove,nil
+ }
+ if rec.Phase=="repair_release"{
+  for{
+   pending,_,e:=inspect();if e!=nil{return fail(e)}
+   if len(pending)==0{break}
+   if e=d.Detach(ctx,pending[0]);e!=nil{return fail(e)}
+   out.Changed=true
+  }
+  rec.Phase="repair_cleanup"
+  if e=c.Journal.Save(*rec);e!=nil{return fail(e)}
+ }
+ for{
+  _,pending,e:=inspect();if e!=nil{return fail(e)}
+  if len(pending)==0{break}
+  if e=d.RemoveDetached(ctx,pending[0]);e!=nil{return fail(e)}
+  out.Changed=true
+ }
+ if e=ctx.Err();e!=nil{return fail(e)}
+ if e=c.Journal.clear();e!=nil{return fail(e)}
+ out.Complete=true
+ return out,nil
+}

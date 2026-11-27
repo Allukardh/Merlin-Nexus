@@ -53,3 +53,5 @@ func(g Gate)Audit(ctx context.Context,want control.RepairSpec,live kernelrules.L
  return nil
 }
 func(g Gate)Repair(ctx context.Context,c control.Controller)(control.RepairResult,error){return c.Repair(ctx,g.Runner,g)}
+
+func(g Gate)Resume(ctx context.Context,c control.Controller)(control.RepairResult,error){return c.ResumeRepair(ctx,g.Runner,g)}
