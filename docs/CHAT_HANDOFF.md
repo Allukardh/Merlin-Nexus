@@ -144,3 +144,13 @@ Latest cumulative code fbdfc8db3f755f8e5172c70cd0abe26f81efd964. First incomplet
 
 ## PREPARED — explicit execution binding after specialist gate
 All six specialist workflows 46052451427, 46052461964, 46052480734, 46052506873, 46052518372, 46052545886 SUCCESS; last cumulative fbdfc8db3f755f8e5172c70cd0abe26f81efd964 all checks passed, artifact 15226016895, 1340703 bytes, GitHub archive sha256:d890376c47286cce1642ccde9ca6526eff91f5d74cd9e896158d5d7b7b48f690. Next: explicit execution choice separate from inspection, bind exact selected evidence in first controller audit under writer lock; reuse existing phase audits thereafter; no worker/CLI activation or automatic fallback. Tests must exercise stale stage, persist side, both directions and interruptions. Production closed.
+
+## Latest PREPARED — explicit bound pending recovery execution
+Previous six specialist workflows all SUCCESS, cumulative artifact 15226016895 verified as above. New commits:
+- 22353fde06e0ed53b2450f69d479a1d899357848 / 46056074347: locked specialist helper; in_progress/pending.
+- a22426b10fb0a47c31122f550992098f60fda210 / 46056096203: explicit bound pending execution; in_progress/pending.
+- 4512663814103c463834b6a89909c78a4d410eed / 46056111721: exact initial proof boundary; in_progress/pending.
+- b469217a6bf061228df9bc8b669b41a33bafaf5e / 46056147136: execution choices, reverse resume, stale stage; in_progress/pending.
+- c7b52ce155738e5881653e99361983de05e5999c / 46056169298: changed persist side refusal; in_progress/pending.
+- e708050297d8557ed5196e3ef956cda2b519996c / 46056186055: forward failure no fallback; in_progress/pending.
+Latest cumulative code e708050297d8557ed5196e3ef956cda2b519996c. First incomplete gate: verify six new CI runs, diagnose failures and confirm cumulative artifact. Explicit pending execution requires matching separate choice and selected evidence, re-proved in first writer audit; no new forward initiation, automatic fallback, worker/CLI dispatch or router action. Next after green: independent bound execution refusal tests (lock, cancellation, external journal/native changes during initial proof), explicit operational entry contract design including new forward initiation, preserve worker blocked on pending partial journal. No local tests or production.
