@@ -8,3 +8,10 @@
 - Staged transaction coordinator with failure/rollback injection; separate preparation/guard timing.
 - Adapt IPv6 mock adapter to NX6 chains, dynamic WAN and exact policy shape, refuse active legacy jumps; project one decision into both family policies.
 - Production apply, hooks, installer, rollback integration and physical acceptance remain gated.
+
+### Evening integration
+- Exact policy-rule ledger and guarded reconciliation/recovery; reject unknown/duplicate selectors and bare-priority deletion.
+- Shared flock, RAM write-ahead journal, recovery refusal on interruption/corruption.
+- Detached firewall specifications and driver; only changed MACs get temporary guards, no table flush.
+- Bind both families into one backend; simulated VPN/WAN transitions and rollback pass CI.
+- Forwarded route simulation for IPv4 and IPv6 privacy addresses (latest CI pending at checkpoint).
