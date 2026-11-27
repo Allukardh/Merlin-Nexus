@@ -40,3 +40,9 @@
 - Restore known mixed IPv4/IPv6 rule subsets under both verified temporary guards and exact prior/next chain specs. Journal rollback_recovery and rollback_unguard separately for retry.
 - Combined interruption tests for mixed-family rollback, second interruption, foreign rules, lost guard and committed release. Latest CI tracked in STATUS.
 - Distinguish normal rollback release from forward commit release and recognize already persisted next state in persist phase.
+
+### Native rebuild repair
+- Reconstruct only missing committed rule/chain objects and reattach exact detached chains under dedicated journal and shared lock; no ranking, no committed metadata changes.
+- Preserve intact policy with zero kernel writes; guard all managed MACs conservatively during repairs. Refuse foreign or reordered/partial objects, changed intent/boot/LAN and changed WAN egress.
+- Combined command-adapter tests for full rebuild, detached chain, no-op, conflict refusal and interrupted repair.
+- Resume verified final guard release/cleanup without rule changes. Early interrupted repair remains gated. Latest CI tracked in STATUS.

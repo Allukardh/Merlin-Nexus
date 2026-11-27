@@ -8,3 +8,5 @@ No journal-clear or recovery CLI. Internal narrow detached recovery is implement
 Recovery identity: RECOVERY_IDENTITY.md; exact prior/next committed state digest and boot collected under the lock.
 
 Critical recovery is internal: see COMMITTED_RECOVERY.md and GUARDED_ROLLBACK.md. Exact after-side release, established prior-side guarded rollback and distinct retry phases now implemented; ambiguous, lost-guard and initial absent-state cases remain gated. No production command.
+
+Distinct repair_* phases identify native rebuild reconstruction, not a destination switch. Normal recovery refuses these phases. ResumeRepair handles only verified release/cleanup; other repair phases require dedicated recovery work. See DRIFT_REPAIR.md.
