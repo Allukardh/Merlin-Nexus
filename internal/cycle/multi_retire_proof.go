@@ -12,7 +12,6 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/drift"
- "github.com/Allukardh/Merlin-Nexus/internal/inventory"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
  "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
@@ -36,19 +35,7 @@ func expandedNativeEvidence(s discovery.Snapshot,a,b runtime.Record,now int64,be
 }
 
 func expandedNativeScope(s discovery.Snapshot,a,b runtime.Record,now int64,ledger kernelrules.Ledger)error{
- if now<b.CommittedUnix||!freshIntent(s,now)||s.Inventory.IntentStatus!=inventory.IntentZero||len(s.Inventory.VPNRules)==0||len(s.Inventory.Hosts)!=0||s.IntentFingerprint!=b.IntentFingerprint{return fmt.Errorf("explicit zero intent or clock changed")}
- if !s.WAN4.ReadOK||!s.WAN4.Coverage||!s.WAN6.ReadOK||!s.WAN6.Coverage{return fmt.Errorf("native WAN route coverage unavailable")}
- l:=a.LAN
- if l.Interface!="br0"{return fmt.Errorf("unsupported retirement LAN")}
- v4,e:=preflight.ConnectedPrefixes(s.WAN4.Raw,l.Interface,true);if e!=nil{return e}
- v6,e:=preflight.ConnectedPrefixes(s.WAN6.Raw,l.Interface,false);if e!=nil{return e}
- if len(v4)==0||len(v6)==0||!reflect.DeepEqual(v4,l.Local4)||!reflect.DeepEqual(v6,l.Local6){return fmt.Errorf("retirement LAN changed")}
- if e=ledger.Verify(s.Rules4,s.Rules6);e!=nil{return e}
- for _,h:=range a.Kernel.Assignments{
-  if e=nativeReturnIdentity(s,h);e!=nil{return fmt.Errorf("host %s: %w",h.IP,e)}
-  if e=nativeReturnScope(s,h,l);e!=nil{return fmt.Errorf("host %s: %w",h.IP,e)}
- }
- return nil
+ return nativeZeroScope(s,a.Kernel.Assignments,a.LAN,b.IntentFingerprint,b.CommittedUnix,now,ledger)
 }
 
 func affectedNeighborKeys(s discovery.Snapshot,a runtime.Record)[]string{

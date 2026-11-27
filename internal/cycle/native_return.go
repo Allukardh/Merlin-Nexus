@@ -4,11 +4,14 @@ import(
  "context"
  "fmt"
  "net/netip"
+ "reflect"
  "strconv"
  "strings"
 
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/inventory"
+ "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
  "github.com/Allukardh/Merlin-Nexus/internal/systemio"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
@@ -108,3 +111,21 @@ func verifyNativeReturn(ctx context.Context,r systemio.Runner,s discovery.Snapsh
  if e:=nativeReturnScope(s,a,lan);e!=nil{return e}
  return routeverify.VerifyNativeMain(ctx,r,lan.Interface,a.IP,a.MAC,target4,target6,s.WAN4.Interface,s.WAN6.Interface)
 }
+
+// nativeZeroScope proves explicit zero selection and all affected identities
+// without requiring a fabricated committed record.
+func nativeZeroScope(s discovery.Snapshot,hosts []routing.Assignment,l firewall.LAN,intent string,minUnix,now int64,ledger kernelrules.Ledger)error{
+ if now<minUnix||!freshIntent(s,now)||s.Inventory.IntentStatus!=inventory.IntentZero||len(s.Inventory.VPNRules)==0||len(s.Inventory.Hosts)!=0||s.IntentFingerprint!=intent{return fmt.Errorf("explicit zero intent or clock changed")}
+ if !s.WAN4.ReadOK||!s.WAN4.Coverage||!s.WAN6.ReadOK||!s.WAN6.Coverage{return fmt.Errorf("native WAN route coverage unavailable")}
+ if l.Interface!="br0"{return fmt.Errorf("unsupported retirement LAN")}
+ v4,e:=preflight.ConnectedPrefixes(s.WAN4.Raw,l.Interface,true);if e!=nil{return e}
+ v6,e:=preflight.ConnectedPrefixes(s.WAN6.Raw,l.Interface,false);if e!=nil{return e}
+ if len(v4)==0||len(v6)==0||!reflect.DeepEqual(v4,l.Local4)||!reflect.DeepEqual(v6,l.Local6){return fmt.Errorf("retirement LAN changed")}
+ if e=ledger.Verify(s.Rules4,s.Rules6);e!=nil{return e}
+ for _,h:=range hosts{
+  if e=nativeReturnIdentity(s,h);e!=nil{return fmt.Errorf("host %s: %w",h.IP,e)}
+  if e=nativeReturnScope(s,h,l);e!=nil{return fmt.Errorf("host %s: %w",h.IP,e)}
+ }
+ return nil
+}
+
