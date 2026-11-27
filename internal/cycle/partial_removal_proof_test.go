@@ -93,7 +93,7 @@ func TestPartialRemovalInspectionRefusesPendingJournal(t *testing.T){
  f.k.crashBinary="iptables";f.k.crashOperation="-I";f.k.crashChain="FORWARD"
  a,e:=f.store.Load(integrationBoot);if e!=nil||a==nil{t.Fatal(e)}
  slot:="A";if a.Kernel.Slot=="A"{slot="B"};f.k.crashJump="NX4F"+slot
- func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected legacy interruption")}}();_,_=g.Execute(ctx,f.ctl,p,s)}()
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected legacy interruption")}}();_,_=runHistoricalRemoval(ctx,g,f.ctl,p,s)}()
  n:=f.k.writes
  if v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);!errors.Is(e,control.ErrRecoveryRequired)||v.Plan!=nil||v.Routes.Complete||f.k.writes!=n{t.Fatal(v,e)}
 }

@@ -3,11 +3,17 @@ package cycle
 import (
  "context"
  "errors"
+ "fmt"
  "reflect"
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelbackend"
+ "github.com/Allukardh/Merlin-Nexus/internal/routing"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 
@@ -39,15 +45,15 @@ func TestNativeRemovalVerifiesBothFamiliesAndRollsBack(t *testing.T){
  s:=intentSample(t,f,p,1900)
  // Stale native selector must stop before any mutation.
  f.k.nativeBase["192.0.2.10"]="wgc1";n:=f.k.writes
- if _,e:=g.Execute(ctx,f.ctl,p,s);e==nil||f.k.writes!=n{t.Fatalf("stale native selector accepted %v",e)}
+ if _,e:=runHistoricalRemoval(ctx,g,f.ctl,p,s);e==nil||f.k.writes!=n{t.Fatalf("stale native selector accepted %v",e)}
  delete(f.k.nativeBase,"192.0.2.10")
  s=intentSample(t,f,p,1910);f.k.nativeReturnWrong6=true
- v,e:=g.Execute(ctx,f.ctl,p,s)
+ v,e:=runHistoricalRemoval(ctx,g,f.ctl,p,s)
  if e==nil||!v.RolledBack||v.RecoveryRequired{t.Fatalf("native IPv6 mismatch %+v %v",v,e)}
  st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!reflect.DeepEqual(*st,prior){t.Fatalf("rollback %+v %v",st,e)}
  if files.raw!=secondHost||f.k.nativeBase["192.0.2.10"]!=""{t.Fatal("native edit reverted")}
  f.k.nativeReturnWrong6=false;s=intentSample(t,f,p,1920)
- v,e=g.Execute(ctx,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("retry %+v %v",v,e)}
+ v,e=runHistoricalRemoval(ctx,g,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("retry %+v %v",v,e)}
  assertNativeRemoval(t,f,prior)
 }
 func TestNativeRemovalInterruptedRollback(t *testing.T){
@@ -55,7 +61,7 @@ func TestNativeRemovalInterruptedRollback(t *testing.T){
  s:=intentSample(t,f,p,1900)
  slot:="A";if prior.Kernel.Slot=="A"{slot="B"}
  f.k.crashBinary="iptables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX4F"+slot
- func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.Execute(ctx,f.ctl,p,s)}()
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=runHistoricalRemoval(ctx,g,f.ctl,p,s)}()
  j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="ipv4"{t.Fatalf("%+v %v",j,e)}
  saved:=f.k.rules["-6"][12102];delete(f.k.rules["-6"],12102);n:=f.k.writes
  if _,e=g.Recover(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("missing shared rule accepted %v",e)}
@@ -64,14 +70,14 @@ func TestNativeRemovalInterruptedRollback(t *testing.T){
  if e!=nil||!out.Cleared||!out.RolledBack||out.Side!=control.BeforeSide{t.Fatalf("%+v %v",out,e)}
  st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!reflect.DeepEqual(*st,prior)||files.raw!=secondHost{t.Fatalf("rollback %+v %v",st,e)}
  s=intentSample(t,f,p,1910)
- v,e:=g.Execute(ctx,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("retry %+v %v",v,e)}
+ v,e:=runHistoricalRemoval(ctx,g,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("retry %+v %v",v,e)}
  assertNativeRemoval(t,f,prior)
 }
 func TestNativeRemovalCommittedReleaseRequiresNativePostcondition(t *testing.T){
  ctx:=context.Background();f,_,g,p,prior:=removalFixture(t)
  s:=intentSample(t,f,p,1900)
  f.k.crashBinary="ip6tables";f.k.crashOperation="-D";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
- func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.Execute(ctx,f.ctl,p,s)}()
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=runHistoricalRemoval(ctx,g,f.ctl,p,s)}()
  j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="unguard"{t.Fatalf("%+v %v",j,e)}
  f.k.nativeReturnWrong6=true;n:=f.k.writes
  if _,e=g.Recover(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("bad native route accepted %v",e)}
@@ -84,4 +90,34 @@ func TestLastNativeRemovalStillGated(t *testing.T){
  files.raw="<0>Online>192.0.2.10>>WGC1";delete(f.k.nativeBase,"192.0.2.10")
  s:=intentSample(t,f,p,1600);n:=f.k.writes
  if _,e:=g.Execute(ctx,f.ctl,p,s);e==nil||f.k.writes!=n{t.Fatalf("last host removal accepted %v",e)}
+}
+
+// Test-only historical writer reproduces the old guarded protocol to
+// create genuine interrupted journals for backwards recovery tests.
+// No production flag or exported compatibility writer is introduced.
+type historicalRemovalObserver struct{*intentObserver}
+func(t historicalRemovalObserver)ValidateIntentTransition(v routing.Transition)error{
+ o:=t.intentObserver
+ if o.plan.After==nil||o.plan.Action!="reconcile_policy"||!reflect.DeepEqual(v,o.transition())||v.PreviousIntentFingerprint==v.IntentFingerprint||v.PreviousIntentFingerprint==""||o.plan.Before.Kernel.Slot==""||o.plan.ProfileChanged||len(o.plan.After.Kernel.Assignments)==0||len(o.plan.Changes)==0{return fmt.Errorf("invalid historical removal fixture")}
+ for _,c:=range o.plan.Changes{
+  if c.Kind!="removed_to_native"||!priorOverlay(c.OldDestination,o.plan.Before.Projection.IPv4Overrides[c.IP]){return fmt.Errorf("historical removal fixture requires restorable removal")}
+ }
+ return nil
+}
+func(t historicalRemovalObserver)Preflight(ctx context.Context,v routing.Transition)error{
+ if e:=t.ValidateIntentTransition(v);e!=nil{return e}
+ return t.preflight(ctx)
+}
+func(t historicalRemovalObserver)RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
+ if e:=t.ValidateIntentTransition(t.transition());e!=nil{return nil,e}
+ return t.recoveryIdentity(ctx)
+}
+func runHistoricalRemoval(ctx context.Context,g IntentGate,c control.Controller,p config.AdaptiveProfile,sample health.Sample)(out routing.TransactionResult,err error){
+ boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e}
+ prior,e:=g.Store.Load(boot);if e!=nil{return out,e};if prior==nil{return out,fmt.Errorf("historical fixture requires prior")}
+ now:=g.Clock().Unix();s:=discovery.Read(ctx,g.Runner,g.Files,now)
+ plan,e:=PrepareIntent(p,boot,*prior,sample,s,prior.LAN,now);if e!=nil{return out,e}
+ o:=historicalRemovalObserver{&intentObserver{g:g,p:p,sample:sample,plan:plan}}
+ if e=o.ValidateIntentTransition(o.transition());e!=nil{return out,e}
+ return kernelbackend.Run(ctx,c,g.Runner,firewall.Driver{Runner:g.Runner},o,kernelbackend.Request{Transition:o.transition(),Prior:prior.Kernel,OldProjection:prior.Projection,NewProjection:plan.After.Projection,LAN:prior.LAN})
 }

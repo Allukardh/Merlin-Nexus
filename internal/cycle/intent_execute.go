@@ -42,9 +42,10 @@ func(t *intentObserver)ValidateIntentTransition(v routing.Transition)error{
  if t.plan.ProfileChanged{return fmt.Errorf("reconcile profile separately")}
  if len(t.plan.After.Kernel.Assignments)==0{return fmt.Errorf("last managed host requires separate lifecycle contract")}
  if len(t.plan.Changes)==0{return fmt.Errorf("missing intent changes")}
+ next:=byIP(t.plan.After.Kernel.Assignments)
+ for _,a:=range t.plan.Before.Kernel.Assignments{if v,ok:=next[a.IP];!ok||v.MAC!=a.MAC{return fmt.Errorf("removal or identity migration requires dedicated lifecycle contract")}}
  for _,c:=range t.plan.Changes{
   if c.Kind=="added"{continue}
-  if c.Kind=="removed_to_native"&&priorOverlay(c.OldDestination,t.plan.Before.Projection.IPv4Overrides[c.IP]){continue}
   if c.Kind=="preference_changed"&&c.NewBase==c.NewDestination&&c.OldBase!=c.NewBase&&priorOverlay(c.OldDestination,t.plan.Before.Projection.IPv4Overrides[c.IP]){continue}
   return fmt.Errorf("intent change requires separate native rollback contract: %s",c.Kind)
  }
@@ -103,6 +104,13 @@ func(t *intentObserver)read(ctx context.Context,st runtime.Record)(discovery.Sna
 func(t *intentObserver)RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
  if e:=ctx.Err();e!=nil{return nil,e}
  if e:=t.ValidateIntentTransition(t.transition());e!=nil{return nil,e}
+ return t.recoveryIdentity(ctx)
+}
+
+// Shared evidence reader, not a writer entry. Historical simulator
+// fixtures may reuse it without enabling legacy removal in production.
+func(t *intentObserver)recoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
+ if e:=ctx.Err();e!=nil{return nil,e}
  boot,e:=runtime.BootID(t.g.Files);if e!=nil{return nil,e}
  if boot!=t.plan.Before.BootID{return nil,runtime.ErrDifferentBoot}
  saved,e:=t.g.Store.Load(boot);if e!=nil{return nil,e}
@@ -114,7 +122,10 @@ func(t *intentObserver)RecoveryIdentity(ctx context.Context)(*control.RecoveryId
 }
 func(t *intentObserver)Preflight(ctx context.Context,v routing.Transition)error{
  if e:=t.ValidateIntentTransition(v);e!=nil{return e}
- if _,e:=t.RecoveryIdentity(ctx);e!=nil{return e}
+ return t.preflight(ctx)
+}
+func(t *intentObserver)preflight(ctx context.Context)error{
+ if _,e:=t.recoveryIdentity(ctx);e!=nil{return e}
  s,e:=t.read(ctx,t.plan.Before);if e!=nil{return e}
  fresh,e:=PrepareIntent(t.p,t.plan.Before.BootID,t.plan.Before,t.sample,s,t.plan.Before.LAN,t.g.Clock().Unix());if e!=nil{return e}
  if fresh.After==nil||fresh.Action!=t.plan.Action||!reflect.DeepEqual(fresh.Changes,t.plan.Changes){return fmt.Errorf("intent plan changed")}
@@ -179,6 +190,8 @@ func(g IntentGate)Execute(ctx context.Context,c control.Controller,p config.Adap
  prior,e:=g.Store.Load(boot);if e!=nil{return out,e}
  if prior==nil{return out,fmt.Errorf("no established prior intent")}
  s:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
+ removed,_,e:=intentRemovalScope(*prior,s);if e!=nil{return out,e}
+ if removed{return out,fmt.Errorf("removal requires a dedicated lifecycle contract")}
  plan,e:=PrepareIntent(p,boot,*prior,sample,s,prior.LAN,g.Clock().Unix());if e!=nil{return out,e}
  o:=&intentObserver{g:g,p:p,sample:sample,plan:plan}
  if plan.After==nil{return out,fmt.Errorf("intent plan blocked: %v",plan.Blockers)}
