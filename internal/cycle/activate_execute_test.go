@@ -8,7 +8,6 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
- "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 func TestActivationCommitAndNativePreservation(t *testing.T){
  ctx:=context.Background();f,files,g,p,_:=activationFixture(t)
