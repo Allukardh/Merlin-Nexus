@@ -53,6 +53,7 @@ func(c Controller)RollbackRetirement(ctx context.Context,runner systemio.Runner,
    if !o.chains[v.Name].Attached{if e=d.AttachFirst(ctx,v);e!=nil{return fail(e)}}
   }
   // Verify the candidate coherent prior state before recording release.
+  if _,e=check();e!=nil{return fail(e)}
   candidate:=r;candidate.Phase="retire_rollback_release"
   o,e:=observeRetirement(ctx,runner,candidate);if e!=nil{return fail(e)}
   if e=g.Audit(ctx,candidate,o.plan);e!=nil{return fail(e)}
