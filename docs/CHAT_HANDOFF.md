@@ -56,3 +56,6 @@ Six new code commits, CI in progress at checkpoint:
 - 37634fdf1f0882cb3e916c787ee3bacdfad18144 / 46030910671: stale/native/restored route refusal.
 - cf784358225c7561019e91f1340d507ffbf67579 / 46030949353: canonical initial rule ordering and independent ledger copy.
 First incomplete gate: verify six new CIs and cumulative artifact, fix failures if any. Next explicit observed reverse entry and executor, retaining immutable original evidence, exact saved fingerprint, ordered receipts, repeated audits and final prior proof. Tests are simulated only. No local test execution, automatic rollback, native edits, committed-state rewrite, worker or production activation.
+
+## PREPARED — independent reverse operation binding
+At main 75951246b3599fd6c64e5c6593fcb94d3fe8a148 all six durable reverse journal runs have passed vet and ordinary tests; race/build/artifact remain pending. Do not promote this batch. While pending, implement pure next-operation binding to exact started receipt and observed shape, one-rule restoration target and postcondition tests. No mutation entry or execution before cumulative validation. No production changes.
