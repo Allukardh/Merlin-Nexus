@@ -191,3 +191,51 @@ func TestPartialReverseRefusesForwardOnlyAndPersist(t *testing.T){
   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
  }
 }
+
+func TestPartialReverseStopsOnJournalOrCommittedInterference(t *testing.T){
+ ctx:=context.Background()
+ for _,kind:=range []string{"journal","committed"}{t.Run(kind,func(t *testing.T){
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+  g.Runner=reverseOriginRunner{f.k,true}
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+  g.Runner=f.k
+  _,x:=expandedPending(t,f,"partial_rules")
+  observed,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||observed.Plan==nil{t.Fatal(observed,e)}
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  var intact,external *control.Record
+  writesAtInterference:=-1
+  r.after=func(cmd string,args []string){
+   if cmd!="ip"||len(args)<3||args[0]!="-4"||args[1]!="rule"||args[2]!="add"{return}
+   r.after=nil
+   j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="partial_reverse_rules"{t.Fatal(j,e)}
+   rows:=j.PartialRemoval.Reverse.Receipts
+   if len(rows)!=1||rows[0].Status!="started"{t.Fatal(rows)}
+   intact=j
+   if kind=="journal"{
+    candidate,e:=control.AdvancePartialReverseReceipt(*j,rows[0].Name,"complete");if e!=nil{t.Fatal(e)}
+    if e=f.ctl.Journal.Save(candidate);e!=nil{t.Fatal(e)}
+    external,e=f.ctl.Journal.Load();if e!=nil||external==nil{t.Fatal(external,e)}
+   }else{
+    if e=f.store.Save(a.Plan.After,integrationBoot);e!=nil{t.Fatal(e)}
+    external=j
+   }
+   writesAtInterference=f.k.writes
+  }
+  raw:=files.raw
+  out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
+  if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||intact==nil||writesAtInterference!=f.k.writes||!f.k.guarded(){t.Fatal(out,e,writesAtInterference,f.k.writes)}
+  saved,e:=f.ctl.Journal.Load();if e!=nil||!reflect.DeepEqual(saved,external){t.Fatal("interference was overwritten",saved,e)}
+  want:=prior;if kind=="committed"{want=a.Plan.After}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&want){t.Fatal(st,e)}
+  oldDigest,e:=control.RecordFingerprint(*intact);if e!=nil{t.Fatal(e)}
+  if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,oldDigest);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=writesAtInterference{t.Fatal(out,e)}
+  // Restore exact evidence only in the fixture, never by the executor.
+  if kind=="journal"{if e=f.ctl.Journal.Save(*intact);e!=nil{t.Fatal(e)}}else{if e=f.store.Save(prior,integrationBoot);e!=nil{t.Fatal(e)}}
+  saved,e=f.ctl.Journal.Load();if e!=nil||saved==nil{t.Fatal(saved,e)}
+  x,e=control.RecordFingerprint(*saved);if e!=nil{t.Fatal(e)}
+  duplicate:=0;r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[1]=="rule"&&args[2]=="add"{duplicate++}}
+  if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Restored||duplicate!=0||files.raw!=raw{t.Fatal(out,e,duplicate)}
+  assertPartialReverseDone(t,f,prior,*a.Plan)
+ })}
+}
