@@ -122,3 +122,91 @@ func TestInitialAbortRepeatedInterruptions(t *testing.T){
  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
  assertCancelled(t,f,prior)
 }
+
+type abortMutationRunner struct{
+ k *fullKernel
+ after func(string,[]string)
+}
+func(r *abortMutationRunner)Run(ctx context.Context,cmd string,args ...string)(string,error){
+ v,e:=r.k.Run(ctx,cmd,args...)
+ if e==nil&&r.after!=nil{r.after(cmd,args)}
+ return v,e
+}
+
+func TestInitialAbortReauditsEveryRuleDeletion(t *testing.T){
+ ctx:=context.Background();f,_,g,p,prior,_:=initialAbortFixture(t,false,"activate_verify")
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ r.after=func(cmd string,args []string){
+  if cmd!="ip"||len(args)<3||args[0]!="-6"||args[1]!="rule"||args[2]!="del"{return}
+  r.after=nil
+  tab:=f.k.tables["ip6tables/filter"]
+  tab.chains[tab.parent]=tab.chains[tab.parent][1:]
+ }
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||len(f.k.rules["-6"])!=1{t.Fatal(v,e)}
+ j,_:=expandedPending(t,f,"activate_abort_rules")
+ n:=f.k.writes
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ if e=(firewall.Driver{Runner:f.k}).AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
+ assertCancelled(t,f,prior)
+}
+
+func TestInitialAbortStopsCleanupOnNativeChange(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior,original:=initialAbortFixture(t,true,"activate_verify")
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ r.after=func(cmd string,args []string){
+  if cmd!="iptables"||len(args)<4||args[2]!="-D"||args[3]!="NX4FA"{return}
+  r.after=nil
+  files.raw=expandedZero+"<0>Other>192.0.2.99>>WGC3"
+ }
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete{t.Fatal(v,e)}
+ j,_:=expandedPending(t,f,"activate_abort_cleanup")
+ if len(j.InitialAbort.Removed)!=1||j.InitialAbort.Removed[0].Status!="started"{t.Fatal(j)}
+ rows:=f.k.tables["iptables/filter"].chains["NX4FA"]
+ if len(rows)!=len(original.Firewall.After.Final[0].Rules)-1{t.Fatal("cleanup continued after changed native intent")}
+ n:=f.k.writes
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ files.raw=expandedZero
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
+ assertCancelled(t,f,prior)
+}
+
+func TestInitialAbortObservedIdentityAndSpecialistIsolation(t *testing.T){
+ ctx:=context.Background();f,_,g,p,prior,original:=initialAbortFixture(t,true,"activate_rules")
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ for _,mutate:=range []func(*LifecycleInspection){
+  func(v *LifecycleInspection){v.PendingDigest="wrong"},
+  func(v *LifecycleInspection){v.PendingPhase="activate_attach"},
+  func(v *LifecycleInspection){v.BootID="wrong"},
+  func(v *LifecycleInspection){v.CommittedDigest="wrong"},
+  func(v *LifecycleInspection){v.CommittedIntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.IntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.LAN.Interface="wrong"},
+ }{
+  bad:=i;mutate(&bad)
+  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,bad,false);e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+  if j,e:=f.ctl.Journal.Load();e!=nil||j==nil||!reflect.DeepEqual(*j,original){t.Fatal(j,e)}
+ }
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e==nil||v.Complete||f.k.writes!=n{t.Fatal("resume consumed original",v,e)}
+ f.k.crashDelete6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.AbortInitialObserved(ctx,f.ctl,p,i,false)}()
+ j,x:=expandedPending(t,f,"activate_abort_rules")
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+ n=f.k.writes
+ if _,e=g.AbortInitialObserved(ctx,f.ctl,p,i,false);e==nil||f.k.writes!=n{t.Fatal("start consumed pending",e)}
+ if _,e=g.CancelInitial(ctx,f.ctl,p,i);e==nil||f.k.writes!=n{t.Fatal("cancel consumed pending",e)}
+ if _,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("retirement consumed abort",e)}
+ if _,e=g.Recover(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("generic recovery consumed abort",e)}
+ if k,e:=f.ctl.Journal.Load();e!=nil||k==nil||!reflect.DeepEqual(*k,j){t.Fatal(k,e)}
+ bad:=i;bad.CommittedDigest="wrong"
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,bad,true);e==nil||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
+ assertCancelled(t,f,prior)
+}
