@@ -21,13 +21,17 @@ func DefaultController()Controller{return Controller{LockPath:runlock.DefaultPat
 // and refuses a new transaction while a previous journal remains. A process
 // death releases flock but does not erase the recovery record.
 func (c Controller) Execute(ctx context.Context,b routing.Backend,t routing.Transition,before,after kernelrules.Ledger)(out routing.TransactionResult,err error){
+	return c.ExecuteDetailed(ctx,b,t,before,after,nil)
+}
+
+func (c Controller) ExecuteDetailed(ctx context.Context,b routing.Backend,t routing.Transition,before,after kernelrules.Ledger,fw *FirewallRecord)(out routing.TransactionResult,err error){
 	if b==nil{return out,fmt.Errorf("nil backend")}
 	lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
 	defer func(){err=errors.Join(err,lock.Release())}()
 	pending,err:=c.Journal.Load()
 	if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
 	if pending!=nil{return out,ErrRecoveryRequired}
-	rec:=Record{Schema:Schema,Phase:"begin",Transition:t,Before:before,After:after}
+	rec:=Record{Schema:Schema,Phase:"begin",Transition:t,Before:before,After:after,Firewall:fw}
 	if err=c.Journal.Save(rec);err!=nil{return out,err}
 	j:=&journalBackend{Backend:b,store:c.Journal,record:rec}
 	out,err=routing.Execute(ctx,j,t)

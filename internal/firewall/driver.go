@@ -22,6 +22,7 @@ type Observation struct {
 	Complete bool `json:"complete"`
 	Attached bool `json:"attached"`
 	First bool `json:"first"`
+	Position int `json:"position,omitempty"`
 }
 
 func validateSpec(c Chain)error{
@@ -127,7 +128,7 @@ func (d Driver) Inspect(ctx context.Context,c Chain)(Observation,error){
 			for i:=2;i+1<len(f);i++{
 				if (f[i]=="-j"||f[i]=="--jump"||f[i]=="-g"||f[i]=="--goto")&&f[i+1]==c.Name{
 					if f[1]!=c.Parent||len(f)!=4||f[2]!="-j"||out.Attached{return out,fmt.Errorf("foreign/duplicate reference to %s",c.Name)}
-					out.Attached=true;out.First=parentRows==1
+					out.Attached=true;out.First=parentRows==1;out.Position=parentRows
 				}
 			}
 			if f[1]==c.Name{
@@ -147,17 +148,24 @@ func (d Driver) Inspect(ctx context.Context,c Chain)(Observation,error){
 }
 
 func (d Driver) Stage(ctx context.Context,c Chain)error{
-	o,err:=d.Inspect(ctx,c);if err!=nil{return err}
-	if o.Exists||o.Attached{return fmt.Errorf("refuse existing chain %s; do not adopt unowned object",c.Name)}
-	if _,err=d.run(ctx,c,"-N",c.Name);err!=nil{return err}
+	_,err:=d.StageTracked(ctx,c)
+	return err
+}
+
+// StageTracked reports successful creation separately from append failure.
+// An error before confirmed creation is ambiguous; do not adopt/delete it.
+func (d Driver) StageTracked(ctx context.Context,c Chain)(bool,error){
+	o,err:=d.Inspect(ctx,c);if err!=nil{return false,err}
+	if o.Exists||o.Attached{return false,fmt.Errorf("refuse existing chain %s; do not adopt unowned object",c.Name)}
+	if _,err=d.run(ctx,c,"-N",c.Name);err!=nil{return false,err}
 	for i,r:=range c.Rules{
-		o,err=d.Inspect(ctx,c);if err!=nil{return err}
-		if !o.Exists||o.Attached||o.PrefixLength!=i{return fmt.Errorf("detached stage drift")}
-		if _,err=d.run(ctx,c,append([]string{"-A",c.Name},r...)...);err!=nil{return err}
+		o,err=d.Inspect(ctx,c);if err!=nil{return true,err}
+		if !o.Exists||o.Attached||o.PrefixLength!=i{return true,fmt.Errorf("detached stage drift")}
+		if _,err=d.run(ctx,c,append([]string{"-A",c.Name},r...)...);err!=nil{return true,err}
 	}
-	o,err=d.Inspect(ctx,c);if err!=nil{return err}
-	if !o.Complete||o.Attached{return fmt.Errorf("stage verification failed")}
-	return nil
+	o,err=d.Inspect(ctx,c);if err!=nil{return true,err}
+	if !o.Complete||o.Attached{return true,fmt.Errorf("stage verification failed")}
+	return true,nil
 }
 
 // AttachFirst and Detach require an exact previously staged/owned chain.

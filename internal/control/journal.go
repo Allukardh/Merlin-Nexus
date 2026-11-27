@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 )
 
@@ -30,6 +31,7 @@ type Record struct {
 	Transition routing.Transition `json:"transition"`
 	Before kernelrules.Ledger `json:"before"`
 	After kernelrules.Ledger `json:"after"`
+	Firewall *FirewallRecord `json:"firewall,omitempty"`
 	Result *routing.TransactionResult `json:"result,omitempty"`
 }
 
@@ -44,6 +46,11 @@ func (r Record) Validate()error{
 	if r.Schema!=Schema || !validPhase(r.Phase) || r.UpdatedUnix<=0 || r.Transition.IntentFingerprint==""{return fmt.Errorf("invalid journal header")}
 	if err:=r.Before.Validate();err!=nil{return err}
 	return r.After.Validate()
+}
+
+type FirewallRecord struct {
+	Before []firewall.Chain `json:"before"`
+	After firewall.Plan `json:"after"`
 }
 
 type Store struct{ Path string }
