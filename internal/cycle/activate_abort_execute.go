@@ -21,12 +21,12 @@ type initialAbortGate struct{
  checked bool
 }
 
-// AbortInitialObserved is an explicit internal entry. The lifecycle's
-// blocked observation is evidence, not permission to schedule an abort.
-// The caller must explicitly choose this operation.
+// AbortInitialObserved requires the dedicated lifecycle action, never a
+// generic blocked observation. No live entry point is exposed.
 func(g IntentGate)AbortInitialObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,v LifecycleInspection,resume bool)(control.InitialAbortResult,error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""{return control.InitialAbortResult{},fmt.Errorf("incomplete initial abort adapters")}
- if v.BootID==""||v.PendingDigest==""||v.IntentFingerprint==""||v.IntentStatus!=inventory.IntentZero||v.Proposal.ApplyEnabled||v.Proposal.NeedsSample||v.Proposal.Action!="blocked"||v.LAN.Interface==""{return control.InitialAbortResult{},fmt.Errorf("explicit observed zero selection required")}
+ action:="recover_initial_abort_start";if resume{action="recover_initial_abort"}
+ if v.BootID==""||v.PendingDigest==""||v.IntentFingerprint==""||v.IntentStatus!=inventory.IntentZero||v.Proposal.ApplyEnabled||v.Proposal.NeedsSample||v.Proposal.Action!=action||v.LAN.Interface==""{return control.InitialAbortResult{},fmt.Errorf("%w: explicit observed zero selection and dedicated action required",control.ErrRecoveryRequired)}
  if resume&&!control.IsInitialAbortPhase(v.PendingPhase)||!resume&&!control.GuardedInitialAbortPhase(v.PendingPhase){return control.InitialAbortResult{},fmt.Errorf("initial abort observed phase mismatch")}
  t:=&initialAbortGate{g:g,c:c,p:p,expected:v,resume:resume}
  return c.AbortInitialObserved(ctx,g.Runner,t,v.PendingDigest,resume)

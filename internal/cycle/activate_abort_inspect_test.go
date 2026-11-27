@@ -54,7 +54,7 @@ func TestInspectGuardedInitialAbortMatrix(t *testing.T){
    if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal("inspection changed prior",st,e)}
    if j,e:=f.ctl.Journal.Load();e!=nil||j==nil||!reflect.DeepEqual(*j,r){t.Fatal("inspection changed journal",j,e)}
    i,e:=g.InspectLifecycle(ctx,f.ctl,p)
-   if e!=nil||i.Proposal.Action!="blocked"||i.PendingDigest!=x{t.Fatal("automatic lifecycle must remain blocked",i,e)}
+   if e!=nil||i.Proposal.Action!="recover_initial_abort_start"||i.PendingDigest!=x{t.Fatal("dedicated abort proposal required",i,e)}
   }
  }
 }
@@ -131,7 +131,7 @@ func TestInitialAbortRecordRoundTripAndIsolation(t *testing.T){
    digest,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
    runner:=&retirementNoIO{};gate:=&retirementNoGate{}
    if _,e=f.ctl.ResumeActivationObserved(ctx,runner,gate,digest);!errors.Is(e,control.ErrRecoveryRequired)||runner.calls!=0||gate.calls!=0{t.Fatal("activation consumed abort",e)}
-   if i,e:=g.InspectLifecycle(ctx,f.ctl,p);e!=nil||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+   if i,e:=g.InspectLifecycle(ctx,f.ctl,p);e!=nil||(i.Proposal.Action!="blocked"&&i.Proposal.Action!="recover_initial_abort"){t.Fatal(i,e)}
   }
   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal(st,e)}
  }

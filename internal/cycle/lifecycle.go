@@ -41,10 +41,19 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
   }else{
    x,e:=runtime.Digest(*prior);if e!=nil||x!=id.BeforeDigest&&x!=id.AfterDigest{return block("pending record digest mismatch")}
   }
+  // The new explicit zero intent is distinct from the abandoned selected
+  // fingerprint. Only these dedicated recovery proposals may cross it.
+  if pending.InitialAbort!=nil{
+   if e=pendingInitialAbortScope(p,boot,prior,*pending,current,lan,now);e!=nil{return block("pending initial abort scope: "+e.Error())}
+   return lifecycle("recover_initial_abort","pending guarded abandonment requires dedicated recovery",false)
+  }
+  if pending.Activation!=nil&&control.GuardedInitialAbortPhase(pending.Phase)&&current.Inventory.IntentStatus==inventory.IntentZero{
+   if _,e=PrepareInitialAbort(p,boot,prior,*pending,current,lan,now);e!=nil{return block("guarded initial abort scope: "+e.Error())}
+   return lifecycle("recover_initial_abort_start","explicit zero selection abandons fully guarded uncommitted activation",false)
+  }
   if !freshIntent(current,now)||current.IntentFingerprint!=pending.Transition.IntentFingerprint{return block("pending native intent unavailable or changed")}
   if prior!=nil&&!reflect.DeepEqual(prior.LAN,lan){return block("pending LAN changed")}
   switch{
-  case pending.InitialAbort!=nil:return block("guarded initial abort execution not enabled")
   case pending.Phase=="activate_cancel":return block("explicit initial cancellation requires completion")
   case pending.Activation!=nil&&id.BeforeAbsent:return lifecycle("recover_bootstrap","pending controlled bootstrap",true)
   case pending.Activation!=nil:return lifecycle("recover_activation","pending activation requires its dedicated recovery",true)

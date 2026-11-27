@@ -93,3 +93,25 @@ func initialAbortRecord(r control.Record,q InitialAbortPlan,stage control.Initia
  if _,e=DecodeInitialAbort(out);e!=nil{return control.Record{},e}
  return out,nil
 }
+
+ // pendingInitialAbortScope is a pure proposal check; it does not infer
+ // ownership from a ledger alone or authorize guard release.
+func pendingInitialAbortScope(p config.AdaptiveProfile,boot string,prior *runtime.Record,r control.Record,s discovery.Snapshot,lan firewall.LAN,now int64)error{
+ q,e:=DecodeInitialAbort(r);if e!=nil{return e}
+ b:=q.Abandoned
+ fp,e:=p.Fingerprint();if e!=nil{return e}
+ if boot!=b.BootID||fp!=b.ProfileFingerprint||p.Name!=b.Profile||!reflect.DeepEqual(lan,b.LAN)||!reflect.DeepEqual(prior,q.Prior){return fmt.Errorf("initial abort prior, boot, profile or LAN changed")}
+ l:=kernelrules.Ledger{}
+ l.IPv4,e=kernelrules.ParseReserved(kernelrules.V4,s.Rules4);if e!=nil{return e}
+ l.IPv6,e=kernelrules.ParseReserved(kernelrules.V6,s.Rules6);if e!=nil{return e}
+ if len(l.IPv4)!=0{return fmt.Errorf("unexpected initial abort IPv4 rule")}
+ known:=map[kernelrules.Rule]bool{}
+ for _,v:=range q.InitialLedger.IPv6{known[v]=true}
+ for _,v:=range l.IPv6{if !known[v]{return fmt.Errorf("unknown initial abort rule")}}
+ switch r.Phase{
+ case "activate_abort_detach":if !reflect.DeepEqual(l,q.InitialLedger){return fmt.Errorf("initial abort ledger changed before detach")}
+ case "activate_abort_rules":
+ default:if len(l.IPv6)!=0{return fmt.Errorf("initial abort ledger not empty")}
+ }
+ return nativeZeroScope(s,b.Kernel.Assignments,b.LAN,q.ZeroFingerprint,b.CommittedUnix,now,l)
+}

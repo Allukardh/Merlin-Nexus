@@ -94,6 +94,18 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  if !reflect.DeepEqual(saved,prior)||!reflect.DeepEqual(pending,j){return block("committed state or journal changed during inspection")}
  if e=ctx.Err();e!=nil{return out,e}
  out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
+ if j!=nil{
+  switch out.Proposal.Action{
+  case "recover_initial_abort_start":
+   q,e:=PrepareInitialAbort(p,boot,prior,*j,next,audit.LAN,now);if e!=nil{return block(e.Error())}
+   stage,e:=control.InspectInitialAbortStage(ctx,g.Runner,*j);if e!=nil{return block(e.Error())}
+   if !reflect.DeepEqual(stage.Plan.Ledger,live){return block("initial abort ledger changed during inspection")}
+   if _,e=initialAbortRecord(*j,q,stage);e!=nil{return block(e.Error())}
+  case "recover_initial_abort":
+   stage,e:=control.InspectPendingInitialAbortStage(ctx,g.Runner,*j);if e!=nil{return block(e.Error())}
+   if !reflect.DeepEqual(stage.Plan.Ledger,live){return block("pending initial abort ledger changed during inspection")}
+  }
+ }
  // A pure proposal is not permission to recover. For explicit retirement,
  // also refuse visibly invalid phase/guard shape and native identity before
  // scheduling. The specialist repeats the full audit under its writer lock.

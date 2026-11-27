@@ -19,7 +19,7 @@ func TestInitialAbortExecutionMatrix(t *testing.T){
    f,files,g,p,prior,_:=initialAbortFixture(t,idle,phase)
    f.k.nativeBase["192.0.2.99"]="wgc3"
    runner:=&retirementProofRunner{k:f.k};g.Runner=runner
-   i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="blocked"||i.PendingPhase!=phase{t.Fatal(i,e)}
+   i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_initial_abort_start"||i.PendingPhase!=phase{t.Fatal(i,e)}
    out,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false)
    if e!=nil||!out.Complete{t.Fatal(idle,phase,out,e)}
    assertCancelled(t,f,prior)
@@ -52,7 +52,7 @@ func TestInitialAbortAfterActualBootstrapOrActivationFailure(t *testing.T){
   if !errors.Is(e,control.ErrRecoveryRequired)||out.Committed||!f.k.guarded(){t.Fatal(out,e)}
   f.k.fail6=false
   files.raw=expandedZero;delete(f.k.nativeBase,"192.0.2.10");delete(f.k.nativeBase,"192.0.2.11");f.k.now=now+10
-  i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingPhase!="activate_rules"||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+  i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingPhase!="activate_rules"||i.Proposal.Action!="recover_initial_abort_start"{t.Fatal(i,e)}
   if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);e!=nil||!v.Complete{t.Fatal(v,e)}
   assertCancelled(t,f,prior)
  }
@@ -73,7 +73,7 @@ func TestInitialAbortSecondHostFailureBeforeAndAfterCutover(t *testing.T){
  j,x:=expandedPending(t,f,"activate_abort_verify")
  if len(f.k.rules["-6"])!=0||len(j.InitialAbort.Released)!=0{t.Fatal("premature guard release",j)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal(st,e)}
- i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="recover_initial_abort"{t.Fatal(i,e)}
  n=f.k.writes
  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
  r.onRoute=nil
@@ -198,7 +198,7 @@ func TestInitialAbortObservedIdentityAndSpecialistIsolation(t *testing.T){
  f.k.crashDelete6=true
  func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.AbortInitialObserved(ctx,f.ctl,p,i,false)}()
  j,x:=expandedPending(t,f,"activate_abort_rules")
- i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="recover_initial_abort"{t.Fatal(i,e)}
  n=f.k.writes
  if _,e=g.AbortInitialObserved(ctx,f.ctl,p,i,false);e==nil||f.k.writes!=n{t.Fatal("start consumed pending",e)}
  if _,e=g.CancelInitial(ctx,f.ctl,p,i);e==nil||f.k.writes!=n{t.Fatal("cancel consumed pending",e)}
