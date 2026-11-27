@@ -125,13 +125,68 @@ func TestForwardPersistedBeforeReleaseJournalResume(t *testing.T){
  if e!=nil||!out.Committed||!out.Complete{t.Fatalf("%+v %v",out,e)}
  assertForwardCommit(t,f,want)
 }
-func TestForwardPartialGuardRemainsGated(t *testing.T){
+func TestForwardPartialGuardResumesWithReceipts(t *testing.T){
  ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
  s:=intentSample(t,f,p,1300)
  f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
  func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
  j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="forward_guard"{t.Fatalf("%+v %v",j,e)}
  n:=f.k.writes
- if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("partial guard resumed %v",e)}
  if _,e=g.ExecuteForward(ctx,f.ctl,p,s,false);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("new writer accepted %v",e)}
+ if len(j.Forward.Guards)!=2||j.Forward.Guards[0].Status!="attached"||j.Forward.Guards[1].Status!="started"{t.Fatal("unexpected guard receipts")}
+ _,want,e:=DecodeForward(*j);if e!=nil{t.Fatal(e)}
+ // Repeat interruption at the second insertion, then complete.
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected repeated interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,true)}()
+ out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true)
+ if e!=nil||!out.Committed||!out.Complete{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
+}
+
+func TestForwardGuardReceiptLostAndLegacyRefusal(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(e)}
+ legacy:=*j;payload:=*j.Forward;legacy.Forward=&payload;payload.GuardProtocol=false;payload.Guards=nil
+ if e=f.ctl.Journal.Save(legacy);e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("legacy guard accepted %v",e)}
+ if e=f.ctl.Journal.Save(*j);e!=nil{t.Fatal(e)}
+ d:=firewall.Driver{Runner:f.k}
+ if e=d.Detach(ctx,j.Firewall.After.Temporary[0]);e!=nil{t.Fatal(e)}
+ n=f.k.writes
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("lost confirmed guard accepted %v",e)}
+}
+func TestForwardStartedGuardAlreadyAttachedResumes(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(e)}
+ _,want,e:=DecodeForward(*j);if e!=nil{t.Fatal(e)}
+ // Reproduce successful insertion followed by interruption before receipt.
+ if e=(firewall.Driver{Runner:f.k}).AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true)
+ if e!=nil||!out.Complete||!out.Committed{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
+}
+func TestForwardPreparationResumesAbsentStartedOnly(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-N";f.k.crashChain="NX6FB"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="forward_prepare"||len(j.Stages)!=2||j.Stages[0].Status!="created_complete"||j.Stages[1].Status!="started"{t.Fatalf("%+v %v",j,e)}
+ _,want,e:=DecodeForward(*j);if e!=nil{t.Fatal(e)}
+ // Even a fully matching chain without creation confirmation is foreign.
+ d:=firewall.Driver{Runner:f.k}
+ if e=d.Stage(ctx,j.Firewall.After.Final[1]);e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("unconfirmed object adopted %v",e)}
+ // Fixture restores the absent state. The controller never deletes it.
+ if e=d.RemoveDetached(ctx,j.Firewall.After.Final[1]);e!=nil{t.Fatal(e)}
+ out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true)
+ if e!=nil||!out.Complete||!out.Committed{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
 }
