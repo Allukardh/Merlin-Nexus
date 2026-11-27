@@ -1,0 +1,115 @@
+// Package control serializes Nexus writers and records recovery evidence
+// before an operation can change kernel state. No live CLI calls it yet.
+package control
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+)
+
+const (
+	Schema = 1
+	DefaultJournal = "/tmp/nexus/transaction.json"
+	maxJournalBytes = 2 << 20
+)
+
+var ErrRecoveryRequired = errors.New("unfinished Nexus transaction; verified recovery required")
+
+type Record struct {
+	Schema int `json:"schema"`
+	Phase string `json:"phase"`
+	UpdatedUnix int64 `json:"updated_unix"`
+	Transition routing.Transition `json:"transition"`
+	Before kernelrules.Ledger `json:"before"`
+	After kernelrules.Ledger `json:"after"`
+	Result *routing.TransactionResult `json:"result,omitempty"`
+}
+
+func validPhase(s string)bool{
+	switch s{
+	case "begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","cleanup","recovery_required","finished":return true
+	default:return false
+	}
+}
+
+func (r Record) Validate()error{
+	if r.Schema!=Schema || !validPhase(r.Phase) || r.UpdatedUnix<=0 || r.Transition.IntentFingerprint==""{return fmt.Errorf("invalid journal header")}
+	if err:=r.Before.Validate();err!=nil{return err}
+	return r.After.Validate()
+}
+
+type Store struct{ Path string }
+
+func (s Store) Load()(*Record,error){
+	if s.Path==""{return nil,fmt.Errorf("empty journal path")}
+	fi,err:=os.Lstat(s.Path)
+	if errors.Is(err,os.ErrNotExist){return nil,nil}
+	if err!=nil{return nil,err}
+	if !fi.Mode().IsRegular() || fi.Size()>maxJournalBytes || fi.Mode().Perm()&0077!=0{return nil,fmt.Errorf("invalid journal file shape or permissions")}
+	f,err:=os.Open(s.Path);if err!=nil{return nil,err}
+	defer f.Close()
+	d:=json.NewDecoder(io.LimitReader(f,maxJournalBytes+1));d.DisallowUnknownFields()
+	var r Record
+	if err=d.Decode(&r);err!=nil{return nil,err}
+	var extra any
+	if err=d.Decode(&extra);err!=io.EOF{return nil,fmt.Errorf("unexpected trailing journal data")}
+	if err=r.Validate();err!=nil{return nil,err}
+	return &r,nil
+}
+
+// Save atomically replaces the volatile journal and syncs its containing
+// directory. The directory must be Nexus-private, and caller holds flock.
+func (s Store) Save(r Record)error{
+	if s.Path==""{return fmt.Errorf("empty journal path")}
+	r.Schema=Schema
+	r.UpdatedUnix=time.Now().Unix()
+	if err:=r.Validate();err!=nil{return err}
+	dir:=filepath.Dir(s.Path)
+	if err:=os.MkdirAll(dir,0700);err!=nil{return err}
+	fi,err:=os.Lstat(dir)
+	if err!=nil{return err}
+	if !fi.IsDir() || fi.Mode().Perm()&0077!=0{return fmt.Errorf("journal directory is not private")}
+	data,err:=json.MarshalIndent(r,"","  ");if err!=nil{return err}
+	if len(data)>maxJournalBytes{return fmt.Errorf("journal exceeds limit")}
+	f,err:=os.CreateTemp(dir,".transaction-*");if err!=nil{return err}
+	tmp:=f.Name()
+	defer os.Remove(tmp)
+	defer f.Close()
+	if _,err=f.Write(append(data,'\n'));err!=nil{return err}
+	if err=f.Sync();err!=nil{return err}
+	if err=f.Close();err!=nil{return err}
+	if err=os.Rename(tmp,s.Path);err!=nil{return err}
+	return syncDir(dir)
+}
+
+func syncDir(dir string)error{
+	f,err:=os.Open(dir);if err!=nil{return err}
+	defer f.Close()
+	return f.Sync()
+}
+
+func (s Store) clear()error{
+	if err:=os.Remove(s.Path);err!=nil && !errors.Is(err,os.ErrNotExist){return err}
+	return syncDir(filepath.Dir(s.Path))
+}
+
+// Assess classifies exact rule evidence only. It never mutates or authorizes
+// automatic recovery; chains, guards, live intent and state need validation.
+func (r Record) Assess(raw4,raw6 string)string{
+	before:=r.Before.Verify(raw4,raw6)==nil
+	after:=r.After.Verify(raw4,raw6)==nil
+	switch{
+	case before && after:return "both_rule_ledgers_match_guard_state_unverified"
+	case before:return "before_rule_ledger_matches_guard_state_unverified"
+	case after:return "after_rule_ledger_matches_guard_state_unverified"
+	default:return "mixed_or_unknown_rule_state"
+	}
+}
