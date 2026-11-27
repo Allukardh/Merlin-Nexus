@@ -75,7 +75,8 @@ func TestIntentInterruptedJournalRefusesOrdinaryRecovery(t *testing.T){
  n:=f.k.writes
  if _,e=f.gate.Recover(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("ordinary recovery accepted changed intent %v",e)}
 }
-func TestIntentOverlayOnlyExecution(t *testing.T){
+func overlayIntentFixture(t *testing.T)(recoveryFixture,*changingFiles,IntentGate,config.AdaptiveProfile){
+ t.Helper()
  ctx:=context.Background();f,files,g,p:=intentExecutionFixture(t)
  prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(e)}
  f.k.lost=true
@@ -87,8 +88,13 @@ func TestIntentOverlayOnlyExecution(t *testing.T){
  v,e:=kernelbackend.Run(ctx,f.ctl,f.k,firewall.Driver{Runner:f.k},o,req);if e!=nil||!v.Committed{t.Fatalf("%+v %v",v,e)}
  prior,e=f.store.Load(integrationBoot);if e!=nil||prior==nil||prior.Projection.IPv4Overrides["192.0.2.10"]!="wgc2"{t.Fatal("expected override",e)}
  files.raw="<1>Online>192.0.2.10>>WGC2";f.k.nativeBase["192.0.2.10"]="wgc2";f.k.lost=false
- s=intentSample(t,f,p,1600)
- v,e=g.Execute(ctx,f.ctl,p,s)
+ return f,files,g,p
+}
+func TestIntentOverlayOnlyExecution(t *testing.T){
+ ctx:=context.Background();f,_,g,p:=overlayIntentFixture(t)
+ prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(e)}
+ s:=intentSample(t,f,p,1600)
+ v,e:=g.Execute(ctx,f.ctl,p,s)
  if e!=nil||!v.Committed{t.Fatalf("overlay %+v %v",v,e)}
  got,e:=f.store.Load(integrationBoot);if e!=nil||got==nil||!reflect.DeepEqual(got.Kernel.Assignments,prior.Kernel.Assignments)||len(got.Kernel.Ledger.IPv4)!=0||got.Preferred["192.0.2.10"]!="wgc2"{t.Fatalf("%+v %v",got,e)}
  if got.Decisions["192.0.2.10"].LastSwitchUnix!=prior.Decisions["192.0.2.10"].LastSwitchUnix{t.Fatal("administrative change counted as switch")}
@@ -96,4 +102,20 @@ func TestIntentOverlayOnlyExecution(t *testing.T){
 func TestNativeBaseStrictSelector(t *testing.T){
  for _,raw:=range []string{"11210: from 192.0.2.10 lookup wgc1","11210: from 192.0.2.10/32 lookup wgc1"}{if e:=exactNativeBase(raw,"192.0.2.10","wgc1");e!=nil{t.Fatal(e)}}
  for _,raw:=range []string{"9001: from 192.0.2.10 lookup wgc1","11210: from 192.0.2.10 lookup wgc2","11210: from 192.0.2.10 fwmark 1 lookup wgc1","11210: from 192.0.2.10 lookup wgc1\n11211: from 192.0.2.10 lookup wgc1"}{if e:=exactNativeBase(raw,"192.0.2.10","wgc1");e==nil{t.Fatalf("accepted %q",raw)}}
+}
+
+func TestIntentOverlayRollbackPreservesNativePreference(t *testing.T){
+ ctx:=context.Background();f,files,g,p:=overlayIntentFixture(t)
+ prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(e)}
+ s:=intentSample(t,f,p,1600)
+ f.k.crashBinary="iptables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX4FA"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected overlay interruption")}}();_,_=g.Execute(ctx,f.ctl,p,s)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="ipv4"||len(f.k.rules["-4"])!=0{t.Fatalf("expected overlay removal interruption %+v %v",j,e)}
+ out,e:=g.Recover(ctx,f.ctl)
+ if e!=nil||!out.Cleared||!out.RolledBack||out.Side!=control.BeforeSide{t.Fatalf("%+v %v",out,e)}
+ st,e:=f.store.Load(integrationBoot);if e!=nil||!reflect.DeepEqual(st,prior){t.Fatalf("prior changed %+v %v",st,e)}
+ if f.k.nativeBase["192.0.2.10"]!="wgc2"||files.raw!="<1>Online>192.0.2.10>>WGC2"{t.Fatal("native preference reverted")}
+ s=intentSample(t,f,p,1610)
+ v,e:=g.Execute(ctx,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("retry %+v %v",v,e)}
+ st,e=f.store.Load(integrationBoot);if e!=nil||st==nil||len(st.Kernel.Ledger.IPv4)!=0||!reflect.DeepEqual(st.Kernel.Assignments,prior.Kernel.Assignments){t.Fatalf("%+v %v",st,e)}
 }
