@@ -64,7 +64,7 @@ func(g IntentGate)InspectInitialAbort(ctx context.Context,c control.Controller,p
  pending,e:=c.Journal.Load();if e!=nil{return out,e};if pending==nil{return out,fmt.Errorf("original activation disappeared")}
  y,e:=control.RecordFingerprint(*pending);if e!=nil{return out,e};if x!=y{return out,fmt.Errorf("original activation changed during inspection")}
  if e=ctx.Err();e!=nil{return out,e}
- r,e:=initialAbortRecord(*j,q);if e!=nil{return out,e}
+ r,e:=initialAbortRecord(*j,q,stage);if e!=nil{return out,e}
  out.Plan=&q;out.Record=&r;out.Stage=stage;out.Routes.Complete=true
  return out,nil
 }

@@ -122,6 +122,7 @@ func TestInitialAbortRecordRoundTripAndIsolation(t *testing.T){
   if r.Phase!="activate_abort_detach"||r.InitialAbort.OriginalFingerprint!=x{t.Fatal(r)}
   for _,phase:=range []string{"activate_abort_detach","activate_abort_rules","activate_abort_verify","activate_abort_release","activate_abort_cleanup"}{
    r.Phase=phase
+   if phase=="activate_abort_cleanup"{for _,g:=range r.Firewall.After.Temporary{r.InitialAbort.Released=append(r.InitialAbort.Released,control.StageEvidence{Name:g.Name,Status:"released"})}}
    if e=f.ctl.Journal.Save(r);e!=nil{t.Fatal(e)}
    j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(j,e)}
    b,e:=DecodeInitialAbort(*j);if e!=nil||!reflect.DeepEqual(b.Original,original)||!reflect.DeepEqual(b.Prior,prior)||b.ZeroFingerprint!=v.Plan.ZeroFingerprint||!reflect.DeepEqual(b.InitialLedger,v.Plan.LiveLedger){t.Fatal(b,e)}

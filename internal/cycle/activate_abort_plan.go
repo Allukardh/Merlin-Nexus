@@ -82,13 +82,14 @@ func DecodeInitialAbort(r control.Record)(InitialAbortPayload,error){
  if !original.Identity.BeforeAbsent{prior=&a}
  return InitialAbortPayload{Original:original,Prior:prior,Abandoned:b,ZeroFingerprint:r.InitialAbort.ZeroFingerprint,InitialLedger:r.InitialAbort.InitialLedger},nil
 }
-func initialAbortRecord(r control.Record,q InitialAbortPlan)(control.Record,error){
+func initialAbortRecord(r control.Record,q InitialAbortPlan,stage control.InitialAbortStageInspection)(control.Record,error){
  var out control.Record
  x,e:=control.RecordFingerprint(r);if e!=nil{return out,e}
  if x!=q.OriginalFingerprint||r.Phase!=q.OriginalPhase{return out,fmt.Errorf("initial abort proposal source mismatch")}
  out=r
  out.Phase="activate_abort_detach"
  out.InitialAbort=&control.InitialAbortEvidence{OriginalPhase:r.Phase,OriginalUpdatedUnix:r.UpdatedUnix,OriginalFingerprint:x,ZeroFingerprint:q.ZeroFingerprint,InitialLedger:q.LiveLedger}
+ for _,v:=range r.Firewall.After.Final{if stage.Chains[v.Name].Attached{out.InitialAbort.InitialAttached=append(out.InitialAbort.InitialAttached,v.Name)}}
  if _,e=DecodeInitialAbort(out);e!=nil{return control.Record{},e}
  return out,nil
 }
