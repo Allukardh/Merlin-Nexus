@@ -258,3 +258,37 @@ func TestWorkerPendingPartialNeverSelectsOrAcknowledgesRecovery(t *testing.T){
   })
  }
 }
+
+func TestWorkerInitialPartialRequiresExplicitEntry(t *testing.T){
+ ctx:=context.Background()
+ for _,overlay:=range []bool{false,true}{
+  f:=cycle.NewPartialEntryWorkerFixture(t,overlay)
+  w,probes:=worker(t,f)
+  enqueue(t,w,f,schedule.Director)
+  before:=mailbox(t,w,f);prior:=f.State();n:=f.Writes()
+  i,e:=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile)
+  if e!=nil||i.Proposal.Action!="plan_partial_removal"||i.Proposal.NeedsSample||i.Proposal.ApplyEnabled{t.Fatal(i,e)}
+  out,e:=w.Dispatch(ctx,orchestrator.Work{Inspection:i,Action:i.Proposal.Action})
+  if e==nil||out.Complete||out.Probed||f.Writes()!=n||*probes!=0{t.Fatal(out,e)}
+  forged:=i;forged.Proposal.Action="plan_intent";forged.Proposal.NeedsSample=true
+  out,e=w.Dispatch(ctx,orchestrator.Work{Inspection:forged,Action:"plan_intent",NeedsSample:true})
+  if e==nil||out.Complete||f.Writes()!=n||*probes!=0{t.Fatal(out,e)}
+  for _,now:=range []int64{1910,2220}{
+   f.Advance(now)
+   v,e:=w.RunOnce(ctx)
+   if e!=nil||v.Action!="plan_partial_removal"||v.Status!="blocked"||v.WorkCompleted||v.CadenceRecorded||v.ApplyEnabled||*probes!=0||f.Writes()!=n||f.Journal()!=nil||!reflect.DeepEqual(f.State(),prior)||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  }
+  // A failed specialized proof does not return ownership to the worker.
+  f.NativeReturnMismatch(true)
+  if v,e:=f.Gate.InspectPartialEntry(ctx,f.Controller,f.Profile,i);e==nil||v.EvidenceComplete{t.Fatal(v,e)}
+  v,e:=w.RunOnce(ctx)
+  if e!=nil||v.Status!="blocked"||v.Action!="plan_partial_removal"||v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  f.NativeReturnMismatch(false)
+  selected,e:=f.Gate.InspectPartialEntry(ctx,f.Controller,f.Profile,i)
+  if e!=nil||!selected.EvidenceComplete{t.Fatal(selected,e)}
+  done,e:=f.Gate.ExecutePartialEntryObserved(ctx,f.Controller,f.Profile,selected,cycle.ExecutePartialForwardStart)
+  if e!=nil||!done.Complete||!done.Committed||f.Journal()!=nil||*probes!=0||mailbox(t,w,f)!=before{t.Fatal(done,e)}
+  after,e:=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile)
+  if e!=nil||after.Proposal.Action!="plan_cycle"||len(f.State().Kernel.Assignments)!=1{t.Fatal(after,e)}
+ }
+}
