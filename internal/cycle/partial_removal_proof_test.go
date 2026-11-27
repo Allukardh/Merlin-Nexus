@@ -9,6 +9,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
@@ -46,7 +47,9 @@ func TestPartialRemovalProofBoundaries(t *testing.T){
   out,e:=g.verifyPartialRemovalRoutes(ctx,q,true,true)
   if overlay{if e!=nil||!out.Complete||len(out.Removed.Devices[0].NativeIPv6)!=0{t.Fatal(out,e)}}else if e==nil||out.Complete{t.Fatal("native-dependent rollback proof",out,e)}
   f.k.nativeReturnWrong6=false
-  // Fixture-only rule convergence, not a partial removal executor.
+  // Fixture-only guarded rule convergence, not a partial removal executor.
+  d:=firewall.Driver{Runner:f.k}
+  for _,v:=range q.Firewall.Temporary{if e=d.Stage(ctx,v);e!=nil{t.Fatal(e)};if e=d.AttachFirst(ctx,v);e!=nil{t.Fatal(e)}}
   if e=kernelrules.Reconcile(ctx,f.k,kernelrules.V4,a.Kernel.Ledger.IPv4,q.After.Kernel.Ledger.IPv4);e!=nil{t.Fatal(e)}
   if e=kernelrules.Reconcile(ctx,f.k,kernelrules.V6,a.Kernel.Ledger.IPv6,q.After.Kernel.Ledger.IPv6);e!=nil{t.Fatal(e)}
   n=f.k.writes
