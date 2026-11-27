@@ -19,6 +19,7 @@ import(
 
 type PartialRemovalInspection struct{
  Plan *PartialRemovalPlan `json:"plan,omitempty"`
+ Record *control.Record `json:"record,omitempty"`
  Routes routeverify.PartialRemovalResult `json:"routes"`
  ApplyEnabled bool `json:"apply_enabled"`
 }
@@ -70,7 +71,7 @@ func(g IntentGate)verifyPartialRemovalRoutes(ctx context.Context,q PartialRemova
 func(g IntentGate)InspectPartialRemoval(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(out PartialRemovalInspection,err error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete partial removal adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
- defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Routes.Complete=false;out.Routes.Removed.Complete=false;out.Routes.Retained.Complete=false}}()
+ defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Record=nil;out.Routes.Complete=false;out.Routes.Removed.Complete=false;out.Routes.Retained.Complete=false}}()
  j,e:=c.Journal.Load();if e!=nil||j!=nil{return out,errors.Join(control.ErrRecoveryRequired,e)}
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e}
  a,e:=g.Store.Load(boot);if e!=nil{return out,e};if a==nil{return out,fmt.Errorf("active prior missing")}
@@ -95,6 +96,7 @@ func(g IntentGate)InspectPartialRemoval(ctx context.Context,c control.Controller
  pending,e:=c.Journal.Load();if e!=nil{return out,e}
  if !reflect.DeepEqual(saved,a)||pending!=nil{return out,fmt.Errorf("partial removal committed state or journal changed")}
  if e=ctx.Err();e!=nil{return out,e}
- out.Plan=&q
+ r,e:=PartialRemovalRecord(q);if e!=nil{return out,e}
+ out.Plan=&q;out.Record=&r
  return out,nil
 }
