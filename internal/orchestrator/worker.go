@@ -8,12 +8,14 @@ import(
  "fmt"
  "path/filepath"
  "strings"
+ "time"
 
  "github.com/Allukardh/Merlin-Nexus/internal/cycle"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
  "github.com/Allukardh/Merlin-Nexus/internal/schedule"
 )
 const DefaultWorkerLock="/tmp/nexus/locks/worker.lock"
+const DefaultPassTimeout=3*time.Minute
 type Work struct{
  Inspection cycle.LifecycleInspection
  Action string
@@ -28,6 +30,7 @@ type Outcome struct{
 type Worker struct{
  Mailbox schedule.MailboxStore
  Policy schedule.Policy
+ PassTimeout time.Duration
  WorkerLock,ControlLock string
  BootID func()(string,error)
  Clock func()int64
@@ -37,6 +40,8 @@ type Worker struct{
 type Result struct{
  Action string `json:"action"`
  Status string `json:"status"`
+ ElapsedMillis int64 `json:"elapsed_ms"`
+ DeadlineExceeded bool `json:"deadline_exceeded"`
  WorkCompleted bool `json:"work_completed"`
  CadenceRecorded bool `json:"cadence_recorded"`
  ApplyEnabled bool `json:"apply_enabled"`
@@ -49,6 +54,7 @@ func(w Worker)validate()error{
   seen[filepath.Clean(v)]=true
  }
  if filepath.Clean(w.WorkerLock)==runlock.DefaultPath{return fmt.Errorf("worker cannot hold control lock")}
+ if w.PassTimeout<0||w.PassTimeout>10*time.Minute||(w.PassTimeout>0&&w.PassTimeout<time.Second){return fmt.Errorf("invalid worker pass timeout")}
  return w.Policy.Validate()
 }
 // RunOnce serializes worker passes separately from the control lock.
@@ -58,8 +64,14 @@ func(w Worker)validate()error{
 // Successful dispatch is not retried here if recording completion fails.
 func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  out.Status="blocked"
+ start:=time.Now()
+ defer func(){out.ElapsedMillis=time.Since(start).Milliseconds()}()
  if e:=w.validate();e!=nil{return out,e}
- lease,e:=runlock.Acquire(w.WorkerLock);if e!=nil{return out,e}
+ budget:=w.PassTimeout;if budget==0{budget=DefaultPassTimeout}
+ ctx,cancel:=context.WithTimeout(ctx,budget);defer cancel()
+ defer func(){out.DeadlineExceeded=errors.Is(ctx.Err(),context.DeadlineExceeded)}()
+ if e:=ctx.Err();e!=nil{return out,e}
+ lease,e:=runlock.Acquire(w.WorkerLock);if e!=nil{if errors.Is(e,runlock.ErrBusy){out.Status="busy"};return out,e}
  defer func(){err=errors.Join(err,lease.Release())}()
  if e=ctx.Err();e!=nil{return out,e}
  boot,e:=w.BootID();if e!=nil{return out,e}
@@ -91,9 +103,10 @@ func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  }
  out.Action=action
  if e=ctx.Err();e!=nil{return out,e}
+ out.Status="dispatch_failed"
  result,e:=w.Dispatch(ctx,Work{Inspection:i,Action:action,NeedsSample:sample,Due:due})
  if e!=nil{return out,e}
- if !result.Complete{out.Status="incomplete";return out,nil}
+ if !result.Complete{out.Status="incomplete";return out,ctx.Err()}
  if !result.Reconciled||sample&&!result.Probed||!sample&&result.Probed{return out,fmt.Errorf("dispatch completion evidence inconsistent")}
  out.WorkCompleted=true;out.Status="completion_unrecorded"
  if e=ctx.Err();e!=nil{return out,e}
@@ -110,6 +123,7 @@ func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  if after.Proposal.Action!="plan_cycle"&&after.Proposal.Action!="enter_idle"{return out,fmt.Errorf("post-work state not reconciled")}
  if after.IntentFingerprint!=i.IntentFingerprint{return out,fmt.Errorf("intent changed during worker")}
  if after.CommittedDigest==""||after.CommittedIntentFingerprint!=after.IntentFingerprint||after.Drift.Classification!="intact"{return out,fmt.Errorf("post-work committed policy not intact")}
+ if e=ctx.Err();e!=nil{return out,e}
  _,e=w.Mailbox.Complete(boot,schedule.Completion{Reconciled:true,Probed:result.Probed,EventGeneration:due.EventGeneration},w.Clock())
  if e!=nil{return out,e}
  out.CadenceRecorded=true;out.Status="complete"
