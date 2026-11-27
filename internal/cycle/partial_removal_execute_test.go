@@ -230,7 +230,10 @@ func TestPartialRemovalStartedAbsentStageCanResume(t *testing.T){
  assertPartialDone(t,f,*v.Plan)
 }
 
-func TestPartialRemovalActualFourHostMatrix(t *testing.T){
+func TestPartialRemovalActualFourHostMatrix(t *testing.T){exercisePartialRemovalFourHost(t,false)}
+func TestManualPartialRemovalFourHostMatrix(t *testing.T){exercisePartialRemovalFourHost(t,true)}
+func exercisePartialRemovalFourHost(t *testing.T,manual bool){
+ t.Helper()
  ctx:=context.Background()
  const third="<1>Third>192.0.2.12>>WGC1"
  const fourth="<1>Fourth>192.0.2.13>>WGC3"
@@ -285,8 +288,15 @@ func TestPartialRemovalActualFourHostMatrix(t *testing.T){
   }
   if tc.wanPrior&&(len(q.After.Kernel.Ledger.IPv6)!=1||q.After.Kernel.Ledger.IPv6[0].Table!="main"){t.Fatal("shared WAN rule lost",q)}
   raw:=files.raw
-  result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*advisory.Record)
-  if e!=nil||!result.Committed||!result.Complete{t.Fatal(result,e)}
+  if manual{
+   obs,wire:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialInitial)
+   if !reflect.DeepEqual(wire.Initial.Removal.Plan,&q){t.Fatal("wire changed four-host proposal")}
+   result,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
+   if e!=nil||!result.Complete||result.Forward==nil||!result.Forward.Committed||result.Reverse!=nil{t.Fatal(result,e)}
+  }else{
+   result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*advisory.Record)
+   if e!=nil||!result.Committed||!result.Complete{t.Fatal(result,e)}
+  }
   assertPartialDone(t,f,q)
   if files.raw!=raw||q.After.LastSampleUnix!=prior.LastSampleUnix{t.Fatal("native intent or quality sample changed")}
   for _,cmd:=range rr.calls{if strings.HasPrefix(cmd,"ping"){t.Fatal("unexpected quality probe",cmd)}}
