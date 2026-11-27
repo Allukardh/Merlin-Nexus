@@ -4,3 +4,5 @@ RecoverIntent is distinct from ordinary recovery; each rejects the other's journ
 Shared rules must remain present during mixed-policy recovery; disappearance is not an expected effect of this narrow edit. Combined tests exercise interrupted addition, subsequent native edit and missing native/shared rule refusal, rollback preserving the user's edit, retry, and interrupted release of a committed addition. CI tracked in STATUS.
 
 Additional fixture interrupts redundant IPv4 overlay removal after the policy rule was removed, then restores the exact prior state and retries while preserving the newly selected native base. See STATUS for CI evidence.
+
+Scope extension: changed effective destination accepted only with exact prior overlay and new native base, same identity, complete canonical policy and shared rules; see PREFERENCE_ROLLBACK.md. Prior narrow recovery CIs SUCCESS. Native-only rollback and removal not accepted.

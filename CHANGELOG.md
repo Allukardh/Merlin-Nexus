@@ -65,3 +65,7 @@
 - Separate recovery entry for changed Director fingerprint, reconstruct canonical old/new/guard policies from exact ledgers and current native intent.
 - Refuse missing shared rules, changed native configuration or identity; verify affected coherent-side routes before release. Preserve native edit on rollback and retry.
 - Combined interrupted addition, committed release and redundant overlay rollback tests. Latest CI evidence in STATUS.
+
+### Actual preference change with prior overlay
+- Extend dedicated intent execution and recovery when a previously owned exact overlay preserves the prior effective route despite a new native base.
+- Simulated WGC3 preference, rollback and retry; reject native-only prior before writes. Pure native return eligibility with DHCP, native rules and overlay checks; no removal executor. CI in STATUS.

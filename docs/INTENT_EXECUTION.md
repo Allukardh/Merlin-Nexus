@@ -6,3 +6,5 @@ Combined simulated command fixture tests missing native source rule refusal with
 Native source-rule and exact identity checks now cover all current managed hosts, including retained hosts. Initial implementation CI PASS; combined fixture latest CI tracked in STATUS. No claim of all native policy precedence or physical reachability.
 
 Prior corrected execution CI 45928907486 SUCCESS. Dedicated recovery remains narrow and does not authorize actual preference changes or removals.
+
+Scope extension: actual preference changes are supported only with an independently restorable prior IPv4 overlay (PREFERENCE_ROLLBACK.md). Native-only preference and removal remain gated. Prior narrow CI SUCCESS.

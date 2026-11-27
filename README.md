@@ -30,3 +30,5 @@ Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATIO
 [Explicit intent execution](docs/INTENT_EXECUTION.md) — internal only; no live command.
 
 [Dedicated intent recovery](docs/INTENT_RECOVERY.md) — internal only, latest CI in STATUS.
+
+[Preference change with prior overlay](docs/PREFERENCE_ROLLBACK.md) and [native return eligibility](docs/NATIVE_RETURN.md). Internal development only; native-only changes and removal execution still gated.
