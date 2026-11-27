@@ -10,6 +10,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/drift"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
  "github.com/Allukardh/Merlin-Nexus/internal/preflight"
@@ -27,6 +28,7 @@ type Report struct{
  Journal string `json:"journal"`
  JournalEvidence string `json:"journal_evidence,omitempty"`
  JournalChains []control.ChainEvidence `json:"journal_chains,omitempty"`
+ Drift *drift.Report `json:"drift,omitempty"`
  Forwarding *routeverify.Result `json:"forwarding,omitempty"`
  Issues []string `json:"issues"`
  ChecksPassed bool `json:"checks_passed"`
@@ -75,6 +77,9 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
  out.Issues=append(out.Issues,out.Native.Issues...)
  out.Issues=append(out.Issues,LegacyHooks(files,paths.Hooks)...)
  if committed!=nil{
+  report:=drift.Read(ctx,r,ledger,chains)
+  out.Drift=&report
+  if report.Classification!="intact"{issue("committed kernel drift: "+report.Classification)}
   d:=firewall.Driver{Runner:r}
   for _,c:=range chains{
    o,e:=d.Inspect(ctx,c)

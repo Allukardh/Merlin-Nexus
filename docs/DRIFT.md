@@ -1,0 +1,3 @@
+# Drift diagnosis after native rebuild
+
+doctor classifies missing expected rules and absent/detached chains separately from foreign rules, unreadable state, partial or reordered chains and unregistered NX names. Missing-only is an observation, not permission to repair. Actual repair still requires boot/state/intent, no pending journal, native policy checks, guarded reconstruction and final verification. Fixture tests simulate native removal and conflicting rule/chain insertion, with no diagnostic writes. Real Merlin timing remains untested.
