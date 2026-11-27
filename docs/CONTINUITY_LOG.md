@@ -167,3 +167,6 @@ Five previous workflows SUCCESS, cumulative artifact metadata verified. Ordinary
 
 ## 2026-11-27 — historical closure green; manual evidence contract
 Four previous workflows SUCCESS; cumulative artifact metadata verified. Added unified versioned manual partial inspection/execution with separate explicit choices and bounded canonical wire evidence, hash/profile/target binding, raw payload canonical verification, existing locked reproof. Tests for all four choices, replay, malformed/forged evidence and no worker event consumption. Six CI runs pending. No local or hardware execution, production gate remains closed.
+
+## 2026-11-27 — manual contract green; wire boundary matrix
+One intermediate formatted JSON test failed and was superseded by four passing corrected workflows. Cumulative artifact metadata verified. Expanded simulator tests only: forward/reverse durable phases, final receipt no-write resume, four-host/shared mark and WAN matrices, incremental multi-rule interrupted reverse, forward-only refusal. Six new CI runs pending; no production or local/hardware operation.
