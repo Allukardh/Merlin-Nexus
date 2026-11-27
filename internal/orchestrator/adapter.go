@@ -35,7 +35,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  // Only these explicitly wired operations are supported.
  needsSample:=false
  switch w.Action{
- case "check_active","enter_idle","repair","recover_repair","plan_retirement","recover_retirement","recover_retirement_rollback","plan_expanded_retirement","recover_expanded_retirement","recover_expanded_retirement_rollback","recover_intent","recover_cycle":
+ case "check_active","enter_idle","repair","recover_repair","plan_retirement","recover_retirement","recover_retirement_rollback","plan_expanded_retirement","recover_expanded_retirement","recover_expanded_retirement_rollback","recover_initial_abort_start","recover_initial_abort","recover_intent","recover_cycle":
  case "plan_activation","recover_activation","recover_forward","plan_profile","plan_intent","plan_cycle","plan_bootstrap","recover_bootstrap":needsSample=true
  default:return out,fmt.Errorf("specialist dispatch not wired: %s",w.Action)
  }
@@ -64,6 +64,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "plan_expanded_retirement":var v control.ForwardResult;v,err=g.RetireExpandedObserved(ctx,c,p,expected);done=v.Complete&&v.Committed
  case "recover_expanded_retirement":var v control.ForwardResult;v,err=g.ResumeExpandedRetirementBound(ctx,c,p,expected);done=v.Complete&&v.Committed
  case "recover_expanded_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackExpandedRetirementBound(ctx,c,p,expected);done=v.Complete&&v.Restored
+ case "recover_initial_abort_start","recover_initial_abort":var v control.InitialAbortResult;v,err=g.AbortInitialObserved(ctx,c,p,expected,w.Action=="recover_initial_abort");done=v.Complete
  case "plan_bootstrap","recover_bootstrap":var v control.ForwardResult;v,err=g.Bootstrap(ctx,c,p,sample,w.Action=="recover_bootstrap",expected);done=v.Complete&&v.Committed
  case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.ActivateObserved(ctx,c,p,sample,w.Action=="recover_activation",expected);done=v.Complete&&v.Committed
  case "recover_forward":var v control.ForwardResult;v,err=g.ResumeForwardObserved(ctx,c,p,sample,expected.PendingDigest);done=v.Complete&&v.Committed

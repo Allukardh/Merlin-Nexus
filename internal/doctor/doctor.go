@@ -30,6 +30,8 @@ type Report struct{
  JournalFingerprint string `json:"journal_fingerprint,omitempty"`
  RetirementMode control.RetirementMode `json:"retirement_mode,omitempty"`
  CancellationReceipts []control.StageEvidence `json:"cancellation_receipts,omitempty"`
+ InitialAbort *control.InitialAbortEvidence `json:"initial_abort,omitempty"`
+ InitialAbortShape string `json:"initial_abort_shape,omitempty"`
  RepairInitialAttached []string `json:"repair_initial_attached,omitempty"`
  JournalGuards []control.GuardEvidence `json:"journal_guards,omitempty"`
  JournalChains []control.ChainEvidence `json:"journal_chains,omitempty"`
@@ -77,7 +79,14 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
   out.Journal=j.Phase
   out.JournalFingerprint,e=control.RecordFingerprint(*j);if e!=nil{issue("journal fingerprint unavailable: "+e.Error())}
   if j.RetirementMode!=""{out.RetirementMode=j.RetirementMode;issue("expanded retirement evidence present; dedicated recovery required; production apply disabled")}
-  if j.InitialAbort!=nil{issue("guarded initial abort evidence present; execution not enabled")}
+  if j.InitialAbort!=nil{
+   out.InitialAbort=j.InitialAbort
+   out.InitialAbortShape="unverified"
+   if _,e:=control.InspectPendingInitialAbortStage(ctx,r,*j);e!=nil{issue("guarded initial abort shape: "+e.Error())}else{out.InitialAbortShape="verified_structure_only"}
+   issue("guarded initial abort pending; dedicated recovery required; production apply disabled")
+  }else if j.Activation!=nil&&control.GuardedInitialAbortPhase(j.Phase)&&out.Discovery.IntentFingerprint!=j.Transition.IntentFingerprint{
+   issue("initial activation intent changed; dedicated guarded-abort eligibility must be verified")
+  }
   if j.Phase=="activate_cancel"{out.CancellationReceipts=append([]control.StageEvidence(nil),j.Cancellation...);issue("explicit initial cancellation pending; automatic recovery not authorized")}
   out.JournalEvidence=j.Assess(out.Discovery.Rules4,out.Discovery.Rules6)
   out.JournalChains=j.AssessChains(ctx,firewall.Driver{Runner:r})
