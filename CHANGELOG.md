@@ -78,3 +78,8 @@
 ### Native-only convergence foundation
 - Distinct forward journal with immutable full before/after records and digest checks; typed canonical decoder, ordinary recovery refusal.
 - Read-only native-only proposal and split-path inspection, preserving retained policies and counters; no mutation. Combined round-trip and refusal tests, CI in STATUS.
+
+### Forward-only convergence
+- Execute native-only base change under lock with immutable intended record, ordered stage receipts, both guards, exact known subset and shared rule checks.
+- Resume guarded convergence, persist/release/cleanup without rollback to missing native base or changing selected target. Caller-provided fresh evidence; early partial guard and ambiguous cases gated.
+- Combined tests for repeated interruption, preserved shared rules, stale evidence, persisted state and lost guard refusal. CI in STATUS.
