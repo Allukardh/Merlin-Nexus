@@ -30,3 +30,14 @@ func TestLifecycleInspectionPendingAndInvalidJournal(t *testing.T){
  if e=os.WriteFile(f.ctl.Journal.Path,[]byte("bad"),0600);e!=nil{t.Fatal(e)}
  if _,e=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p);e==nil||f.k.writes!=n{t.Fatal("invalid journal treated as absent",e)}
 }
+
+func TestLifecycleLightCheckVerifiesRouteWithoutMutation(t *testing.T){
+ ctx:=context.Background();f,_,g,p:=intentExecutionFixture(t);f.k.now=1300
+ i,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="plan_cycle"{t.Fatal(i,e)}
+ n:=f.k.writes
+ if e=g.CheckActive(ctx,f.ctl,p,i);e!=nil||f.k.writes!=n{t.Fatal("light check",e)}
+ bad:=i;bad.CommittedDigest="wrong"
+ if e=g.CheckActive(ctx,f.ctl,p,bad);e==nil||f.k.writes!=n{t.Fatal("wrong digest accepted",e)}
+ f.k.priorRouteWrong6=true
+ if e=g.CheckActive(ctx,f.ctl,p,i);e==nil||f.k.writes!=n{t.Fatal("wrong route accepted",e)}
+}

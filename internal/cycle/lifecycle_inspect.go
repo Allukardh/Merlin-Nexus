@@ -15,6 +15,7 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
  "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
+ "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 type LifecycleInspection struct{
@@ -29,7 +30,8 @@ type LifecycleInspection struct{
 }
 // InspectLifecycle serializes observation with Nexus writers, not native
 // firmware. Only lock metadata may be written. No health probe under lock.
-func(g MetadataGate)InspectLifecycle(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(out LifecycleInspection,err error){
+func(g MetadataGate)InspectLifecycle(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(LifecycleInspection,error){return g.inspectLifecycle(ctx,c,p,"","")}
+func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p config.AdaptiveProfile,target4,target6 string)(out LifecycleInspection,err error){
  out.Proposal=lifecycle("blocked","inspection incomplete",false)
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete lifecycle adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
@@ -71,6 +73,11 @@ func(g MetadataGate)InspectLifecycle(ctx context.Context,c control.Controller,p 
  out.Issues=append(out.Issues,audit.Issues...)
  out.Issues=append(out.Issues,doctor.LegacyHooks(g.Files,g.Hooks)...)
  if !audit.Ready||len(out.Issues)!=0{return block("native audit not ready")}
+ if target4!=""||target6!=""{
+  if target4==""||target6==""||j!=nil||prior==nil||prior.Idle||out.Drift.Classification!="intact"||prior.IntentFingerprint!=s.IntentFingerprint{return block("active verification requires coherent committed policy")}
+  ev,e:=routeverify.Verify(ctx,g.Runner,prior.Projection,prior.LAN.Interface,target4,target6)
+  if e!=nil||!ev.Complete{return block(fmt.Sprintf("active forwarded route verification incomplete: %v",e))}
+ }
  now:=g.Clock().Unix()
  next:=discovery.Read(ctx,g.Runner,g.Files,now)
  if !freshIntent(next,now)||s.IntentFingerprint!=next.IntentFingerprint||s.Rules4!=next.Rules4||s.Rules6!=next.Rules6||s.WAN4.Raw!=next.WAN4.Raw||s.WAN6.Raw!=next.WAN6.Raw{return block("native evidence changed during inspection")}
@@ -83,4 +90,14 @@ func(g MetadataGate)InspectLifecycle(ctx context.Context,c control.Controller,p 
  if e=ctx.Err();e!=nil{return out,e}
  out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
  return out,nil
+}
+
+// CheckActive performs a light read-only route simulation, not health
+// measurement, and binds the result to the worker's original observation.
+func(g IntentGate)CheckActive(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected LifecycleInspection)error{
+ if g.Target4==""||g.Target6==""||expected.Proposal.Action!="plan_cycle"||expected.PendingPhase!=""||expected.CommittedDigest==""{return fmt.Errorf("invalid active-check evidence")}
+ got,e:=g.MetadataGate.inspectLifecycle(ctx,c,p,g.Target4,g.Target6)
+ if e!=nil{return e}
+ if got.Proposal.Action!="plan_cycle"||got.BootID!=expected.BootID||got.CommittedDigest!=expected.CommittedDigest||got.IntentFingerprint!=expected.IntentFingerprint{return fmt.Errorf("active policy verification changed or incomplete: %v",got.Issues)}
+ return nil
 }
