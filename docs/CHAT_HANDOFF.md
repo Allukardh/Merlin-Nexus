@@ -82,3 +82,12 @@ First incomplete gate: verify all pending runs and cumulative artifact at 51f856
 
 ## PREPARED — explicit reverse executor
 All ten previous workflows SUCCESS at exact recorded refs. Cumulative 51f856094c871280bffd6ded7a3da08ba49312ba / 46031708615 all steps successful; artifact 15214548731, 1340688 bytes, GitHub archive sha256:fa26de14d590759f6c6916947f078599f797b67ab64cdbc0b830d56753dddea6. Main ccef4dcc94b68663c06ec3a6813fb8c88bbb04fe before checkpoint. Next explicit reverse entry/resume under common lock, immutable origin, exact saved fingerprint, ordered receipts and operation binder, typed proof rechecks, exact final prior before clear. Simulator only, no worker/CLI/native edits or runtime state rewrite. Gate remains closed for production.
+
+## Latest PREPARED — explicit partial reverse executor
+- 7eb335c017bc9af4d7f26ea6d17dc4e95aa61eaf / 46033112828: internal explicit controller; in_progress/pending.
+- 8a28c335a84f207d56c9fc77248451970b726017 / 46033133386: typed entry and resume; in_progress/pending.
+- 3035afa238d5118bdaf01add58abdd437a8e6a11 / 46033174119: execution and interruption tests; in_progress/pending.
+- 41f7b52c0a88da4a172e672e71c947af4f4e9ba3 / 46033214588: restored proof failure and cleanup cancellation/native drift; in_progress/pending.
+- 5fd002c489812056a1ed76e0b00ae4c2955f822f / 46033235730: done-phase fresh proof and no-write resume; in_progress/pending.
+- 32678f017beb2fe1c8d436753fffe005b5340792 / 46033261517: forward-only and persist refusal; in_progress/pending.
+Latest cumulative code 32678f017beb2fe1c8d436753fffe005b5340792. Prior ten workflows all SUCCESS and artifact 15214548731 metadata verified. First incomplete gate: verify six new workflows and exact cumulative artifact, fix failures before promotion. Then extend actual executor four-host tunnel/WAN and exclusive IPv6 mark cases, journal/state interference, lifecycle/worker design with explicit dispatch only after validated. No auto reverse, native edit, committed-state rewrite, production, CLI or ASUS action. No local tests; offline simulator only.
