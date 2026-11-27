@@ -71,7 +71,7 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
   base[h.IPv4]=h.Interface
   if e=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return e}
  }
- for ip,a:=range old{if next[ip]!=a{return fmt.Errorf("recovery scope excludes removal or destination change")}}
+ for ip,a:=range old{b,ok:=next[ip];if !ok||a.MAC!=b.MAC{return fmt.Errorf("recovery scope excludes removal or identity change")}}
  before,e:=fromAssignments(r.Transition.Previous,base,r.Before,s);if e!=nil{return e}
  after,e:=fromAssignments(r.Transition.Desired,base,r.After,s);if e!=nil{return e}
  canonical,e:=kernelrules.Build(after,r.Before);if e!=nil||!reflect.DeepEqual(canonical,r.After){return fmt.Errorf("noncanonical new rule allocation")}
@@ -91,12 +91,12 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
    if a.Destination!=base[ip]{return fmt.Errorf("addition not at native base")}
    affected[ip]=true;continue
   }
-  if before.IPv4Overrides[ip]!=after.IPv4Overrides[ip]{
-   if before.IPv4Overrides[ip]!=a.Destination||after.IPv4Overrides[ip]!=""||base[ip]!=a.Destination{return fmt.Errorf("not redundant overlay removal")}
+  if before.IPv4Overrides[ip]!=after.IPv4Overrides[ip]||old[ip].Destination!=a.Destination{
+   if !priorOverlay(old[ip].Destination,before.IPv4Overrides[ip])||after.IPv4Overrides[ip]!=""||base[ip]!=a.Destination{return fmt.Errorf("preference recovery lacks exact prior overlay")}
    affected[ip]=true
   }
   if p.Side==control.BeforeSide{
-   if st.Preferred[ip]!=base[ip]&&!affected[ip]{return fmt.Errorf("unverified prior preference change")}
+   if (st.Preferred[ip]!=base[ip])!=affected[ip]{return fmt.Errorf("unverified prior preference change")}
   }else if st.Preferred[ip]!=base[ip]{return fmt.Errorf("committed preference changed")}
  }
  if len(affected)==0{return fmt.Errorf("no affected intent policy")}

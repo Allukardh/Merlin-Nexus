@@ -9,6 +9,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/decision"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
@@ -21,8 +22,8 @@ import(
 )
 
 // IntentGate is deliberately separate from ordinary adaptive Observer.
-// First scope: additions and overlay-only preference changes. Neither
-// requires restoring an old native base that the operator already changed.
+// Scope: additions and preference changes with an exact prior overlay.
+// No operation relies on a removed native base for rollback.
 type IntentGate struct{
  MetadataGate
  Target4,Target6 string
@@ -42,7 +43,7 @@ func(t *intentObserver)ValidateIntentTransition(v routing.Transition)error{
  if len(t.plan.Changes)==0{return fmt.Errorf("missing intent changes")}
  for _,c:=range t.plan.Changes{
   if c.Kind=="added"{continue}
-  if c.Kind=="preference_changed"&&c.OldDestination==c.NewDestination&&c.NewBase==c.NewDestination&&t.plan.Before.Projection.IPv4Overrides[c.IP]==c.NewDestination{continue}
+  if c.Kind=="preference_changed"&&c.NewBase==c.NewDestination&&c.OldBase!=c.NewBase&&priorOverlay(c.OldDestination,t.plan.Before.Projection.IPv4Overrides[c.IP]){continue}
   return fmt.Errorf("intent change requires separate native rollback contract: %s",c.Kind)
  }
  return nil
@@ -112,7 +113,11 @@ func(t *intentObserver)Preflight(ctx context.Context,v routing.Transition)error{
  if fresh.After==nil||fresh.Action!=t.plan.Action||!reflect.DeepEqual(fresh.Changes,t.plan.Changes){return fmt.Errorf("intent plan changed")}
  expected:=*t.plan.After
  expected.CommittedUnix=fresh.After.CommittedUnix
- // This first scope never changes actual last switch time.
+ // Replanning at a later second may move the proposed timestamp for
+ // actual switches; the transaction retains the originally prepared time.
+ expected.Decisions=map[string]decision.AdaptiveState{}
+ for ip,v:=range t.plan.After.Decisions{expected.Decisions[ip]=v}
+ for _,c:=range t.plan.Changes{if c.Kind=="preference_changed"&&c.OldDestination!=c.NewDestination{v:=expected.Decisions[c.IP];v.LastSwitchUnix=fresh.After.CommittedUnix;expected.Decisions[c.IP]=v}}
  if !reflect.DeepEqual(expected,*fresh.After){return fmt.Errorf("intent proposal changed")}
  return t.verifySide(ctx,t.plan.Before)
 }
