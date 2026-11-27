@@ -46,3 +46,13 @@ Latest cumulative code f6b2fc476f8ee3f1c122f82180708e3d750f99de. Prior four-host
 
 ## PREPARED — durable reverse journal and pending inspection
 All six reverse groundwork workflows 46027799146, 46027845646, 46027910178, 46027950557, 46028004599, 46028030889 verified SUCCESS at exact recorded refs. Cumulative artifact 15214096213, 1332968 bytes, archive sha256:2f375b27107bce2702d38539b6299333e1ce1f9a81dbbb1ceab5446899deba1d at f6b2fc476f8ee3f1c122f82180708e3d750f99de. Main 5dad98484fd52b74d3b99ea400769f5b8b6ccb2b before checkpoint. Next: add separate reverse phase/payload to same volatile journal, preserve exact forward origin and observed initial rule set, strict reverse receipts/phase correspondence, typed pending inspection under common lock, reject generic/forward recovery. No writer until evidence tests; no native edits, no auto rollback, no worker or production. Verify CI/artifact before STABLE.
+
+## Latest PREPARED — durable reverse journal, 2026-11-27
+Six new code commits, CI in progress at checkpoint:
+- 4cbdf7b6e7aceba9a3c481c0bf20c83a3ee1ee1e / 46030734828: durable reverse record and initial ledger binding.
+- c4481c2a1e2f9020cbffae095022cb27489f9725 / 46030790532: interrupted deletion sides and receipt phase tests.
+- 6a849e3862cd833ade443e9434743bcec54a7b60 / 46030820529: typed pending inspection.
+- 414b51560dd033c0ffadb8efa771c018397f64d4 / 46030862295: simulated persisted receipt boundaries.
+- 37634fdf1f0882cb3e916c787ee3bacdfad18144 / 46030910671: stale/native/restored route refusal.
+- cf784358225c7561019e91f1340d507ffbf67579 / 46030949353: canonical initial rule ordering and independent ledger copy.
+First incomplete gate: verify six new CIs and cumulative artifact, fix failures if any. Next explicit observed reverse entry and executor, retaining immutable original evidence, exact saved fingerprint, ordered receipts, repeated audits and final prior proof. Tests are simulated only. No local test execution, automatic rollback, native edits, committed-state rewrite, worker or production activation.
