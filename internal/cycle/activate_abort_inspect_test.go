@@ -48,7 +48,7 @@ func TestInspectGuardedInitialAbortMatrix(t *testing.T){
    x,e:=control.RecordFingerprint(r);if e!=nil{t.Fatal(e)}
    n:=f.k.writes
    v,e:=g.InspectInitialAbort(ctx,f.ctl,p,x)
-   if e!=nil||v.Plan==nil||!v.Routes.Complete||v.ApplyEnabled||v.Plan.ApplyEnabled||v.Plan.PriorAbsent==idle||v.Plan.OriginalFingerprint!=x||v.Plan.OriginalPhase!=phase||len(v.Plan.Hosts)!=2||len(v.Routes.Devices)!=2||v.Plan.SelectedFingerprint==v.Plan.ZeroFingerprint{t.Fatal(idle,phase,v,e)}
+   if e!=nil||v.Plan==nil||v.Record==nil||!v.Routes.Complete||v.ApplyEnabled||v.Plan.ApplyEnabled||v.Plan.PriorAbsent==idle||v.Plan.OriginalFingerprint!=x||v.Plan.OriginalPhase!=phase||len(v.Plan.Hosts)!=2||len(v.Routes.Devices)!=2||v.Plan.SelectedFingerprint==v.Plan.ZeroFingerprint{t.Fatal(idle,phase,v,e)}
    for _,h:=range v.Routes.Devices{if !h.Complete||len(h.PriorMarkedIPv6)!=0||len(h.NativeIPv6)==0{t.Fatal(h)}}
    if f.k.writes!=n||files.raw!=expandedZero{t.Fatal("inspection mutated kernel or native selection")}
    if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal("inspection changed prior",st,e)}
@@ -65,7 +65,7 @@ func TestInitialAbortRefusesChangedOrUnprovenEvidence(t *testing.T){
  refuse:=func(label,digest string){
   t.Helper();n:=f.k.writes
   v,e:=g.InspectInitialAbort(ctx,f.ctl,p,digest)
-  if e==nil||v.Plan!=nil||v.Routes.Complete||v.ApplyEnabled||f.k.writes!=n{t.Fatal(label,v,e)}
+  if e==nil||v.Plan!=nil||v.Record!=nil||v.Routes.Complete||v.ApplyEnabled||f.k.writes!=n{t.Fatal(label,v,e)}
  }
  refuse("wrong fingerprint","wrong")
  l,e:=runlock.Acquire(f.ctl.LockPath);if e!=nil{t.Fatal(e)}
@@ -108,4 +108,49 @@ func TestPrepareInitialAbortRefusesPersistenceAndPriorSubstitution(t *testing.T)
  if _,e=PrepareInitialAbort(p,integrationBoot,prior,r,s,b.LAN,f.k.now-1000);e==nil{t.Fatal("regressed clock")}
  bad:=r;fw:=*r.Firewall;bad.Firewall=&fw;fw.After.AffectedMACs=[]string{"02:00:00:00:00:98","02:00:00:00:00:99"}
  if _,e=PrepareInitialAbort(p,integrationBoot,prior,bad,s,b.LAN,f.k.now);e==nil{t.Fatal("noncanonical scope")}
+}
+
+// Legacy activation records keep their existing wire format; abort evidence
+// round-trips with exact original fingerprint and cannot be dispatched.
+func TestInitialAbortRecordRoundTripAndIsolation(t *testing.T){
+ ctx:=context.Background()
+ for _,idle:=range []bool{false,true}{
+  f,_,g,p,prior,original:=initialAbortFixture(t,idle,"activate_rules")
+  x,e:=control.RecordFingerprint(original);if e!=nil{t.Fatal(e)}
+  v,e:=g.InspectInitialAbort(ctx,f.ctl,p,x);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+  r:=*v.Record
+  if r.Phase!="activate_abort_detach"||r.InitialAbort.OriginalFingerprint!=x{t.Fatal(r)}
+  for _,phase:=range []string{"activate_abort_detach","activate_abort_rules","activate_abort_verify","activate_abort_release","activate_abort_cleanup"}{
+   r.Phase=phase
+   if e=f.ctl.Journal.Save(r);e!=nil{t.Fatal(e)}
+   j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(j,e)}
+   b,e:=DecodeInitialAbort(*j);if e!=nil||!reflect.DeepEqual(b.Original,original)||!reflect.DeepEqual(b.Prior,prior)||b.ZeroFingerprint!=v.Plan.ZeroFingerprint||!reflect.DeepEqual(b.InitialLedger,v.Plan.LiveLedger){t.Fatal(b,e)}
+   if _,_,e=DecodeActivation(*j);e==nil{t.Fatal("abort decoded as activation")}
+   if _,e=DecodeBootstrap(*j);e==nil{t.Fatal("abort decoded as bootstrap")}
+   digest,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
+   runner:=&retirementNoIO{};gate:=&retirementNoGate{}
+   if _,e=f.ctl.ResumeActivationObserved(ctx,runner,gate,digest);!errors.Is(e,control.ErrRecoveryRequired)||runner.calls!=0||gate.calls!=0{t.Fatal("activation consumed abort",e)}
+   if i,e:=g.InspectLifecycle(ctx,f.ctl,p);e!=nil||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+  }
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal(st,e)}
+ }
+}
+func TestInitialAbortRecordTamperRefusal(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_,original:=initialAbortFixture(t,false,"activate_rules")
+ x,e:=control.RecordFingerprint(original);if e!=nil{t.Fatal(e)}
+ v,e:=g.InspectInitialAbort(ctx,f.ctl,p,x);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+ for _,change:=range []func(*control.Record){
+  func(r *control.Record){r.InitialAbort=nil},
+  func(r *control.Record){r.InitialAbort.OriginalFingerprint="wrong"},
+  func(r *control.Record){r.InitialAbort.OriginalUpdatedUnix++},
+  func(r *control.Record){r.InitialAbort.OriginalPhase="activate_persist"},
+  func(r *control.Record){r.InitialAbort.ZeroFingerprint=r.Transition.IntentFingerprint},
+  func(r *control.Record){r.Phase="activate_rules"},
+  func(r *control.Record){r.InitialAbort.InitialLedger.IPv6=append(r.InitialAbort.InitialLedger.IPv6,kernelrules.Rule{Family:kernelrules.V6,Priority:12105,Source:"all",Mark:0x50000,Table:"wgc5"})},
+  func(r *control.Record){r.Firewall.After.AffectedMACs[0]="02:00:00:00:00:99"},
+ }{
+  r:=copyRetirementJournal(t,*v.Record);change(&r)
+  if r.Validate()==nil{t.Fatal("tampered abort accepted")}
+  if _,e=DecodeInitialAbort(r);e==nil{t.Fatal("tampered typed abort accepted")}
+ }
 }

@@ -18,6 +18,7 @@ import(
 
 type InitialAbortInspection struct{
  Plan *InitialAbortPlan `json:"plan,omitempty"`
+ Record *control.Record `json:"record,omitempty"`
  Stage control.InitialAbortStageInspection `json:"stage"`
  Routes routeverify.RetirementResult `json:"routes"`
  ApplyEnabled bool `json:"apply_enabled"`
@@ -31,7 +32,7 @@ type InitialAbortInspection struct{
 func(g IntentGate)InspectInitialAbort(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(out InitialAbortInspection,err error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""||digest==""{return out,fmt.Errorf("incomplete initial abort observation")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
- defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Routes.Complete=false}}()
+ defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Record=nil;out.Routes.Complete=false}}()
  j,e:=c.Journal.Load();if e!=nil{return out,e};if j==nil{return out,fmt.Errorf("original activation disappeared")}
  x,e:=control.RecordFingerprint(*j);if e!=nil{return out,e};if x!=digest{return out,fmt.Errorf("observed activation journal changed")}
  if !control.GuardedInitialAbortPhase(j.Phase)||j.Activation==nil||j.Identity==nil{return out,fmt.Errorf("initial abort phase not eligible")}
@@ -63,6 +64,7 @@ func(g IntentGate)InspectInitialAbort(ctx context.Context,c control.Controller,p
  pending,e:=c.Journal.Load();if e!=nil{return out,e};if pending==nil{return out,fmt.Errorf("original activation disappeared")}
  y,e:=control.RecordFingerprint(*pending);if e!=nil{return out,e};if x!=y{return out,fmt.Errorf("original activation changed during inspection")}
  if e=ctx.Err();e!=nil{return out,e}
- out.Plan=&q;out.Stage=stage;out.Routes.Complete=true
+ r,e:=initialAbortRecord(*j,q);if e!=nil{return out,e}
+ out.Plan=&q;out.Record=&r;out.Stage=stage;out.Routes.Complete=true
  return out,nil
 }

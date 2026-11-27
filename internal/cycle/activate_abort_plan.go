@@ -61,3 +61,34 @@ func PrepareInitialAbort(p config.AdaptiveProfile,boot string,prior *runtime.Rec
  x,e:=control.RecordFingerprint(r);if e!=nil{return out,e}
  return InitialAbortPlan{OriginalFingerprint:x,OriginalPhase:r.Phase,BootID:boot,PriorAbsent:r.Identity.BeforeAbsent,PriorDigest:r.Identity.BeforeDigest,SelectedFingerprint:b.IntentFingerprint,ZeroFingerprint:s.IntentFingerprint,ProfileFingerprint:fp,LAN:b.LAN,Hosts:append([]routing.Assignment(nil),b.Kernel.Assignments...),LiveLedger:live},nil
 }
+
+type InitialAbortPayload struct{
+ Original control.Record
+ Prior *runtime.Record
+ Abandoned runtime.Record
+ ZeroFingerprint string
+ InitialLedger kernelrules.Ledger
+}
+
+// DecodeInitialAbort validates the complete original canonical payload.
+// The selected target is abandoned, not a previous active policy. No
+// new idle record is encoded or inferred by this evidence.
+func DecodeInitialAbort(r control.Record)(InitialAbortPayload,error){
+ var out InitialAbortPayload
+ if e:=r.Validate();e!=nil{return out,e}
+ original,e:=control.OriginalInitialActivation(r);if e!=nil{return out,e}
+ a,b,e:=decodeInitial(original,original.Identity.BeforeAbsent);if e!=nil{return out,e}
+ var prior *runtime.Record
+ if !original.Identity.BeforeAbsent{prior=&a}
+ return InitialAbortPayload{Original:original,Prior:prior,Abandoned:b,ZeroFingerprint:r.InitialAbort.ZeroFingerprint,InitialLedger:r.InitialAbort.InitialLedger},nil
+}
+func initialAbortRecord(r control.Record,q InitialAbortPlan)(control.Record,error){
+ var out control.Record
+ x,e:=control.RecordFingerprint(r);if e!=nil{return out,e}
+ if x!=q.OriginalFingerprint||r.Phase!=q.OriginalPhase{return out,fmt.Errorf("initial abort proposal source mismatch")}
+ out=r
+ out.Phase="activate_abort_detach"
+ out.InitialAbort=&control.InitialAbortEvidence{OriginalPhase:r.Phase,OriginalUpdatedUnix:r.UpdatedUnix,OriginalFingerprint:x,ZeroFingerprint:q.ZeroFingerprint,InitialLedger:q.LiveLedger}
+ if _,e=DecodeInitialAbort(out);e!=nil{return control.Record{},e}
+ return out,nil
+}
