@@ -1,13 +1,13 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. All prior early repair CIs SUCCESS. Explicit zero-selection classification and clean idle commit vet/unit PASS; pure last-host retirement proposal latest CI pending. No removal or reactivation executor. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation. No ASUS actions.
+**PREPARED — last-host retirement journal and executor.** Starting main 3490a9a; corrected plan CI 45933570184 SUCCESS. Build immutable retirement evidence and locked guarded execution; no live command. Production gate CLOSED. All prior early repair CIs SUCCESS. Explicit zero-selection classification and clean idle commit vet/unit PASS; pure last-host retirement proposal latest CI pending. No removal or reactivation executor. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation. No ASUS actions.
 
 ## Exact refs
 Starting main 08b1dcfb8b5a2a5a17c3aba10b241d3360e1d6f5. Prior repair runs 45932944275, 45932984146, 45933022302 all SUCCESS. Latest code 3803f050243dfb485ca22d7cd063fd7b648669b6.
 - 879731e81fe8a6793beddc12c75bff636e8cf57f / [45933332048](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933332048) — SUCCESS: explicit intent status, strict source fallback, boot-bound clean idle commit.
 - 5bd65a8cbb33a236cb33367866ae6c1c1f315013 / [45933369583](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933369583) — SUCCESS: source classification/fallback and zero-write idle tests; correct direct inventory return evaluation.
 - 45ef5de9f8ca0c18f865733fcd0d754424fee939 / [45933453210](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933453210) — FAILURE (unused fixture variable): pure last-host retirement plan and explicit idle activation gate.
-- 3803f050243dfb485ca22d7cd063fd7b648669b6 / [45933570184](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933570184) — pending: corrected unused fixture variables.
+- 3803f050243dfb485ca22d7cd063fd7b648669b6 / [45933570184](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933570184) — SUCCESS: corrected unused fixture variables.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
