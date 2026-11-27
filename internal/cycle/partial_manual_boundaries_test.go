@@ -23,6 +23,16 @@ func manualBoundaryEvidence(t *testing.T,ctx context.Context,g IntentGate,c cont
  again,e:=DecodeManualPartialEvidence(pretty.Bytes(),obs.Fingerprint);if e!=nil||!reflect.DeepEqual(v,again){t.Fatal("formatted evidence differs",e)}
  encoded,e:=EncodeManualPartialEvidence(again);if e!=nil||!reflect.DeepEqual(encoded,obs){t.Fatal("wire round trip differs",e)}
  obs.Evidence=pretty.Bytes()
+ // Exercise presentation on every already covered actual durable phase,
+ // including four-host and shared mark fixtures, without repeating their
+ // expensive simulator setup solely for display coverage.
+ review,e:=ReviewManualPartialEvidence(obs.Evidence,obs.Fingerprint)
+ if e!=nil||review.ApplyEnabled||!review.RecordedEvidenceOnly||!review.FreshProofRequired||review.Option.Selection!=selection||review.Fingerprint!=obs.Fingerprint||review.CanonicalBytes!=len(encoded.Evidence){t.Fatal(review,e)}
+ if review.FullScopeRouteProof!=(review.ProofBoundary!="retained_only")||review.RetainedDevicesProved==0||review.FullScopeRouteProof!=(review.RemovedDevicesProved>0){t.Fatal(review)}
+ display,e:=json.Marshal(review);if e!=nil||len(display)>2048{t.Fatal("unbounded display",len(display),e)}
+ available:=DescribeManualPartialAvailability(life)
+ offered:=false;for _,o:=range available.Options{if o==review.Option{offered=true}}
+ if !offered||available.ApplyEnabled{t.Fatal(available,review)}
  return obs,v
 }
 
