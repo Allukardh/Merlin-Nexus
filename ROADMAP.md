@@ -8,3 +8,5 @@
 5. Integrated soak including Proton evening congestion; latency, loss, jitter, transition metrics, throughput only bounded and justified.
 6. Optimize (former AVP phase 7): tune profiles/cadence/score and operator controls. Profiles shipped in foundation, calibration here. Evaluate WebUI after core.
 7. Stable 1.0 after physical gates. Future functions scoped separately.
+
+Expanded retirement route-proof and read-only initial/pending inspection implemented (CI in STATUS). Next: dedicated restored-prior proof for all-overlay rollback, expanded typed gate/executor with explicit mode-specific entries, interrupted recovery tests and worker wiring. Physical gates unchanged.
