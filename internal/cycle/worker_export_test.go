@@ -1,0 +1,46 @@
+package cycle
+
+import(
+ "testing"
+ "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+
+// Test-only facade shares the existing command simulator with external
+// cycle_test, which may import orchestrator without a production cycle.
+type WorkerFixture struct{
+ t *testing.T
+ f recoveryFixture
+ files *changingFiles
+ Gate IntentGate
+ Profile config.AdaptiveProfile
+ Controller control.Controller
+}
+func NewWorkerFixture(t *testing.T,activation bool)*WorkerFixture{
+ t.Helper()
+ if activation{
+  f,files,g,p,_:=activationFixture(t)
+  return &WorkerFixture{t,f,files,g,p,f.ctl}
+ }
+ f,files,g,p:=intentExecutionFixture(t)
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
+func(f *WorkerFixture)Boot()(string,error){return integrationBoot,nil}
+func(f *WorkerFixture)Now()int64{return f.f.k.now}
+func(f *WorkerFixture)Advance(now int64){f.f.k.now=now}
+func(f *WorkerFixture)Sample()health.Sample{return intentSample(f.t,f.f,f.Profile,f.Now())}
+func(f *WorkerFixture)Writes()int{return f.f.k.writes}
+func(f *WorkerFixture)FailIPv6(){f.f.k.fail6=true}
+func(f *WorkerFixture)Rebuild(){rebuildFixture(f.f)}
+func(f *WorkerFixture)AddSecond(){f.files.raw+=secondHost;f.f.k.nativeBase["192.0.2.11"]="wgc2"}
+func(f *WorkerFixture)ChangeFirstBase(){f.files.raw="<1>Online>192.0.2.10>>WGC2";f.f.k.nativeBase["192.0.2.10"]="wgc2"}
+func(f *WorkerFixture)State()runtime.Record{
+ f.t.Helper();s,e:=f.f.store.Load(integrationBoot);if e!=nil||s==nil{f.t.Fatal("committed state",e)}
+ return *s
+}
+func(f *WorkerFixture)Journal()*control.Record{
+ f.t.Helper();j,e:=f.Controller.Journal.Load();if e!=nil{f.t.Fatal(e)};return j
+}
+func(f *WorkerFixture)Guarded()bool{return f.f.k.guarded()}
