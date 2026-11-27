@@ -76,7 +76,7 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
  if e!=nil{issue("journal invalid: "+e.Error())}else if j==nil{out.Journal="absent"}else{
   out.Journal=j.Phase
   out.JournalFingerprint,e=control.RecordFingerprint(*j);if e!=nil{issue("journal fingerprint unavailable: "+e.Error())}
-  if j.RetirementMode!=""{out.RetirementMode=j.RetirementMode;issue("expanded retirement evidence present; execution not enabled")}
+  if j.RetirementMode!=""{out.RetirementMode=j.RetirementMode;issue("expanded retirement evidence present; automatic execution not enabled")}
   if j.Phase=="activate_cancel"{out.CancellationReceipts=append([]control.StageEvidence(nil),j.Cancellation...);issue("explicit initial cancellation pending; automatic recovery not authorized")}
   out.JournalEvidence=j.Assess(out.Discovery.Rules4,out.Discovery.Rules6)
   out.JournalChains=j.AssessChains(ctx,firewall.Driver{Runner:r})

@@ -263,3 +263,55 @@ func TestExpandedRetirementRechecksGuardBetweenOverlayDeletions(t *testing.T){
  if e=(firewall.Driver{Runner:f.k}).AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
  if out,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
 }
+
+func TestExpandedRollbackRechecksGuardBetweenOverlayRestorations(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=expandedExecutionFixture(t,"overlay")
+ proof:=&retirementProofRunner{k:f.k};g.Runner=proof
+ proof.onRoute=func(args []string)(string,bool){
+  if len(f.k.rules["-6"])==0&&args[0]=="-6"&&args[5]=="2001:db8::11"{return "2606:4700:4700::1111 dev wgc2 table wgc2",true}
+  return "",false
+ }
+ if out,e:=g.RetireExpanded(ctx,f.ctl,p);!errors.Is(e,control.ErrRecoveryRequired)||out.Committed||!f.k.guarded(){t.Fatal(out,e)}
+ _,x:=expandedPending(t,f,"retire_verify")
+ r:=&expandedRuleInterruptionRunner{k:f.k};g.Runner=r
+ r.onRule=func(op string){
+  if op!="add"{return}
+  r.onRule=nil
+  tab:=f.k.tables["ip6tables/filter"]
+  tab.chains[tab.parent]=tab.chains[tab.parent][1:]
+ }
+ out,e:=g.RollbackExpandedRetirementObserved(ctx,f.ctl,p,x)
+ if !errors.Is(e,control.ErrRecoveryRequired)||out.Restored||len(f.k.rules["-4"])!=1||len(f.k.rules["-6"])!=0{t.Fatal(out,e)}
+ j,x:=expandedPending(t,f,"retire_rollback")
+ n:=f.k.writes
+ if _,e=g.RollbackExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("lost rollback guard accepted",e)}
+ if e=(firewall.Driver{Runner:f.k}).AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ proof.onRoute=func(args []string)(string,bool){
+  if args[0]=="-6"&&args[5]=="2001:db8::11"&&args[9]!="0x0"{return "2606:4700:4700::1111 dev ppp0",true}
+  return "",false
+ }
+ g.Runner=proof
+ if out,e=g.RollbackExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Restored||!f.k.guarded(){t.Fatal("second prior route failed",out,e)}
+ _,x=expandedPending(t,f,"retire_rollback")
+ proof.onRoute=nil
+ f.k.nativeReturnWrong6=true
+ out,e=g.RollbackExpandedRetirementObserved(ctx,f.ctl,p,x)
+ if e!=nil||!out.Restored||!out.Complete{t.Fatal(out,e)}
+ assertRepairExact(t,f,prior)
+ if files.raw!=expandedZero{t.Fatal("native intent changed")}
+}
+
+func TestExpandedEntriesRefuseLegacyRetirement(t *testing.T){
+ ctx:=context.Background();f,files,g,p,_:=retireFixture(t)
+ f.k.nativeReturnWrong6=true
+ if _,e:=g.Retire(ctx,f.ctl,p,false);!errors.Is(e,control.ErrRecoveryRequired){t.Fatal(e)}
+ j,x:=expandedPending(t,f,"retire_verify");_,want,e:=DecodeRetirement(j);if e!=nil{t.Fatal(e)}
+ r:=&retirementProofRunner{k:f.k};g.Runner=r
+ n:=f.k.writes
+ if _,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n||len(r.calls)!=0{t.Fatal("expanded resume consumed legacy",e)}
+ if _,e=g.RollbackExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n||len(r.calls)!=0{t.Fatal("expanded rollback consumed legacy",e)}
+ if _,e=g.RetireExpanded(ctx,f.ctl,p);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n||len(r.calls)!=0{t.Fatal("new expanded work over pending legacy",e)}
+ f.k.nativeReturnWrong6=false
+ out,e:=g.ResumeRetirementObserved(ctx,f.ctl,p,x);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+ assertRetired(t,f,files,want)
+}
