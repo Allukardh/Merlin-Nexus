@@ -120,4 +120,14 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
   tab:=f.k.tables[c.Binary+"/"+c.Table]
   if strings.Join(tab.chains[tab.parent][0]," ")!="-j "+c.Name{t.Fatal("prior not first",c.Name)}
  }
+ // A crash after the final receipt but before clearing the journal
+ // requires a fresh restored proof, never additional kernel writes.
+ x,e:=control.RecordFingerprint(rev);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ f.k.priorRouteWrong6=true
+ if result,e:=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||result.Complete||f.k.writes!=n{t.Fatal(result,e)}
+ f.k.priorRouteWrong6=false
+ finished,e:=g.ResumePartialReverseObserved(ctx,f.ctl,p,x)
+ if e!=nil||!finished.Complete||!finished.Restored||f.k.writes!=n{t.Fatal(finished,e)}
+ assertPartialReverseDone(t,f,prior,*v.Plan)
 }
