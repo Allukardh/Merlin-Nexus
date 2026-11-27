@@ -180,3 +180,11 @@ Latest cumulative code fbf5c1eae1f1f06846c82d397e3e3ec2fd8c8264. First incomplet
 
 ## PREPARED — exclusive lifecycle routing verified; legacy entry closure
 All five workflows 46063291644, 46063303899, 46063344729, 46063357677, 46063373921 SUCCESS. Cumulative fbf5c1eae1f1f06846c82d397e3e3ec2fd8c8264 all checks passed. Next audit direct new intent writers, exclude removals without changing old journal recovery; isolate historical simulator creation path in tests. No production or live entry.
+
+## Latest PREPARED — ordinary direct removal entry closure
+Five preceding exclusive lifecycle routing workflows all SUCCESS; cumulative fbf5c1eae1f1f06846c82d397e3e3ec2fd8c8264, artifact 15230377570, 1340699 bytes, GitHub archive sha256:d421287e8ac6e11eaa03ae4bdb8932b32bccac4667fe37f7aff0ff04368dfa3e. New commits:
+- 5987ea52830d0c4fe6160b80d68c4a92a8f65705 / 46066873494: close direct legacy removal and test-only historical observer; in_progress/pending.
+- c6df1c79845efd996fc57544acfc9df223f4dd06 / 46066908598: metadata removal refusal under lock; in_progress/pending.
+- 1f1e83c544af08ca149d40d23b2c3b8afdc3498f / 46066923572: direct writer refusal and forged change label tests; in_progress/pending.
+- 57129d5f38e35124705af2c277c224a8bf5e6752 / 46066940580: legacy recovery and dedicated retry; in_progress/pending.
+Latest cumulative code 57129d5f38e35124705af2c277c224a8bf5e6752. First incomplete gate: verify four CI runs and cumulative artifact; fix failures before promotion. Direct ordinary Execute and intentObserver refuse new removal, metadata under lock refuses, historical journal creation is test-only; existing recovery unchanged. Next: design and implement offline operational entry contract (explicit selected evidence only; distinguish initial/forward resume/reverse start/reverse resume, no raw digest shortcut, no implicit choice, no worker event acknowledgement from manual execution). Consider strict serialized evidence format and bounded inputs; no live CLI mutations, worker activation, native edits, router action or production. Generic backend/controller are trusted internal primitives, not security authorization boundaries. Pending and initial partial remain blocked for ordinary worker. No local testing.
