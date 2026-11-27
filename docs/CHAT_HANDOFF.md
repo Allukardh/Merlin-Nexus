@@ -23,3 +23,11 @@ README → STATUS → CONTINUITY_LOG → this file → ROADMAP and ARCHITECTURE.
 
 ## Current session PREPARED
 Verified latest main checkpoint 94a8da03a6e11a39ce308e35574d61468cdf15d0 (documentation only), cumulative workflow 46024684891 all steps successful, artifact 15210334804 present with recorded archive digest at exact code SHA. Next atomic action: extend actual simulator execution coverage beyond two hosts, preserving native intent, shared marks, retained WAN and exact ledger/chain assertions. Prefer real bootstrap and adaptive transactions to synthetic committed state; no production or native edits. Reverse restoration and worker dispatch remain separate. Verify new CI and artifact before STABLE; if unavailable leave PREPARED with exact pending ref.
+
+## 2026-11-27 — new-chat batch, CI pending
+PREPARED 98340d91290b8494976f424fc515336c7e9fdf50. Published on main:
+- abaa0bd34974ae6b959b0b55f69abe8c9115a5f4 / [46026227730](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46026227730): opt-in four-host DHCP and neighbor simulator.
+- 38fa65d40e9abca48a39e5bd5bb61b3ed3fe6358 / [46026269308](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46026269308): actual four-host bootstrap and adaptive switch fixtures for native shared mark, mixed native/overlay and restorable shared mark; exact retained history, ledger, chain, native intent and no new sample/probes assertions.
+- dc83c246fc1109f51bc9a9d1a51d9eacc30148eb / [46026358883](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46026358883): opt-in complete WireGuard structural absence simulation.
+- d95209bc3a56091863c2bcfa901c88890c79bb0f / [46026382061](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46026382061): add actual intentional WAN fallback and retained shared WAN mark case.
+All four runs observed in progress, not verified; latest cumulative code d95209bc3a56091863c2bcfa901c88890c79bb0f. No local execution performed. First incomplete gate: verify all four runs, investigate/fix any failures, verify cumulative artifact and digest, then STABLE checkpoint. Next independent engineering: explicit restorable reverse contract and receipts (not automatic); no forward-only reverse, no native intent edits, no worker dispatch until validated. No production or physical action.
