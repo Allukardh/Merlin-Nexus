@@ -56,7 +56,8 @@ func validateReverseInitialLedger(origin Record,l kernelrules.Ledger)error{
  }{
   known,live:=map[kernelrules.Rule]bool{},map[kernelrules.Rule]bool{}
   for _,v:=range f.old{known[v]=true}
-  for _,v:=range f.live{if !known[v]{return fmt.Errorf("foreign reverse origin rule")};live[v]=true}
+  last:=0
+  for _,v:=range f.live{if !known[v]||v.Priority<=last{return fmt.Errorf("foreign or noncanonical reverse origin rule")};last=v.Priority;live[v]=true}
   for _,v:=range f.keep{if !live[v]{return fmt.Errorf("retained reverse origin rule missing")}}
   for _,v:=range f.del{
    s:=partialStatus(origin.PartialRemoval.Rules,i);i++
@@ -88,7 +89,8 @@ func NewPartialReverseRecord(origin Record,committedDigest string,stage PartialR
  if e=validateReverseInitialLedger(origin,stage.Plan.Ledger);e!=nil{return Record{},e}
  if e=validateReverseInitialChains(origin,stage);e!=nil{return Record{},e}
  r:=origin;p:=*origin.PartialRemoval
- p.Reverse=&PartialReverseEvidence{OriginPhase:origin.Phase,OriginUpdatedUnix:origin.UpdatedUnix,Plan:plan,InitialLedger:stage.Plan.Ledger}
+ initial:=kernelrules.Ledger{IPv4:append([]kernelrules.Rule(nil),stage.Plan.Ledger.IPv4...),IPv6:append([]kernelrules.Rule(nil),stage.Plan.Ledger.IPv6...)}
+ p.Reverse=&PartialReverseEvidence{OriginPhase:origin.Phase,OriginUpdatedUnix:origin.UpdatedUnix,Plan:plan,InitialLedger:initial}
  r.PartialRemoval=&p;r.Phase=reversePhase(plan,nil)
  return r,r.Validate()
 }
