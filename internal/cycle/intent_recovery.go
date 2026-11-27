@@ -74,6 +74,14 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
  for ip,a:=range old{if next[ip]!=a{return fmt.Errorf("recovery scope excludes removal or destination change")}}
  before,e:=fromAssignments(r.Transition.Previous,base,r.Before,s);if e!=nil{return e}
  after,e:=fromAssignments(r.Transition.Desired,base,r.After,s);if e!=nil{return e}
+ canonical,e:=kernelrules.Build(after,r.Before);if e!=nil||!reflect.DeepEqual(canonical,r.After){return fmt.Errorf("noncanonical new rule allocation")}
+ // Rules shared by both sides cannot have disappeared as part of this
+ // transaction. Restoring them could touch an unguarded retained host.
+ for _,v:=range []struct{old,next,live []kernelrules.Rule}{{r.Before.IPv4,r.After.IPv4,p.Ledger.IPv4},{r.Before.IPv6,r.After.IPv6,p.Ledger.IPv6}}{
+  shared:=map[kernelrules.Rule]bool{};for _,x:=range v.next{shared[x]=true}
+  present:=map[kernelrules.Rule]bool{};for _,x:=range v.live{present[x]=true}
+  for _,x:=range v.old{if shared[x]&&!present[x]{return fmt.Errorf("shared rule disappeared during intent recovery")}}
+ }
  affected:=map[string]bool{}
  for ip,a:=range next{
   want:=a.Destination;if want=="wan"{want="main"}

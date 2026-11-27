@@ -44,6 +44,7 @@ type fullKernel struct{
  crashChain string
  crashOperation string
  crashBinary string
+ crashJump string
  crashRule6 bool
  nativeBase map[string]string
 }
@@ -75,7 +76,7 @@ func (k *fullKernel)firewall(bin string,a []string)(string,error){
  k.writes++
  if len(a)<2{return "",errors.New("missing chain")}
  n:=a[1];rows,exists:=f.chains[n]
- if k.crashChain==n&&k.crashOperation==a[0]&&(k.crashBinary==""||k.crashBinary==bin){k.crashChain="";panic("simulated interruption")}
+ if k.crashChain==n&&k.crashOperation==a[0]&&(k.crashBinary==""||k.crashBinary==bin)&&(k.crashJump==""||(len(a)>3&&a[len(a)-1]==k.crashJump)){k.crashChain="";panic("simulated interruption")}
  switch a[0]{
  case "-N":
   if exists{return "",errors.New("chain exists")};f.chains[n]=nil
