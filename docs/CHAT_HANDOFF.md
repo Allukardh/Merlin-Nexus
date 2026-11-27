@@ -1,11 +1,11 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Previous early forward and doctor CIs 45932502775/45932571028 SUCCESS. Early repair recovery implementation vet/unit PASS; new combined and doctor tests latest CI below. No ASUS actions. Operator authorizes independent offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — explicit zero intent and idle lifecycle foundation.** Starting main 08b1dcf; repair executor and combined CI SUCCESS, doctor CI pending. Distinguish valid empty selection from unavailable/malformed input, keep release of final device gated until dedicated transaction. No live CLI. Production gate CLOSED. Previous early forward and doctor CIs 45932502775/45932571028 SUCCESS. Early repair recovery implementation vet/unit PASS; new combined and doctor tests latest CI below. No ASUS actions. Operator authorizes independent offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main 78d9e1df67298e1c6822eabe152b0db43e842d9c. Latest code 6ed21b50ffcf474e4193c4164e7443f57d69a733.
-- aca06cb94f79ccdcbae9e2fa931926d61a69b85c / [45932944275](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932944275) — pending at checkpoint: early repair preparation and guard recovery with initial attachment and ordered receipts.
-- e2e3eee9dd689a5c197f01b915fc7d4711fda180 / [45932984146](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932984146) — pending at checkpoint: combined interrupted preparation, mixed initial attachments, missing confirmation and legacy refusal tests.
+- aca06cb94f79ccdcbae9e2fa931926d61a69b85c / [45932944275](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932944275) — SUCCESS: early repair preparation and guard recovery with initial attachment and ordered receipts.
+- e2e3eee9dd689a5c197f01b915fc7d4711fda180 / [45932984146](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932984146) — SUCCESS: combined interrupted preparation, mixed initial attachments, missing confirmation and legacy refusal tests.
 - 6ed21b50ffcf474e4193c4164e7443f57d69a733 / [45933022302](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933022302) — pending at checkpoint: read-only doctor repair attachment and guard evidence.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 

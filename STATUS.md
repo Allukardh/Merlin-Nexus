@@ -98,8 +98,8 @@ All six prior-session code workflows completed SUCCESS: 45863570269, 45863846102
 - b3d698e25d6474ff36d73838bac15d06ee760dfa / [45932571028](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932571028) — SUCCESS: read-only doctor guard receipt diagnostics.
 
 ## Early native rebuild repair recovery — 2026-11-27
-- aca06cb94f79ccdcbae9e2fa931926d61a69b85c / [45932944275](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932944275) — pending at checkpoint: early repair preparation and guard recovery with initial attachment and ordered receipts.
-- e2e3eee9dd689a5c197f01b915fc7d4711fda180 / [45932984146](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932984146) — pending at checkpoint: combined interrupted preparation, mixed initial attachments, missing confirmation and legacy refusal tests.
+- aca06cb94f79ccdcbae9e2fa931926d61a69b85c / [45932944275](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932944275) — SUCCESS: early repair preparation and guard recovery with initial attachment and ordered receipts.
+- e2e3eee9dd689a5c197f01b915fc7d4711fda180 / [45932984146](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932984146) — SUCCESS: combined interrupted preparation, mixed initial attachments, missing confirmation and legacy refusal tests.
 - 6ed21b50ffcf474e4193c4164e7443f57d69a733 / [45933022302](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45933022302) — pending at checkpoint: read-only doctor repair attachment and guard evidence.
 
 ## Open gates
