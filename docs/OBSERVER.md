@@ -1,0 +1,5 @@
+# Strict observer adapter (not enabled)
+
+The internal observer implements kernelbackend.Observer, binding boot ID and exact committed record, current VPN Director fingerprint, native firewall/cron/hook audit, connected scope, measurement freshness, required destination ranking, per-device forwarding simulation and volatile atomic persistence. Preflight is repeated by the backend before cutover. Verify does no network probing while guards are active. Persist accepts only the exact prepared or prior kernel state.
+
+This first adapter is deliberately strict: prior and desired route simulations require visible usable IPv6 neighbors, so an offline client or lost prior route can prevent a switch. This must be refined before production to distinguish absence of evidence from confirmed failure without blocking unrelated clients; do not convert unknown to WAN or invent evidence. Current verification is route-get with expected mark, not end-to-end traffic evidence. Actual boot ID/route output, upper-priority native policy, hook/process checks, crash recovery, combined command-runner coverage, and lifecycle gates remain open. Observer is not called by the preview CLI.
