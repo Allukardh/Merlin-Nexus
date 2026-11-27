@@ -45,6 +45,7 @@ type fullKernel struct{
  crashOperation string
  crashBinary string
  crashRule6 bool
+ nativeBase map[string]string
 }
 func newFull(t *testing.T)*fullKernel{
  k:=&fullKernel{t:t,tables:map[string]*fixtureTable{},rules:map[string]map[int][]string{"-4":{},"-6":{}}}
@@ -100,7 +101,12 @@ func(k *fullKernel)ip(a []string)(string,error){
    var ns []int;for n:=range rules{ns=append(ns,n)};sort.Ints(ns)
    out:="0: from all lookup local\n"
    for _,n:=range ns{out+=fmt.Sprintf("%d: %s\n",n,strings.Join(rules[n]," "))}
-   if family=="-4"{out+="11210: from 192.0.2.10 lookup wgc1\n11211: from 192.0.2.11 lookup wgc1\n"}
+   if family=="-4"{
+    if k.nativeBase==nil{out+="11210: from 192.0.2.10 lookup wgc1\n11211: from 192.0.2.11 lookup wgc1\n"}else{
+     keys:=[]string{};for ip:=range k.nativeBase{keys=append(keys,ip)};sort.Strings(keys)
+     for i,ip:=range keys{out+=fmt.Sprintf("%d: from %s lookup %s\n",11210+i,ip,k.nativeBase[ip])}
+    }
+   }
    return out+"32766: from all lookup main",nil
   }
   k.writes++
@@ -137,6 +143,7 @@ func(k *fullKernel)ip(a []string)(string,error){
   if len(a)<8||a[4]!="from"||a[6]!="iif"{return "",errors.New("unexpected lookup")}
   table:="wgc1"
   if family=="-4"{
+   if k.nativeBase!=nil{table="main";if v:=k.nativeBase[a[5]];v!=""{table=v}}
    for _,row:=range rules{if row[1]==a[5]{table=row[len(row)-1]}}
   }else{
    table="main"
