@@ -30,6 +30,12 @@ type ExpandedRetirementInspection struct {
 // the immutable journal pair. At the two proof boundaries the reserved
 // ledger must be exactly prior or empty, never a mixed recovery subset.
 func expandedNativeEvidence(s discovery.Snapshot,a,b runtime.Record,now int64,before bool)error{
+ ledger:=kernelrules.Ledger{}
+ if before{ledger=a.Kernel.Ledger}
+ return expandedNativeScope(s,a,b,now,ledger)
+}
+
+func expandedNativeScope(s discovery.Snapshot,a,b runtime.Record,now int64,ledger kernelrules.Ledger)error{
  if now<b.CommittedUnix||!freshIntent(s,now)||s.Inventory.IntentStatus!=inventory.IntentZero||len(s.Inventory.VPNRules)==0||len(s.Inventory.Hosts)!=0||s.IntentFingerprint!=b.IntentFingerprint{return fmt.Errorf("explicit zero intent or clock changed")}
  if !s.WAN4.ReadOK||!s.WAN4.Coverage||!s.WAN6.ReadOK||!s.WAN6.Coverage{return fmt.Errorf("native WAN route coverage unavailable")}
  l:=a.LAN
@@ -37,8 +43,6 @@ func expandedNativeEvidence(s discovery.Snapshot,a,b runtime.Record,now int64,be
  v4,e:=preflight.ConnectedPrefixes(s.WAN4.Raw,l.Interface,true);if e!=nil{return e}
  v6,e:=preflight.ConnectedPrefixes(s.WAN6.Raw,l.Interface,false);if e!=nil{return e}
  if len(v4)==0||len(v6)==0||!reflect.DeepEqual(v4,l.Local4)||!reflect.DeepEqual(v6,l.Local6){return fmt.Errorf("retirement LAN changed")}
- ledger:=kernelrules.Ledger{}
- if before{ledger=a.Kernel.Ledger}
  if e=ledger.Verify(s.Rules4,s.Rules6);e!=nil{return e}
  for _,h:=range a.Kernel.Assignments{
   if e=nativeReturnIdentity(s,h);e!=nil{return fmt.Errorf("host %s: %w",h.IP,e)}

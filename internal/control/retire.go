@@ -12,11 +12,31 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forwardObservation,error){
+ // The existing writer always takes this narrow path.
+ if r.RetirementMode!=""{return forwardObservation{},fmt.Errorf("expanded retirement execution not enabled")}
+ return observeRetirementShape(ctx,runner,r)
+}
+
+// InspectExpandedRetirementStage is a read-only structural inspection.
+// Caller must independently decode the canonical typed record, serialize
+// with Nexus writers and validate native intent, committed side and LAN.
+// It does not authorize the existing or any future executor.
+func InspectExpandedRetirementStage(ctx context.Context,runner systemio.Runner,r Record)(DetachedPlan,error){
+ if r.RetirementMode==""{return DetachedPlan{},fmt.Errorf("explicit retirement mode required")}
+ if r.Phase=="retire_prepare"{
+  for _,s:=range r.Stages{if s.Status!="started"&&s.Status!="created_complete"{return DetachedPlan{},fmt.Errorf("ambiguous retirement stage")}}
+ }
+ o,e:=observeRetirementShape(ctx,runner,r)
+ if e!=nil{return DetachedPlan{},e}
+ return o.plan,nil
+}
+
+func observeRetirementShape(ctx context.Context,runner systemio.Runner,r Record)(forwardObservation,error){
  o:=forwardObservation{chains:map[string]firewall.Observation{}}
+ if runner==nil{return o,fmt.Errorf("missing retirement runner")}
  if e:=r.Validate();e!=nil{return o,e}
  if r.Retirement==nil{return o,fmt.Errorf("not retirement journal")}
- // Explicit modes are evidence-only until the expanded typed gate is wired.
- if r.RetirementMode!=""{return o,fmt.Errorf("expanded retirement execution not enabled")}
+ if e:=ctx.Err();e!=nil{return o,e}
  a,e:=runner.Run(ctx,"ip","-4","rule","show");if e!=nil{return o,e}
  b,e:=runner.Run(ctx,"ip","-6","rule","show");if e!=nil{return o,e}
  o.plan.Ledger.IPv4,e=knownSubset(kernelrules.V4,a,r.Before.IPv4,nil);if e!=nil{return o,e}
