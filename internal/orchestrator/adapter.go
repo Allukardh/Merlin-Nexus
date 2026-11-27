@@ -31,12 +31,11 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  }
  if w.Action!="check_active"&&w.Action!=expected.Proposal.Action{return out,fmt.Errorf("worker action differs from inspection")}
  if expected.Proposal.ApplyEnabled||expected.Proposal.Action=="blocked"{return out,fmt.Errorf("invalid worker proposal")}
- // Only these explicitly wired operations are supported. Ordinary cycle,
- // bootstrap and changed-intent routing still need their own bridge.
+ // Only these explicitly wired operations are supported. Bootstrap and changed-intent routing still need their own bridge.
  needsSample:=false
  switch w.Action{
  case "check_active","enter_idle","repair","recover_repair","plan_retirement","recover_retirement","recover_retirement_rollback","recover_intent","recover_cycle":
- case "plan_activation","recover_activation","recover_forward","plan_profile":needsSample=true
+ case "plan_activation","recover_activation","recover_forward","plan_profile","plan_cycle":needsSample=true
  default:return out,fmt.Errorf("specialist dispatch not wired: %s",w.Action)
  }
  if w.NeedsSample!=needsSample{return out,fmt.Errorf("invalid dispatch sample requirement")}
@@ -52,6 +51,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  rec:=recovery.Gate{Runner:g.Runner,Files:g.Files,Store:g.Store,Hooks:g.Hooks,Clock:g.Clock}
  done:=false
  switch w.Action{
+ case "plan_cycle":var v cycle.StableResult;v,err=g.ExecuteStable(ctx,c,p,sample,expected);done=v.Complete
  case "check_active":err=g.CheckActive(ctx,c,p,expected);done=err==nil
  case "enter_idle":var v cycle.IdleResult;v,err=g.MetadataGate.EnterIdle(ctx,c,p);done=v.Action=="idle_committed"||v.Action=="idle_unchanged"
  case "repair":var v control.RepairResult;v,err=r.Repair(ctx,c);done=v.Complete
