@@ -18,3 +18,6 @@ PrepareActivation requires actual committed idle state, changed selected intent,
 
 ## Internal activation execution and recovery
 Controller.Activate completes or resumes immutable active target under shared lock. Requires exact idle/active digest, fresh current same-target sample and full native audit, known exact IPv6 subset, confirmed detached stage prefix and ordered guard receipts. Both guards before rule addition, canonical first final jumps, dual-stack route verification, active persistence before guard release and temporary cleanup. No IPv4 overlays or Director writes. Combined interruption/refusal fixtures full CI SUCCESS after type/import fixes. Explicit abort/rollback not implemented: returning to no owned policy does not restore the old zero selection; native IPv4 still selects WGC and unmanaged IPv6 may differ. Failure may retain temporary blocking until verified recovery. No live command or physical acceptance.
+
+## Next retirement expansion (design only)
+See [multiple-host and native-only retirement](MULTI_HOST_RETIREMENT.md). Existing last-host rollback-capable scope remains unchanged. The next implementation first establishes pure canonical scope and separates all-overlay rollback eligibility from forward-only native-dependent retirement. No automatic expansion or live mutation.
