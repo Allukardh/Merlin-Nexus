@@ -3,6 +3,8 @@ package cycle
 import(
  "context"
  "errors"
+ "encoding/json"
+ "os"
  "reflect"
  "strings"
  "testing"
@@ -190,4 +192,74 @@ func TestExpandedRetirementRepeatedForwardInterruptions(t *testing.T){
  _,x=expandedPending(t,f,"retire_cleanup")
  out,e:=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertExpandedIdle(t,f,files,want)
+}
+
+func TestExpandedRetirementEarlyAndPersistBoundaries(t *testing.T){
+ ctx:=context.Background()
+ for _,phase:=range []string{"retire_prepare","retire_guard","retire_release"}{t.Run(phase,func(t *testing.T){
+  f,files,g,p,prior:=expandedExecutionFixture(t,"native")
+  switch phase{
+  case "retire_prepare":f.k.crashBinary="ip6tables";f.k.crashOperation="-N";f.k.crashChain="NX6TX"
+  case "retire_guard":f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+  case "retire_release":f.k.crashBinary="iptables";f.k.crashOperation="-D";f.k.crashChain="FORWARD";f.k.crashJump="NX4TX"
+  }
+  func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.RetireExpanded(ctx,f.ctl,p)}()
+  j,x:=expandedPending(t,f,phase);_,want,e:=DecodeExpandedRetirement(j);if e!=nil{t.Fatal(e)}
+  st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil{t.Fatal(e)}
+  if phase=="retire_release"{
+   if !reflect.DeepEqual(*st,want)||!f.k.guarded(){t.Fatal("persisted side not protected")}
+   // Simulate a crash after Save but before recording release phase.
+   j.Phase="retire_persist";if e=f.ctl.Journal.Save(j);e!=nil{t.Fatal(e)}
+   j,x=expandedPending(t,f,"retire_persist")
+  }else if !reflect.DeepEqual(*st,prior){t.Fatal("prior changed prematurely")}
+  n:=f.k.writes
+  j.UpdatedUnix++
+  raw,e:=json.Marshal(j);if e!=nil{t.Fatal(e)}
+  if e=os.WriteFile(f.ctl.Journal.Path,raw,0600);e!=nil{t.Fatal(e)}
+  if _,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("same-phase substituted journal accepted",e)}
+  x,e=control.RecordFingerprint(j);if e!=nil{t.Fatal(e)}
+  out,e:=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x)
+  if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+  assertExpandedIdle(t,f,files,want)
+ })}
+}
+func TestExpandedRetirementSingleHostEntries(t *testing.T){
+ ctx:=context.Background()
+ f,files,g,p:=intentExecutionFixture(t)
+ files.raw="<0>Online>192.0.2.10>>WGC1";delete(f.k.nativeBase,"192.0.2.10");f.k.now=1300
+ if v,e:=g.RetireExpanded(ctx,f.ctl,p);e!=nil||!v.Complete||!v.Committed{t.Fatal(v,e)}
+ st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!st.Idle{t.Fatal(st,e)}
+ assertRetired(t,f,files,*st)
+ f,files,g,p,_=retireFixture(t)
+ if v,e:=g.RetireExpanded(ctx,f.ctl,p);e!=nil||!v.Complete||!v.Committed{t.Fatal(v,e)}
+ st,e=f.store.Load(integrationBoot);if e!=nil||st==nil||!st.Idle{t.Fatal(st,e)}
+ assertRetired(t,f,files,*st)
+}
+type expandedRuleInterruptionRunner struct{
+ k *fullKernel
+ onRule func(string)
+}
+func(r *expandedRuleInterruptionRunner)Run(ctx context.Context,cmd string,args ...string)(string,error){
+ v,e:=r.k.Run(ctx,cmd,args...)
+ if e==nil&&cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&(args[2]=="del"||args[2]=="add")&&r.onRule!=nil{r.onRule(args[2])}
+ return v,e
+}
+func TestExpandedRetirementRechecksGuardBetweenOverlayDeletions(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=expandedExecutionFixture(t,"overlay")
+ r:=&expandedRuleInterruptionRunner{k:f.k};g.Runner=r
+ r.onRule=func(op string){
+  if op!="del"{return}
+  r.onRule=nil
+  // Emulate an external firmware writer removing a guard jump after
+  // the first successful IPv4 deletion. No second rule may be deleted.
+  tab:=f.k.tables["ip6tables/filter"]
+  tab.chains[tab.parent]=tab.chains[tab.parent][1:]
+ }
+ out,e:=g.RetireExpanded(ctx,f.ctl,p)
+ if !errors.Is(e,control.ErrRecoveryRequired)||out.Committed||len(f.k.rules["-4"])!=1||len(f.k.rules["-6"])!=1{t.Fatal(out,e)}
+ j,x:=expandedPending(t,f,"retire_rules")
+ n:=f.k.writes
+ if _,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("lost guard accepted",e)}
+ if e=(firewall.Driver{Runner:f.k}).AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ if out,e=g.ResumeExpandedRetirementObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
 }
