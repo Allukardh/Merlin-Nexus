@@ -145,7 +145,11 @@ func(k *fullKernel)ip(a []string)(string,error){
 }
 func(k *fullKernel)Run(_ context.Context,bin string,a ...string)(string,error){
  switch bin{
- case "ip":return k.ip(a)
+ case "ip":
+  if strings.Join(a," ")=="link show"{
+   out:="1: lo: <LOOPBACK,UP> mtu 65536\n2: br0: <BROADCAST,UP> mtu 1500\n3: wgc2: <UP> mtu 1420\n"
+   if !k.lost{out+="4: wgc1: <UP> mtu 1420\n"};return out,nil
+  };return k.ip(a)
  case "iptables","ip6tables":return k.firewall(bin,a)
  case "cru":if len(a)==1&&a[0]=="l"{return "",nil}
  case "nvram":if strings.Join(a," ")=="get dhcp_staticlist"{return "<02:00:00:00:00:10>192.0.2.10>Online<02:00:00:00:00:11>192.0.2.11>Other",nil}

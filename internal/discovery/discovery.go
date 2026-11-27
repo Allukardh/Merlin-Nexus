@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -35,6 +36,9 @@ type Snapshot struct {
 	IntentFingerprint   string            `json:"intent_fingerprint,omitempty"`
 	WAN4                Routes            `json:"wan4"`
 	WAN6                Routes            `json:"wan6"`
+	LinkInventoryRead bool `json:"link_inventory_read"`
+	Links []string `json:"links,omitempty"`
+	LinkIssue string `json:"link_issue,omitempty"`
 	WireGuardInventoryRead bool `json:"wireguard_inventory_read"`
 	NeighborsRead bool `json:"neighbors_read"`
 	Neighbors []routeverify.Neighbor `json:"neighbors,omitempty"`
@@ -223,9 +227,30 @@ func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader
 		}
 	}
 	sort.Slice(s.Tunnels, func(i, j int) bool { return s.Tunnels[i].Name < s.Tunnels[j].Name })
+	linkRaw, linkErr := runner.Run(ctx,"ip","link","show")
+	if linkErr==nil {s.Links,linkErr=parseLinks(linkRaw)}
+	if linkErr!=nil{s.LinkIssue=linkErr.Error()}else{s.LinkInventoryRead=true}
 	raw, neighErr := runner.Run(ctx, "ip", "-6", "neigh", "show", "dev", "br0")
 	if neighErr == nil { s.Neighbors, neighErr = routeverify.Neighbors(raw,"br0") }
 	if neighErr != nil { s.NeighborIssue = neighErr.Error() } else { s.NeighborsRead = true }
 	s.ObservationComplete = len(s.Issues) == 0 && ctx.Err()==nil
 	return s
+}
+
+var linkHeader=regexp.MustCompile(`^[0-9]+: ([^ ]+):[[:space:]]`)
+var linkName=regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,15}$`)
+func parseLinks(raw string)([]string,error){
+ seen:=map[string]bool{}
+ var out []string
+ for _,line:=range strings.Split(raw,"\n"){
+  if strings.TrimSpace(line)==""{continue}
+  if line[0]==' '||line[0]=='\t'{continue}
+  m:=linkHeader.FindStringSubmatch(line)
+  if len(m)!=2{return nil,fmt.Errorf("unrecognized link inventory row")}
+  name:=strings.SplitN(m[1],"@",2)[0]
+  if !linkName.MatchString(name)||seen[name]{return nil,fmt.Errorf("invalid or duplicate link name")}
+  seen[name]=true;out=append(out,name)
+ }
+ if !seen["lo"]||!seen["br0"]{return nil,fmt.Errorf("link inventory lacks expected native interfaces")}
+ sort.Strings(out);return out,nil
 }

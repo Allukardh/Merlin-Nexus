@@ -36,12 +36,12 @@ func sameRoute(a,b discovery.Routes)bool{
  return a.ReadOK&&b.ReadOK&&a.Coverage&&b.Coverage&&a.Interface!=""&&a.Interface==b.Interface&&reflect.DeepEqual(canonicalRoutes(a.Raw),canonicalRoutes(b.Raw))
 }
 
-// StructuralDown requires two successful WireGuard inventories separated by
+// StructuralDown requires two successful WireGuard and independent kernel-link inventories separated by
 // the sample window. Absence is only structural unavailability, not proof
 // of provider outage. Failed inventory or a single disappearance is unknown.
 func StructuralDown(old,current discovery.Snapshot,name string)bool{
- if len(name)!=4||!strings.HasPrefix(name,"wgc")||name[3]<'1'||name[3]>'5'||!old.ObservationComplete||!current.ObservationComplete||!old.WireGuardInventoryRead||!current.WireGuardInventoryRead||old.ObservedAt<=0||current.ObservedAt<=old.ObservedAt||old.IntentFingerprint==""||old.IntentFingerprint!=current.IntentFingerprint{return false}
- for _,s:=range []discovery.Snapshot{old,current}{for _,t:=range s.Tunnels{if t.Name==name{return false}}}
+ if len(name)!=4||!strings.HasPrefix(name,"wgc")||name[3]<'1'||name[3]>'5'||!old.ObservationComplete||!current.ObservationComplete||!old.WireGuardInventoryRead||!current.WireGuardInventoryRead||!old.LinkInventoryRead||!current.LinkInventoryRead||old.ObservedAt<=0||current.ObservedAt<=old.ObservedAt||old.IntentFingerprint==""||old.IntentFingerprint!=current.IntentFingerprint{return false}
+ for _,s:=range []discovery.Snapshot{old,current}{for _,t:=range s.Tunnels{if t.Name==name{return false}};for _,link:=range s.Links{if link==name{return false}}}
  return true
 }
 
