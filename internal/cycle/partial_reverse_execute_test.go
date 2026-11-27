@@ -239,3 +239,31 @@ func TestPartialReverseStopsOnJournalOrCommittedInterference(t *testing.T){
   assertPartialReverseDone(t,f,prior,*a.Plan)
  })}
 }
+
+func TestPartialReverseRejectsChangedObservedInitialDeletionSide(t *testing.T){
+ ctx:=context.Background()
+ for _,deleted:=range []bool{false,true}{
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+  g.Runner=reverseOriginRunner{f.k,deleted}
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+  g.Runner=f.k
+  origin,x:=expandedPending(t,f,"partial_rules")
+  observed,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||observed.Plan==nil{t.Fatal(observed,e)}
+  del,e:=origin.PartialRemovalDeletes();if e!=nil||len(del.IPv4)!=1{t.Fatal(del,e)}
+  rule:=del.IPv4[0];rows:=f.k.rules["-4"]
+  // Both shapes are valid under the original started forward receipt,
+  // but only the explicitly observed shape may authorize reverse entry.
+  if deleted{rows[rule.Priority]=[]string{"from",rule.Source,"lookup",rule.Table}}else{delete(rows,rule.Priority)}
+  n:=f.k.writes
+  out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
+  if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n||!f.k.guarded(){t.Fatal(out,e)}
+  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  fresh,e:=g.InspectPartialReverse(ctx,f.ctl,p,x)
+  if e!=nil||fresh.Plan==nil||fresh.JournalFingerprint!=observed.JournalFingerprint||reflect.DeepEqual(fresh.Stage,observed.Stage){t.Fatal(fresh,e)}
+  raw:=files.raw
+  if out,e=g.ExecutePartialReverseObserved(ctx,f.ctl,p,fresh);e!=nil||!out.Restored||!out.Complete||files.raw!=raw{t.Fatal(out,e)}
+  assertPartialReverseDone(t,f,prior,*a.Plan)
+ }
+}
