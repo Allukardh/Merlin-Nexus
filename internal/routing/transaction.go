@@ -113,7 +113,9 @@ func Execute(ctx context.Context, b Backend, t Transition) (TransactionResult, e
 	}
 	out.Phase = "recheck"
 	if err := b.Recheck(ctx, t); err != nil {
-		return out, errors.Join(err, clean())
+		cleanupErr := clean()
+		out.RecoveryRequired = cleanupErr != nil
+		return out, errors.Join(err, cleanupErr)
 	}
 	out.Preparation = time.Since(start)
 	guardStart := time.Now()
