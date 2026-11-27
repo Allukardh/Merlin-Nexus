@@ -96,3 +96,34 @@ func TestPartialSpecialistRejectsChangedStageWithSameJournal(t *testing.T){
  if e!=nil||!v.EvidenceComplete||v.Reverse==nil||v.ApplyEnabled||f.k.writes!=n{t.Fatal(v,e)}
  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
 }
+
+func TestPartialSpecialistRejectsChangeDuringSelectedProof(t *testing.T){
+ ctx:=context.Background()
+ f,files,g,p,prior:=partialProofFixture(t,true)
+ a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil{t.Fatal(a,e)}
+ g.Runner=reverseOriginRunner{f.k,true}
+ func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+ g.Runner=f.k
+ origin,_:=expandedPending(t,f,"partial_rules")
+ life,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+ n:=f.k.writes;raw:=files.raw
+ r:=&retirementProofRunner{k:f.k};g.Runner=r
+ for _,choice:=range []PartialInspectionChoice{InspectPartialForward,InspectPartialReverseStart}{
+  hits:=0
+  r.onRoute=func(args []string)(string,bool){
+   hits++
+   files.raw=raw+"<0>Other>192.0.2.99>>WGC3"
+   return "",false
+  }
+  v,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,choice)
+  if e==nil||!reflect.DeepEqual(v,PartialSpecialistInspection{})||hits==0||f.k.writes!=n{t.Fatal(choice,v,e,hits)}
+  files.raw=raw;r.onRoute=nil
+  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  v,e=g.InspectPartialSpecialist(ctx,f.ctl,p,life,choice)
+  if e!=nil||!v.EvidenceComplete||v.ApplyEnabled||f.k.writes!=n{t.Fatal(v,e)}
+ }
+ cancelled,cancel:=context.WithCancel(ctx);cancel()
+ v,e:=g.InspectPartialSpecialist(cancelled,f.ctl,p,life,InspectPartialForward)
+ if e==nil||!reflect.DeepEqual(v,PartialSpecialistInspection{})||f.k.writes!=n{t.Fatal(v,e)}
+}
