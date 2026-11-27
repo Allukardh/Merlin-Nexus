@@ -19,9 +19,28 @@ func(g IntentGate)Activate(ctx context.Context,c control.Controller,p config.Ada
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.ForwardResult{},fmt.Errorf("incomplete activation adapters")}
  return c.Activate(ctx,g.Runner,activationGate{g:g,p:p,sample:s},resume)
 }
+// ActivateObserved binds the idle activation specialist to the worker's
+// original lifecycle observation. No fallback to an unbound executor.
+func(g IntentGate)ActivateObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,s health.Sample,resume bool,expected LifecycleInspection)(control.ForwardResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.ForwardResult{},fmt.Errorf("incomplete activation adapters")}
+ if expected.BootID==""||expected.IntentFingerprint==""||expected.CommittedDigest==""||expected.Proposal.ApplyEnabled{return control.ForwardResult{},fmt.Errorf("idle activation observation required")}
+ gate:=activationGate{g:g,p:p,sample:s,expected:&expected}
+ if resume{
+  if expected.Proposal.Action!="recover_activation"||expected.PendingPhase==""||expected.PendingDigest==""{return control.ForwardResult{},fmt.Errorf("pending idle activation observation required")}
+  return c.ResumeActivationObserved(ctx,g.Runner,gate,expected.PendingDigest)
+ }
+ if expected.Proposal.Action!="plan_activation"||expected.PendingPhase!=""||expected.PendingDigest!=""{return control.ForwardResult{},fmt.Errorf("new idle activation observation required")}
+ return c.Activate(ctx,g.Runner,gate,false)
+}
+
 func(t activationGate)Prepare(ctx context.Context)(control.Record,error){
  if t.bootstrap{return t.g.InspectBootstrap(ctx,t.p,t.sample,t.expected)}
- return t.g.InspectActivation(ctx,t.p,t.sample)
+ r,e:=t.g.InspectActivation(ctx,t.p,t.sample);if e!=nil{return r,e}
+ if t.expected!=nil{
+  a,b,e:=DecodeActivation(r);if e!=nil{return r,e}
+  if t.expected.BootID!=b.BootID||t.expected.IntentFingerprint!=b.IntentFingerprint||t.expected.CommittedDigest!=r.Identity.BeforeDigest||t.expected.CommittedIntentFingerprint!=a.IntentFingerprint||!reflect.DeepEqual(t.expected.LAN,b.LAN){return r,fmt.Errorf("idle activation differs from observed prior or native evidence")}
+ }
+ return r,nil
 }
 func(t activationGate)state(ctx context.Context,r control.Record)(runtime.Record,runtime.Record,error){
  a,b,e:=decodeInitial(r,t.bootstrap);if e!=nil{return a,b,e}

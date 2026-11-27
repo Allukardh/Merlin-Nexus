@@ -2,6 +2,8 @@ package cycle
 
 import(
  "context"
+ "encoding/json"
+ "os"
  "errors"
  "reflect"
  "testing"
@@ -79,5 +81,33 @@ func TestActivationLostGuardAndPersistBoundary(t *testing.T){
  st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!reflect.DeepEqual(*st,want){t.Fatal("active not persisted",e)}
  j.Phase="activate_persist";if e=f.ctl.Journal.Save(*j);e!=nil{t.Fatal(e)}
  out,e:=g.Activate(ctx,f.ctl,p,s,true);if e!=nil||!out.Complete||!out.Committed{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
+}
+
+func TestObservedIdleActivationBinding(t *testing.T){
+ ctx:=context.Background()
+ f,_,g,p,_:=activationFixture(t)
+ s:=intentSample(t,f,p,1900)
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="plan_activation"{t.Fatal(i,e)}
+ n:=f.k.writes
+ bad:=i;bad.CommittedDigest="wrong"
+ if _,e=g.ActivateObserved(ctx,f.ctl,p,s,false,bad);e==nil||f.k.writes!=n{t.Fatal("changed idle digest accepted",e)}
+ bad=i;bad.LAN.Interface="wrong"
+ if _,e=g.ActivateObserved(ctx,f.ctl,p,s,false,bad);e==nil||f.k.writes!=n{t.Fatal("changed idle LAN accepted",e)}
+ f.k.fail6=true
+ if _,e=g.ActivateObserved(ctx,f.ctl,p,s,false,i);!errors.Is(e,control.ErrRecoveryRequired){t.Fatal("expected guarded failure",e)}
+ s=intentSample(t,f,p,1910)
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_activation"||i.PendingDigest==""{t.Fatal(i,e)}
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(j,e)}
+ _,want,e:=DecodeActivation(*j);if e!=nil{t.Fatal(e)}
+ j.UpdatedUnix++
+ data,e:=json.Marshal(j);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(f.ctl.Journal.Path,data,0600);e!=nil{t.Fatal(e)}
+ n=f.k.writes
+ if _,e=g.ActivateObserved(ctx,f.ctl,p,s,true,i);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("changed idle journal accepted",e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ bad=i;bad.PendingDigest=""
+ if _,e=g.ActivateObserved(ctx,f.ctl,p,s,true,bad);e==nil||f.k.writes!=n{t.Fatal("unbound idle recovery accepted",e)}
+ out,e:=g.ActivateObserved(ctx,f.ctl,p,s,true,i);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertForwardCommit(t,f,want)
 }

@@ -59,7 +59,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "plan_retirement","recover_retirement":var v control.ForwardResult;v,err=g.Retire(ctx,c,p,w.Action=="recover_retirement");done=v.Complete&&v.Committed
  case "recover_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackRetirement(ctx,c,p);done=v.Complete&&v.Restored
  case "plan_bootstrap","recover_bootstrap":var v control.ForwardResult;v,err=g.Bootstrap(ctx,c,p,sample,w.Action=="recover_bootstrap",expected);done=v.Complete&&v.Committed
- case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.Activate(ctx,c,p,sample,w.Action=="recover_activation");done=v.Complete&&v.Committed
+ case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.ActivateObserved(ctx,c,p,sample,w.Action=="recover_activation",expected);done=v.Complete&&v.Committed
  case "recover_forward":var v control.ForwardResult;v,err=g.ExecuteForward(ctx,c,p,sample,true);done=v.Complete&&v.Committed
  case "plan_profile","plan_intent":var v cycle.IntentDispatchResult;v,err=g.ExecuteIntent(ctx,c,p,sample,expected);done=v.Complete
  case "recover_intent":var v control.RecoveryResult;v,err=g.Recover(ctx,c);done=v.Cleared
