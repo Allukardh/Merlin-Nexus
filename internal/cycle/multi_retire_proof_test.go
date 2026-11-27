@@ -114,3 +114,30 @@ func TestInspectExpandedRetirementSingleModes(t *testing.T){
  if e!=nil||v.Record==nil||v.Record.RetirementMode!=control.RetirementRestorable||!v.Routes.Complete{t.Fatal(v,e)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&a){t.Fatal("state changed",e)}
 }
+
+func TestExpandedRestoredPriorProof(t *testing.T){
+ ctx:=context.Background();f,_,g,p,a:=retireFixture(t)
+ v,e:=g.InspectExpandedRetirement(ctx,f.ctl,p);if e!=nil||v.Record==nil{t.Fatal(v,e)}
+ r:=guardedRetirementJournal(t,*v.Record)
+ r.Phase="retire_rollback"
+ l,e:=runlock.Acquire(f.ctl.LockPath);if e!=nil{t.Fatal(e)};defer l.Release()
+ // Only route evidence is exercised here. The eventual rollback executor
+ // must still validate live chain order, guards, and committed side.
+ n:=f.k.writes
+ f.k.nativeReturnWrong6=true
+ out,e:=g.proveExpandedRestoredRoutes(ctx,r)
+ if e!=nil||!out.Complete||len(out.Devices)!=1||len(out.Devices[0].NativeIPv6)!=0{t.Fatal(out,e)}
+ if out,e=g.proveExpandedRetirementRoutes(ctx,r,true);e==nil||out.Complete{t.Fatal("pre-cutover accepted failed native route",out,e)}
+ f.k.priorRouteWrong6=true
+ if out,e=g.proveExpandedRestoredRoutes(ctx,r);e==nil||out.Complete{t.Fatal("restored prior wrong route accepted",out,e)}
+ f.k.priorRouteWrong6=false
+ r.Phase="retire_rules"
+ if out,e=g.proveExpandedRestoredRoutes(ctx,r);e==nil||out.Complete{t.Fatal("unrelated phase accepted",out,e)}
+ if f.k.writes!=n{t.Fatal("proof wrote kernel")}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&a){t.Fatal("proof changed state",e)}
+ f2,p2,a2,s2:=expandedRetirementFixture(t,1,true)
+ q,e:=PrepareExpandedIdleRelease(p2,integrationBoot,a2,s2,a2.LAN,1600);if e!=nil{t.Fatal(e)}
+ mixed,e:=ExpandedRetirementRecord(q.Before,q.After);if e!=nil{t.Fatal(e)}
+ if out,e=g.proveExpandedRestoredRoutes(ctx,mixed);e==nil||out.Complete{t.Fatal("mixed prior accepted",out,e)}
+ _=f2
+}
