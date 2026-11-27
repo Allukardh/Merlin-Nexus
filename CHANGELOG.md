@@ -115,3 +115,8 @@
 - Locked activation executor and guarded resume with exact idle/active digests, fresh same-target evidence, no native IPv4 mutation, verified active persistence and cleanup; explicit abort/rollback pending.
 - Advisory lifecycle classifier prioritizes pending recovery and native repair before adaptive work.
 - Pure native event allowlist, bounded coalescing and provisional cadence; boot-bound atomic mailbox with separate lock and generation-safe acknowledgement. CI in STATUS. No live worker or hooks.
+
+### Lifecycle worker foundation
+- Coherent locked read-only lifecycle inspection and light active route simulation; no kernel writes or network probe under control lock.
+- Separate serialized worker lease, injected specialist dispatch, post-inspection and generation-safe acknowledgement; recovery/failed/blocked work retains events.
+- Narrow adapter and stable adaptive cycle bridge; bootstrap/changed-intent dispatch still unwired. CI in STATUS. No live hooks or cron.

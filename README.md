@@ -41,4 +41,4 @@ Forward executor initial CI PASS, combined fixtures CI PASS; early recovery late
 
 [Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and last-host retirement internal forward executor and resume; guarded prior-side rollback CI PASS; explicit activation proposal and journal foundation added, latest CI in STATUS. Internal activation executor and guarded resume CI PASS; explicit abort/rollback pending. No live command. Raw empty source remains unconfirmed.
 
-[Lifecycle selection](docs/LIFECYCLE_DISPATCH.md) — advisory classifier CI PASS, no live dispatch. [Scheduler policy and mailbox](docs/SCHEDULER_POLICY.md) — internal groundwork, CI in STATUS; no native hooks, cron or worker yet.
+[Lifecycle selection](docs/LIFECYCLE_DISPATCH.md) — advisory classifier, coherent inspection, serialized internal worker and narrow specialist dispatch CI PASS; stable cycle bridge and completion tests in STATUS. Changed-intent and bootstrap dispatch unwired. [Scheduler policy and mailbox](docs/SCHEDULER_POLICY.md) — policy/mailbox CI PASS; internal worker added, no native hooks, cron or process launcher.
