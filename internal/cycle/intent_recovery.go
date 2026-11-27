@@ -6,11 +6,12 @@ import(
  "reflect"
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
- "github.com/Allukardh/Merlin-Nexus/internal/decision"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+ "github.com/Allukardh/Merlin-Nexus/internal/inventory"
+ "github.com/Allukardh/Merlin-Nexus/internal/ipv6"
  "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
  "github.com/Allukardh/Merlin-Nexus/internal/routing"
@@ -38,10 +39,16 @@ func(t intentRecovery)Identify(ctx context.Context,r control.Record)(control.Rec
  if digest==r.Identity.AfterDigest&&st.IntentFingerprint==r.Transition.IntentFingerprint&&reflect.DeepEqual(st.Kernel.Assignments,r.Transition.Desired)&&reflect.DeepEqual(st.Kernel.Ledger,r.After)&&reflect.DeepEqual(st.Kernel.Chains,r.Firewall.After.Final){return control.AfterSide,nil}
  return "",fmt.Errorf("committed state does not match journal side")
 }
-func fromAssignments(a []routing.Assignment,base map[string]string,ledger kernelrules.Ledger,s discovery.Snapshot)(routing.KernelProjection,error){
- var p routing.Plan
- for _,v:=range a{p.Devices=append(p.Devices,routing.DevicePlan{IP:v.IP,MAC:v.MAC,Base:base[v.IP],IPv4Target:v.Destination,IPv6Target:v.Destination,Decision:decision.AdaptiveResult{Destination:v.Destination,Verified:true}})}
- q,e:=routing.Project(p,s.WAN4.Interface,s.WAN6.Interface);if e!=nil{return q,e}
+func fromAssignments(a []routing.Assignment,ledger kernelrules.Ledger,s discovery.Snapshot)(routing.KernelProjection,error){
+ q:=routing.KernelProjection{IPv4ExpectedEgress:map[string]string{},IPv4Overrides:map[string]string{}}
+ var hosts []inventory.Host
+ for _,v:=range a{
+  hosts=append(hosts,inventory.Host{IPv4:v.IP,MAC:v.MAC,Interface:v.Destination})
+  egress:=v.Destination;if egress=="wan"{egress=s.WAN4.Interface}
+  q.IPv4ExpectedEgress[v.IP]=egress
+ }
+ var e error
+ q.IPv6Targets,e=ipv6.BuildEffectiveTargets(hosts,s.WAN6.Interface);if e!=nil{return q,e}
  // The prior overlay may be redundant under the new native preference.
  // Reconstruct it only from the exact old ledger, never from inference.
  q.IPv4Overrides=map[string]string{}
@@ -63,7 +70,7 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
  if !audit.Ready||!reflect.DeepEqual(audit.LAN,st.LAN){return fmt.Errorf("native recovery audit: %v",audit.Issues)}
  if v:=doctor.LegacyHooks(t.g.Files,t.g.Hooks);len(v)!=0{return fmt.Errorf("legacy hooks: %v",v)}
  old,next:=byIP(r.Transition.Previous),byIP(r.Transition.Desired)
- if len(old)!=len(r.Transition.Previous)||len(next)!=len(r.Transition.Desired)||len(next)!=len(s.Inventory.Hosts)||len(old)==0{return fmt.Errorf("invalid recovery host coverage")}
+ if len(old)!=len(r.Transition.Previous)||len(next)!=len(r.Transition.Desired)||len(next)!=len(s.Inventory.Hosts)||len(old)==0||len(next)==0{return fmt.Errorf("invalid recovery host coverage")}
  base:=map[string]string{}
  for _,h:=range s.Inventory.Hosts{
   a,ok:=next[h.IPv4];m,e:=normalizedMAC(h.MAC)
@@ -71,9 +78,9 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
   base[h.IPv4]=h.Interface
   if e=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return e}
  }
- for ip,a:=range old{b,ok:=next[ip];if !ok||a.MAC!=b.MAC{return fmt.Errorf("recovery scope excludes removal or identity change")}}
- before,e:=fromAssignments(r.Transition.Previous,base,r.Before,s);if e!=nil{return e}
- after,e:=fromAssignments(r.Transition.Desired,base,r.After,s);if e!=nil{return e}
+ for ip,a:=range old{if b,ok:=next[ip];ok&&a.MAC!=b.MAC{return fmt.Errorf("recovery scope excludes identity change")}}
+ before,e:=fromAssignments(r.Transition.Previous,r.Before,s);if e!=nil{return e}
+ after,e:=fromAssignments(r.Transition.Desired,r.After,s);if e!=nil{return e}
  canonical,e:=kernelrules.Build(after,r.Before);if e!=nil||!reflect.DeepEqual(canonical,r.After){return fmt.Errorf("noncanonical new rule allocation")}
  // Rules shared by both sides cannot have disappeared as part of this
  // transaction. Restoring them could touch an unguarded retained host.
@@ -83,6 +90,12 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
   for _,x:=range v.old{if shared[x]&&!present[x]{return fmt.Errorf("shared rule disappeared during intent recovery")}}
  }
  affected:=map[string]bool{}
+ for ip,a:=range old{if _,ok:=next[ip];!ok{
+  if !priorOverlay(a.Destination,before.IPv4Overrides[ip]){return fmt.Errorf("native return lacks prior overlay")}
+  if e=nativeReturnIdentity(s,a);e!=nil{return e}
+  if e=nativeReturnScope(s,a,st.LAN);e!=nil{return e}
+  affected[ip]=true
+ }}
  for ip,a:=range next{
   want:=a.Destination;if want=="wan"{want="main"}
   if a.Destination==base[ip]{want=""}
@@ -113,6 +126,9 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
  if len(p.Active)>0{
   scope:=routing.KernelProjection{IPv4Overrides:map[string]string{},IPv4ExpectedEgress:map[string]string{}}
   for ip:=range affected{
+   if p.Side==control.AfterSide{if _,ok:=next[ip];!ok{
+    if e=verifyNativeReturn(ctx,t.g.Runner,s,old[ip],st.LAN,t.g.Target4,t.g.Target6);e!=nil{return e};continue
+   }}
    if p.Side==control.BeforeSide{
     if _,ok:=old[ip];!ok{
      if e=routeverify.VerifyNativeIPv4(ctx,t.g.Runner,st.LAN.Interface,ip,t.g.Target4,base[ip]);e!=nil{return e}

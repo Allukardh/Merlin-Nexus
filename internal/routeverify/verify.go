@@ -173,3 +173,20 @@ func VerifyNativeIPv4(ctx context.Context,r systemio.Runner,lan,src,target,base 
  if !v.Verified{return fmt.Errorf("native IPv4 path not verified for %s: %s",src,v.Issue)}
  return nil
 }
+
+// VerifyNativeMain simulates mark-zero forwarding after relinquishing a
+// managed identity. Only the narrow native main-table return is accepted.
+// No claim of packet marks, conntrack, firewall acceptance or reachability.
+func VerifyNativeMain(ctx context.Context,r systemio.Runner,lan,src,mac,target4,target6,wan4,wan6 string)error{
+ a,e:=netip.ParseAddr(src);b,e2:=netip.ParseAddr(target4);z,e3:=netip.ParseAddr(target6)
+ if r==nil||!iface.MatchString(lan)||e!=nil||e2!=nil||e3!=nil||!a.Is4()||!b.Is4()||!b.IsGlobalUnicast()||b.IsPrivate()||!global6.Contains(z){return fmt.Errorf("invalid native main scope")}
+ for _,v:=range []string{wan4,wan6}{if !iface.MatchString(v)||v==lan||strings.HasPrefix(v,"wgc")||strings.HasPrefix(v,"tun"){return fmt.Errorf("invalid native main egress")}}
+ m,e:=normalizedMAC(mac);if e!=nil{return e}
+ raw,e:=r.Run(ctx,"ip","-6","neigh","show","dev",lan);if e!=nil{return e}
+ ns,e:=Neighbors(raw,lan);if e!=nil{return e}
+ if v:=check(ctx,r,"-4",lan,a.String(),b.String(),wan4,"wan",0);!v.Verified{return fmt.Errorf("native IPv4 main lookup: %s",v.Issue)}
+ count:=0
+ for _,n:=range ns{if n.MAC!=m{continue};count++;if v:=check(ctx,r,"-6",lan,n.Address,z.String(),wan6,"wan",0);!v.Verified{return fmt.Errorf("native IPv6 main lookup: %s",v.Issue)}}
+ if count==0{return fmt.Errorf("no usable native IPv6 neighbor")}
+ return ctx.Err()
+}

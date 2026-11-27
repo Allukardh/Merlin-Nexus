@@ -40,9 +40,11 @@ func(t *intentObserver)transition()routing.Transition{
 func(t *intentObserver)ValidateIntentTransition(v routing.Transition)error{
  if t.plan.After==nil||t.plan.Action!="reconcile_policy"||!reflect.DeepEqual(v,t.transition())||v.PreviousIntentFingerprint==v.IntentFingerprint||v.PreviousIntentFingerprint==""||t.plan.Before.Kernel.Slot==""{return fmt.Errorf("invalid explicit intent transaction")}
  if t.plan.ProfileChanged{return fmt.Errorf("reconcile profile separately")}
+ if len(t.plan.After.Kernel.Assignments)==0{return fmt.Errorf("last managed host requires separate lifecycle contract")}
  if len(t.plan.Changes)==0{return fmt.Errorf("missing intent changes")}
  for _,c:=range t.plan.Changes{
   if c.Kind=="added"{continue}
+  if c.Kind=="removed_to_native"&&priorOverlay(c.OldDestination,t.plan.Before.Projection.IPv4Overrides[c.IP]){continue}
   if c.Kind=="preference_changed"&&c.NewBase==c.NewDestination&&c.OldBase!=c.NewBase&&priorOverlay(c.OldDestination,t.plan.Before.Projection.IPv4Overrides[c.IP]){continue}
   return fmt.Errorf("intent change requires separate native rollback contract: %s",c.Kind)
  }
@@ -91,6 +93,11 @@ func(t *intentObserver)read(ctx context.Context,st runtime.Record)(discovery.Sna
   m,e:=normalizedMAC(h.MAC);if e!=nil{return s,e}
   a,ok:=byHost[h.IPv4];if !ok||a.MAC!=m{return s,fmt.Errorf("current host identity changed")}
  }
+ for _,c:=range t.plan.Changes{if c.Kind=="removed_to_native"{
+  a:=byIP(t.plan.Before.Kernel.Assignments)[c.IP]
+  if e=nativeReturnIdentity(s,a);e!=nil{return s,e}
+  if e=nativeReturnScope(s,a,st.LAN);e!=nil{return s,e}
+ }}
  return s,nil
 }
 func(t *intentObserver)RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
@@ -122,10 +129,14 @@ func(t *intentObserver)Preflight(ctx context.Context,v routing.Transition)error{
  return t.verifySide(ctx,t.plan.Before)
 }
 func(t *intentObserver)verifySide(ctx context.Context,st runtime.Record)error{
- if _,e:=t.read(ctx,st);e!=nil{return e}
+ s,e:=t.read(ctx,st);if e!=nil{return e}
  before:=reflect.DeepEqual(st.Kernel,t.plan.Before.Kernel)
  scope:=routing.KernelProjection{IPv4ExpectedEgress:map[string]string{},IPv4Overrides:map[string]string{}}
  for _,c:=range t.plan.Changes{
+  if !before&&c.Kind=="removed_to_native"{
+   if e:=verifyNativeReturn(ctx,t.g.Runner,s,byIP(t.plan.Before.Kernel.Assignments)[c.IP],st.LAN,t.g.Target4,t.g.Target6);e!=nil{return e}
+   continue
+  }
   if before&&c.Kind=="added"{
    if e:=routeverify.VerifyNativeIPv4(ctx,t.g.Runner,st.LAN.Interface,c.IP,t.g.Target4,c.NewBase);e!=nil{return e}
    continue
