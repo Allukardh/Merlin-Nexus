@@ -29,3 +29,25 @@ func TestRepairReleaseAndCleanupResume(t *testing.T){
   })
  }
 }
+
+func TestRepairRulesResumeAfterRepeatedInterruption(t *testing.T){
+ ctx:=context.Background();f,g,st:=repairFixture(t);rebuildFixture(f)
+ f.k.crashRule6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected rule interruption")}}();_,_=g.Repair(ctx,f.ctl)}()
+ f.k.crashRule6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected repeated rule interruption")}}();_,_=g.Resume(ctx,f.ctl)}()
+ out,e:=g.Resume(ctx,f.ctl)
+ if e!=nil||!out.Complete||out.AddedRules!=1{t.Fatalf("%+v %v",out,e)}
+ if d:=drift.Read(ctx,f.k,st.Kernel.Ledger,st.Kernel.Chains);d.Classification!="intact"{t.Fatalf("%+v",d)}
+ got,e:=f.store.Load(integrationBoot);if e!=nil||got==nil{t.Fatalf("%+v %v",got,e)}
+ a,_:=runtime.Digest(st);b,_:=runtime.Digest(*got);if a!=b{t.Fatal("committed state changed")}
+}
+func TestGuardedRepairRefusesLostGuard(t *testing.T){
+ ctx:=context.Background();f,g,_:=repairFixture(t);rebuildFixture(f)
+ f.k.crashRule6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.Repair(ctx,f.ctl)}()
+ tab:=f.k.tables["ip6tables/filter"]
+ tab.chains[tab.parent]=[][]string{{"-j","NATIVE"}}
+ n:=f.k.writes
+ if _,e:=g.Resume(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("lost guard accepted %v",e)}
+}

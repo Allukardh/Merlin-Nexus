@@ -11,8 +11,8 @@ import (
  "github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
-// ResumeRepair handles only a repair whose final policy has already been
-// verified. It cannot add or delete policy rules or select a destination.
+// ResumeRepair resumes a confirmed guarded repair or its verified cleanup.
+// It may add missing committed rules; it never selects a destination.
 func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate RepairGate)(out RepairResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("repair adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
@@ -20,7 +20,8 @@ func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate 
  rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
  if rec==nil{return out,nil}
  fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
- if rec.Phase!="repair_release"&&rec.Phase!="repair_cleanup"{return fail(fmt.Errorf("repair phase %s is not eligible",rec.Phase))}
+ guarded:=rec.Phase=="repair_rules"||rec.Phase=="repair_attach"||rec.Phase=="repair_verify"
+ if !guarded&&rec.Phase!="repair_release"&&rec.Phase!="repair_cleanup"{return fail(fmt.Errorf("repair phase %s is not eligible",rec.Phase))}
  s,e:=gate.Desired(ctx);if e!=nil{return fail(e)}
  if rec.Identity==nil||rec.Firewall==nil||!reflect.DeepEqual(*rec.Identity,s.Identity)||
  rec.Transition.IntentFingerprint!=s.Intent||!reflect.DeepEqual(rec.Transition.Previous,s.Assignments)||
@@ -34,6 +35,14 @@ func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate 
  for _,v:=range s.Final{
   match:=false;for _,z:=range specs{if reflect.DeepEqual(v,z){match=true}}
   if !match{return fail(fmt.Errorf("final specification mismatch"))}
+ }
+ if guarded{
+  actual,e:=observeRepair(ctx,runner,s);if e!=nil{return fail(e)}
+  if e=validateGuardedRepair(*rec,s,actual);e!=nil{return fail(e)}
+  live:=append(append([]firewall.Chain{},s.Final...),s.Temporary...)
+  if e=gate.Audit(ctx,s,actual.Ledger,live);e!=nil{return fail(e)}
+  out.Changed=true
+  return c.finishRepair(ctx,runner,gate,s,rec,actual,out,true)
  }
  d:=firewall.Driver{Runner:runner}
  inspect:=func()([]firewall.Chain,[]firewall.Chain,error){

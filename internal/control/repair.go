@@ -92,7 +92,6 @@ func(c Controller) Repair(ctx context.Context,runner systemio.Runner,gate Repair
  if e=c.Journal.Save(rec);e!=nil{return out,e}
  out.Changed=true
  fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
- phase:=func(p string)error{rec.Phase=p;return c.Journal.Save(rec)}
  d:=firewall.Driver{Runner:runner}
  // Create only missing objects. Existing exact objects are never replaced.
  stages,e:=rec.plannedChains();if e!=nil{return fail(e)}
@@ -108,6 +107,25 @@ func(c Controller) Repair(ctx context.Context,runner systemio.Runner,gate Repair
   if !created{return fail(fmt.Errorf("creation not confirmed"))}
   expect.Chains[v.Name]=firewall.Observation{Exists:true,Complete:true,PrefixLength:len(v.Rules)}
   out.CreatedChains=append(out.CreatedChains,v.Name)
+ }
+ return c.finishRepair(ctx,runner,gate,s,&rec,expect,out,false)
+}
+
+// finishRepair runs under the existing control lock, with staged objects
+// and either no attached temporary guards (fresh repair) or both confirmed
+// guards intact (resumed guarded repair).
+func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate RepairGate,s RepairSpec,rec *Record,expect repairObservation,out RepairResult,resuming bool)(RepairResult,error){
+ var e error
+ all:=append(append([]firewall.Chain{},s.Final...),s.Temporary...)
+ fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
+ phase:=func(p string)error{rec.Phase=p;return c.Journal.Save(*rec)}
+ d:=firewall.Driver{Runner:runner}
+ check:=func()error{
+  actual,e:=observeRepair(ctx,runner,s);if e!=nil{return e}
+  if !reflect.DeepEqual(actual,expect){return fmt.Errorf("repair observation changed")}
+  var live []firewall.Chain
+  for _,v:=range all{if actual.Chains[v.Name].Exists{live=append(live,v)}}
+  return gate.Audit(ctx,s,actual.Ledger,live)
  }
  // Track exact expected parent positions; the only permitted shifts are
  // the jumps we insert/delete ourselves.
@@ -127,8 +145,10 @@ func(c Controller) Repair(ctx context.Context,runner systemio.Runner,gate Repair
   if e:=d.AttachFirst(ctx,v);e!=nil{return e}
   setPosition(v,1);return check()
  }
- if e=phase("repair_guard");e!=nil{return fail(e)}
- for _,v:=range s.Temporary{if e=attach(v);e!=nil{return fail(e)}}
+ if !resuming{
+  if e=phase("repair_guard");e!=nil{return fail(e)}
+  for _,v:=range s.Temporary{if e=attach(v);e!=nil{return fail(e)}}
+ }
  if e=phase("repair_rules");e!=nil{return fail(e)}
  for _,v:=range []struct{f kernelrules.Family;current,want []kernelrules.Rule}{{kernelrules.V4,expect.Ledger.IPv4,s.Ledger.IPv4},{kernelrules.V6,expect.Ledger.IPv6,s.Ledger.IPv6}}{
   if e=check();e!=nil{return fail(e)}
