@@ -73,6 +73,14 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
   o:=mustObserve()
   rev,e=control.AdvancePartialReverseReceipt(rev,s.Kind+"/"+s.Name,"started");if e!=nil{t.Fatal(e)};rev=persist(rev)
   pending(boundary())
+  n:=f.k.writes
+  bound,e:=control.BindPartialReverseOperation(rev,o);if e!=nil||bound.Step!=s||bound.AlreadyApplied||f.k.writes!=n{t.Fatal(bound,e)}
+  proof:=s.Kind=="prove_restored"||s.Kind=="prove_final"
+  required:=proof||s.Kind=="release_guard"||s.Kind=="remove_desired"||s.Kind=="remove_guard"
+  if bound.RequiresRestoredProof!=required{t.Fatal("incorrect proof gate",bound)}
+  if s.Kind=="restore_rule"{
+   if bound.Rule==nil||*bound.Rule!=del.IPv4[0]||!reflect.DeepEqual(bound.RuleBefore,o.Plan.Ledger.IPv4)||!reflect.DeepEqual(bound.RuleAfter,origin.Before.IPv4){t.Fatal(bound)}
+  }else if !proof{if bound.Chain==nil||!reflect.DeepEqual(*bound.Chain,chains[s.Name]){t.Fatal(bound)}}else if bound.Chain!=nil||bound.Rule!=nil{t.Fatal("proof has a mutation target")}
   if s.Kind=="release_guard"&&s.Name==origin.Firewall.After.Temporary[0].Name{
    x,e:=control.RecordFingerprint(rev);if e!=nil{t.Fatal(e)}
    refuse:=func(digest string){t.Helper();n:=f.k.writes;o,e:=g.InspectPendingPartialReverse(ctx,f.ctl,p,digest);if e==nil||o.Plan!=nil||o.EvidenceComplete||o.Restored.Complete||f.k.writes!=n{t.Fatal(o,e)}}
@@ -94,12 +102,15 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
    if e!=nil||!proof.Complete{t.Fatal(proof,e)}
   default:t.Fatal("unknown reverse operation",s)
   }
-  mustObserve()
+  after:=mustObserve()
   pending(boundary())
+  again,e:=control.BindPartialReverseOperation(rev,after);if e!=nil||again.Step!=s||again.AlreadyApplied==proof{t.Fatal(again,e)}
+  if s.Kind=="restore_rule"&&!reflect.DeepEqual(again.RuleBefore,again.RuleAfter){t.Fatal("already applied rule would be added twice")}
   rows[i].Status="complete"
   rev,e=control.AdvancePartialReverseReceipt(rev,s.Kind+"/"+s.Name,"complete");if e!=nil{t.Fatal(e)};rev=persist(rev)
-  mustObserve()
+  after=mustObserve()
   pending(boundary())
+  if _,e=control.BindPartialReverseOperation(rev,after);e==nil{t.Fatal("binding without started receipt accepted")}
  }
  out:=mustObserve()
  if !reflect.DeepEqual(out.Plan.Ledger,origin.Before)||!reflect.DeepEqual(out.Plan.Observed,origin.Firewall.Before){t.Fatal(out)}
