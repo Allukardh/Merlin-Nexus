@@ -12,3 +12,5 @@ Operator reports MWG6 DNS resolved. Historical source records prove selected IPv
 
 ## Runtime
 Proposed /jffs/addons/nexus/current, previous, immutable releases with SHA-256 manifest, config; /tmp/nexus state/metrics/logs/lock. One scheduler (light reconcile minutely, probes initially five minutes) and five MWG6-derived hooks, event coalescing; no daemon initially. Do not reuse old ownership names in production until collision audit and migration. Retain native rules, validate drift, never flush global chains. Mutation dry-run default and explicit apply, testable via injected runner.
+
+Lifecycle selection is advisory and pending-journal-first; missing-only stable repair does not rerank. Internal scheduler foundation uses provisional 60s reconcile / 300s probe cadence and 2s quiet / 15s maximum event coalescing. Boot-bound private `/tmp/nexus/events.json` and separate short `/tmp/nexus/locks/events.lock` preserve generation acknowledgement across concurrent arrivals; actual worker serialization and hooks remain pending. Never hold mailbox lock during kernel work or probing. See docs/LIFECYCLE_DISPATCH.md and docs/SCHEDULER_POLICY.md.

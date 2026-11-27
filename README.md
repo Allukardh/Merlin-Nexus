@@ -39,4 +39,6 @@ Latest forward CI in STATUS. No live controller.
 
 Forward executor initial CI PASS, combined fixtures CI PASS; early recovery latest CI in STATUS. No live mutation command.
 
-[Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and last-host retirement internal forward executor and resume; guarded prior-side rollback CI PASS; explicit activation proposal and journal foundation added, latest CI in STATUS. Activation executor/recovery pending. No live command. Raw empty source remains unconfirmed.
+[Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and last-host retirement internal forward executor and resume; guarded prior-side rollback CI PASS; explicit activation proposal and journal foundation added, latest CI in STATUS. Internal activation executor and guarded resume CI PASS; explicit abort/rollback pending. No live command. Raw empty source remains unconfirmed.
+
+[Lifecycle selection](docs/LIFECYCLE_DISPATCH.md) — advisory classifier CI PASS, no live dispatch. [Scheduler policy and mailbox](docs/SCHEDULER_POLICY.md) — internal groundwork, CI in STATUS; no native hooks, cron or worker yet.

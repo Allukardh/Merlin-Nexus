@@ -22,3 +22,5 @@ Retire_* phases use a dedicated retirement payload holding complete immutable pr
 Retire rollback has distinct retire_rollback, retire_rollback_release and retire_rollback_cleanup phases. Exact prior digest must remain committed; ordinary and forward retirement recovery refuse this branch. Old final chains remain owned; cleanup deletes only temporary guards after coherent prior route proof. No rollback at or after retire_persist.
 
 Activate_* phases hold dedicated immutable idle/active runtime payloads, exact hashes and canonical stage/guard evidence. Ordinary recovery refuses activation records. The activation proposal/inspection is read-only; execution and recovery are not yet implemented. See IDLE_LIFECYCLE.md.
+
+Dedicated internal activation executor and guarded resume now pass full CI. Uses activate_* phases, complete immutable idle/active payload, guard receipts and stage evidence, same current selected fingerprint and fresh sample for same target. Ordinary recovery still refuses; activation rollback/abort contract pending.

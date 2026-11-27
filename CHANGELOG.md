@@ -110,3 +110,8 @@
 ### Explicit activation foundation
 - Read-only activation proposal from actual clean idle with fresh per-host preferred path, observed identities and exact native source rules; no inherited history or IPv4 overlays.
 - Dedicated immutable activate_* journal and typed canonical validation; ordinary recovery refuses. Combined retirement-to-two-host proposal and refusal fixtures. Executor/resume pending. CI in STATUS.
+
+### Activation execution and lifecycle foundations
+- Locked activation executor and guarded resume with exact idle/active digests, fresh same-target evidence, no native IPv4 mutation, verified active persistence and cleanup; explicit abort/rollback pending.
+- Advisory lifecycle classifier prioritizes pending recovery and native repair before adaptive work.
+- Pure native event allowlist, bounded coalescing and provisional cadence; boot-bound atomic mailbox with separate lock and generation-safe acknowledgement. CI in STATUS. No live worker or hooks.
