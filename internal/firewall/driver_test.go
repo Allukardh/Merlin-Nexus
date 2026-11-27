@@ -72,3 +72,18 @@ func TestCanonicalReorderAndExtraSelector(t *testing.T){
 	if err!=nil||want!=got{t.Fatalf("%q %q %v",want,got,err)}
 	if _,err=canonical(append(c.Rules[0],"-p","tcp"));err==nil{t.Fatal("extra selector accepted")}
 }
+
+func TestCheckedCleanupAuditsEveryDeletion(t *testing.T){
+ ctx:=context.Background();m:=newTable();d:=Driver{Runner:m};c:=spec()
+ if e:=d.Stage(ctx,c);e!=nil{t.Fatal(e)}
+ n:=len(m.writes)
+ if e:=d.RemoveDetachedChecked(ctx,c,nil);e==nil||len(m.writes)!=n{t.Fatal("missing audit accepted",e)}
+ calls:=0
+ stop:=fmt.Errorf("scope changed")
+ audit:=func()error{calls++;if calls==2{return stop};return nil}
+ if e:=d.RemoveDetachedChecked(ctx,c,audit);e!=stop||len(m.writes)!=n+1{t.Fatal(e,m.writes)}
+ if o,e:=d.Inspect(ctx,c);e!=nil||!o.Exists||o.Attached||o.PrefixLength!=1{t.Fatal(o,e)}
+ calls=0
+ if e:=d.RemoveDetachedChecked(ctx,c,func()error{calls++;return nil});e!=nil||calls!=2{t.Fatal(e,calls)}
+ if o,e:=d.Inspect(ctx,c);e!=nil||o.Exists{t.Fatal(o,e)}
+}
