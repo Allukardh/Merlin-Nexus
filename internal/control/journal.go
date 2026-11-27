@@ -39,7 +39,7 @@ type Record struct {
 
 func validPhase(s string)bool{
 	switch s{
-	case "begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","cleanup","recovery_required","finished":return true
+	case "begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
 	default:return false
 	}
 }
