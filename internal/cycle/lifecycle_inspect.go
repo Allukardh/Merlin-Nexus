@@ -94,6 +94,15 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  if !reflect.DeepEqual(saved,prior)||!reflect.DeepEqual(pending,j){return block("committed state or journal changed during inspection")}
  if e=ctx.Err();e!=nil{return out,e}
  out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
+ // A pure proposal is not permission to recover. For explicit retirement,
+ // also refuse visibly invalid phase/guard shape and native identity before
+ // scheduling. The specialist repeats the full audit under its writer lock.
+ if j!=nil&&j.RetirementMode!=""&&out.Proposal.Action!="blocked"{
+  a,b,e:=DecodeExpandedRetirement(*j);if e!=nil{return block(e.Error())}
+  stage,e:=control.InspectExpandedRetirementStage(ctx,g.Runner,*j);if e!=nil{return block(e.Error())}
+  if e=expandedNativeScope(next,a,b,now,stage.Plan.Ledger);e!=nil{return block(e.Error())}
+  if !reflect.DeepEqual(stage.Plan.Ledger,live){return block("expanded retirement ledger changed during inspection")}
+ }
  return out,nil
 }
 
