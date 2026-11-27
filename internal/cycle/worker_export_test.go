@@ -119,3 +119,23 @@ func(f *WorkerFixture)OnInitialAbortRuleDelete(fn func()){
  r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-6"&&args[1]=="rule"&&args[2]=="del"{r.after=nil;fn()}}
  f.Gate.Runner=r
 }
+
+// Test-only pending partial fixture. Neither worker nor adapter may
+// choose a recovery path, even when the structural diagnosis is valid.
+func NewPartialPendingWorkerFixture(t *testing.T,reverse bool)*WorkerFixture{
+ t.Helper()
+ ctx:=context.Background()
+ f,files,g,p,prior:=partialProofFixture(t,true)
+ a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil{t.Fatal(a,e)}
+ g.Runner=reverseOriginRunner{f.k,true}
+ func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+ g.Runner=f.k
+ origin,x:=expandedPending(t,f,"partial_rules")
+ if reverse{
+  advisory,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||advisory.Plan==nil{t.Fatal(advisory,e)}
+  digest,e:=runtime.Digest(prior);if e!=nil{t.Fatal(e)}
+  candidate,e:=control.NewPartialReverseRecord(origin,digest,advisory.Stage);if e!=nil{t.Fatal(e)}
+  if e=f.ctl.Journal.Save(candidate);e!=nil{t.Fatal(e)}
+ }
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
