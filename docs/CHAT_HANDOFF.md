@@ -65,3 +65,17 @@ At main 75951246b3599fd6c64e5c6593fcb94d3fe8a148 all six durable reverse journal
 - f3cccf30a085170ae550facc8e2ae1f15ad6fe4a / 46031436182: fixture tests across every reverse operation; in_progress/pending.
 - 4b77c5f09d5561d9a981c2f6da02fd8a1f25fbd8 / 46031463642: no-op versus one addition on both interrupted deletion sides; in_progress/pending.
 Previous six durable reverse journal runs 46030734828, 46030790532, 46030820529, 46030862295, 46030910671, 46030949353 passed vet and ordinary go tests, but full CI/artifact still pending at last check. New pure BindPartialReverseOperation requires a validated started receipt and a fresh independently inspected stage, derives exactly one missing rule or an already-applied no-op, exact chain target and postcondition, and flags proof steps/guard release/cleanup for restored proof; no mutation or authorization. Simulator tests bind before/after every step and both interrupted forward deletion sides. First incomplete gate: verify all nine full CI runs and latest cumulative artifact; fix failures if any, then implement explicit observed entry and receipt-bound executor under common lock. No local tests, production or router action.
+
+## Latest PREPARED — independent four-host reverse rule binding
+Main code 51f856094c871280bffd6ded7a3da08ba49312ba / 46031708615: new four-host simulator test with two absent IPv4 overlays, shared retained tunnel or WAN mark, interrupted second deletion, exact single-rule restoration per fixture-only receipt. Documentation 93d24ee0b6b656f70e44fffb4b33a2e8667a015c records acceptance criteria for explicit reverse entry/resume. Current workflow observations:
+- 46031708615 / 51f856094c871280bffd6ded7a3da08ba49312ba: in_progress/pending
+- 46031463642 / 4b77c5f09d5561d9a981c2f6da02fd8a1f25fbd8: in_progress/pending
+- 46031436182 / f3cccf30a085170ae550facc8e2ae1f15ad6fe4a: in_progress/pending
+- 46031416153 / ad935c400fdb2d12977d6a03b022b0b16236b507: in_progress/pending
+- 46030949353 / cf784358225c7561019e91f1340d507ffbf67579: in_progress/pending
+- 46030910671 / 37634fdf1f0882cb3e916c787ee3bacdfad18144: in_progress/pending
+- 46030862295 / 414b51560dd033c0ffadb8efa771c018397f64d4: in_progress/pending
+- 46030820529 / 6a849e3862cd833ade443e9434743bcec54a7b60: completed/success
+- 46030790532 / c4481c2a1e2f9020cbffae095022cb27489f9725: in_progress/pending
+- 46030734828 / 4cbdf7b6e7aceba9a3c481c0bf20c83a3ee1ee1e: in_progress/pending
+First incomplete gate: verify all pending runs and cumulative artifact at 51f8560; no executor entry before green. No local tests, native edits or router actions. No production approval.
