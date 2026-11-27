@@ -12,7 +12,7 @@ import (
 )
 
 // Initial partial removal is distinct from pending recovery. This
-// internal contract does not change the ordinary intent dispatch policy.
+// internal contract is separate from ordinary intent dispatch.
 type PartialEntryInspection struct {
  Lifecycle *LifecycleInspection `json:"lifecycle,omitempty"`
  Removal *PartialRemovalInspection `json:"removal,omitempty"`
@@ -24,7 +24,7 @@ type PartialEntryChoice string
 const ExecutePartialForwardStart PartialEntryChoice = "start_partial_forward"
 
 func partialEntryAllowed(i LifecycleInspection)bool{
- return i.Proposal.Action=="plan_intent"&&!i.Proposal.ApplyEnabled&&i.PendingPhase==""&&i.PendingDigest==""&&i.Partial==nil&&i.BootID!=""&&i.CommittedDigest!=""&&i.IntentFingerprint!=""&&i.Drift.Classification=="intact"
+ return i.Proposal.Action=="plan_partial_removal"&&!i.Proposal.NeedsSample&&!i.Proposal.ApplyEnabled&&i.PendingPhase==""&&i.PendingDigest==""&&i.Partial==nil&&i.BootID!=""&&i.CommittedDigest!=""&&i.IntentFingerprint!=""&&i.Drift.Classification=="intact"
 }
 
 // InspectPartialEntry selects only a canonical strict retained subset;

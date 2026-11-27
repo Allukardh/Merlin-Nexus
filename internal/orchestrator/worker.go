@@ -81,7 +81,9 @@ func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  if i.BootID!=boot{return out,fmt.Errorf("inspection boot changed")}
  out.Action=i.Proposal.Action
  if i.Proposal.ApplyEnabled{return out,fmt.Errorf("unexpected apply permission in advisory inspection")}
- if i.Proposal.Action=="blocked"{return out,nil}
+ // Initial partial removal, like pending partial recovery, requires a
+ // separate explicit choice. Do not probe, dispatch or consume events.
+ if i.Proposal.Action=="blocked"||i.Proposal.Action=="plan_partial_removal"{return out,nil}
  pending:=i.PendingPhase!=""
  if pending!=strings.HasPrefix(i.Proposal.Action,"recover_"){return out,fmt.Errorf("pending recovery mismatch")}
  now=w.Clock()

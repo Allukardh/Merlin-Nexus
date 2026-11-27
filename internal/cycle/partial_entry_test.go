@@ -14,7 +14,7 @@ func TestPartialEntryExplicitBothModes(t *testing.T){
  ctx:=context.Background()
  for _,overlay:=range []bool{false,true}{
   f,files,g,p,prior:=partialProofFixture(t,overlay)
-  life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Proposal.Action!="plan_intent"{t.Fatal(life,e)}
+  life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Proposal.Action!="plan_partial_removal"||life.Proposal.NeedsSample{t.Fatal(life,e)}
   r:=&retirementProofRunner{k:f.k};g.Runner=r
   n:=f.k.writes;raw:=files.raw
   selected,e:=g.InspectPartialEntry(ctx,f.ctl,p,life)

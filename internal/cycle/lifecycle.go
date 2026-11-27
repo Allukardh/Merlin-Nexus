@@ -114,5 +114,12 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
  if sameIntent&&sameProfile{return lifecycle("plan_cycle","stable active intent",true)}
  if sameIntent{return lifecycle("plan_profile","explicit profile metadata reconciliation",true)}
  if !sameProfile{return block("reconcile profile and intent separately")}
+ removed,mixed,e:=intentRemovalScope(*prior,current)
+ if e!=nil{return block("intent membership: "+e.Error())}
+ if removed{
+  if mixed{return block("separate removal from additions or retained preference changes")}
+  if _,e=PreparePartialRemoval(p,boot,*prior,current,lan,now);e!=nil{return block("partial removal scope not ready: "+e.Error())}
+  return lifecycle("plan_partial_removal","strict retained subset requires explicit partial entry",false)
+ }
  return lifecycle("plan_intent","changed selection; specialist must classify safe transition",true)
 }
