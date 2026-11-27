@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/runlock"
 )
@@ -34,6 +35,10 @@ func (c Controller) ExecuteDetailed(ctx context.Context,b routing.Backend,t rout
 	rec:=Record{Schema:Schema,Phase:"begin",Transition:t,Before:before,After:after,Firewall:fw}
 	if err=c.Journal.Save(rec);err!=nil{return out,err}
 	j:=&journalBackend{Backend:b,store:c.Journal,record:rec}
+	if recorder,ok:=b.(interface{SetStageRecorder(func(firewall.Chain,string)error)});ok{
+		recorder.SetStageRecorder(j.recordStage)
+		defer recorder.SetStageRecorder(nil)
+	}
 	out,err=routing.Execute(ctx,j,t)
 	j.record.Result=&out
 	// A recovery/cleanup failure leaves evidence for explicit inspection.
@@ -73,3 +78,10 @@ func(j *journalBackend)Persist(c context.Context,t routing.Transition)error{retu
 func(j *journalBackend)Restore(c context.Context,t routing.Transition)error{return j.step(c,t,"restore",j.Backend.Restore)}
 func(j *journalBackend)Unguard(c context.Context,t routing.Transition)error{return j.step(c,t,"unguard",j.Backend.Unguard)}
 func(j *journalBackend)Cleanup(c context.Context,t routing.Transition)error{return j.step(c,t,"cleanup",j.Backend.Cleanup)}
+
+func(j *journalBackend)recordStage(c firewall.Chain,status string)error{
+ if j.record.Phase!="prepare"{return fmt.Errorf("chain stage outside prepare")}
+ if err:=j.record.updateStage(c,status);err!=nil{j.writeFailed=true;return err}
+ if err:=j.store.Save(j.record);err!=nil{j.writeFailed=true;return fmt.Errorf("stage journal: %w",err)}
+ return nil
+}

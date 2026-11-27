@@ -32,6 +32,7 @@ type Record struct {
 	Before kernelrules.Ledger `json:"before"`
 	After kernelrules.Ledger `json:"after"`
 	Firewall *FirewallRecord `json:"firewall,omitempty"`
+	Stages []StageEvidence `json:"stages,omitempty"`
 	Result *routing.TransactionResult `json:"result,omitempty"`
 }
 
@@ -45,7 +46,8 @@ func validPhase(s string)bool{
 func (r Record) Validate()error{
 	if r.Schema!=Schema || !validPhase(r.Phase) || r.UpdatedUnix<=0 || r.Transition.IntentFingerprint==""{return fmt.Errorf("invalid journal header")}
 	if err:=r.Before.Validate();err!=nil{return err}
-	return r.After.Validate()
+	if err:=r.After.Validate();err!=nil{return err}
+	return r.validateStages()
 }
 
 type FirewallRecord struct {

@@ -25,6 +25,8 @@ type Observation struct {
 	Position int `json:"position,omitempty"`
 }
 
+func(c Chain) Validate()error{return validateSpec(c)}
+
 func validateSpec(c Chain)error{
 	valid:=false
 	switch c.Binary+"/"+c.Table+"/"+c.Parent{

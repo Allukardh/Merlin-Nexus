@@ -61,6 +61,7 @@ type Backend struct{
 	restored bool
 	persisted bool
 	released bool
+	stageRecorder func(firewall.Chain,string)error
 }
 
 func assignmentMap(a []routing.Assignment)map[string]routing.Assignment{
@@ -143,9 +144,17 @@ func(b *Backend) Prepare(ctx context.Context,t routing.Transition)error{
 		if o.Exists||o.Attached{return fmt.Errorf("unowned chain already exists: %s",c.Name)}
 	}
 	for _,c:=range b.allNew(){
+		if b.stageRecorder==nil{return fmt.Errorf("stage recorder unavailable")}
+		if err:=b.stageRecorder(c,"started");err!=nil{return err}
 		created,err:=b.driver.StageTracked(ctx,c)
-		if created{b.created=append(b.created,c)}
-		if err!=nil{if !created{b.uncertainStage=true};return err}
+		status:="uncertain"
+		if created{
+			b.created=append(b.created,c)
+			status="created_partial";if err==nil{status="created_complete"}
+		}else{b.uncertainStage=true}
+		if writeErr:=b.stageRecorder(c,status);writeErr!=nil{return errors.Join(err,writeErr)}
+		if err!=nil{return err}
+		if !created{return fmt.Errorf("stage returned without creation evidence")}
 	}
 	return nil
 }
@@ -261,3 +270,5 @@ func(b *Backend) Cleanup(ctx context.Context,_ routing.Transition)error{
 	}
 	return errors.Join(errs...)
 }
+
+func(b *Backend)SetStageRecorder(fn func(firewall.Chain,string)error){b.stageRecorder=fn}
