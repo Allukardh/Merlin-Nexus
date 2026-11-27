@@ -102,3 +102,7 @@
 ### Last-host retirement
 - Immutable retirement journal, typed canonical prior and idle records, temporary guard receipts and guarded exact removal without replacement final chains.
 - Resume forward completion only; native dual-family route simulation before idle persistence and guard release. Explicit rollback and activation pending. Combined fixtures and CI in STATUS.
+
+### Retirement rollback
+- Dedicated guarded restoration of prior ledger and finals, unchanged prior digest, exact prior dual-family route proof before guard release and temporary cleanup.
+- Separate rollback phases with interruption recovery; no native edit reversal or rollback after persist. New failure/refusal fixtures and CI in STATUS.
