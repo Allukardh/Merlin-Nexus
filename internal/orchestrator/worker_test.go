@@ -12,7 +12,7 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/schedule"
 )
 const boot="12345678-1234-1234-1234-123456789abc"
-func observed(action string,sample bool)cycle.LifecycleInspection{return cycle.LifecycleInspection{BootID:boot,IntentFingerprint:"native",CommittedDigest:"committed",Drift:drift.Report{Classification:"intact"},Proposal:cycle.LifecycleProposal{Action:action,NeedsSample:sample}}}
+func observed(action string,sample bool)cycle.LifecycleInspection{return cycle.LifecycleInspection{BootID:boot,IntentFingerprint:"native",CommittedIntentFingerprint:"native",CommittedDigest:"committed",Drift:drift.Report{Classification:"intact"},Proposal:cycle.LifecycleProposal{Action:action,NeedsSample:sample}}}
 func fixture(t *testing.T)(Worker,*int64){
  t.Helper();root:=filepath.Join(t.TempDir(),"private");now:=int64(100)
  w:=Worker{Mailbox:schedule.MailboxStore{Path:filepath.Join(root,"events"),LockPath:filepath.Join(root,"locks","events")},Policy:schedule.DefaultPolicy(),WorkerLock:filepath.Join(root,"locks","worker"),ControlLock:filepath.Join(root,"locks","control"),BootID:func()(string,error){return boot,nil},Clock:func()int64{return now},Inspect:func(context.Context)(cycle.LifecycleInspection,error){return observed("plan_cycle",true),nil}}
@@ -35,13 +35,13 @@ func TestWorkerEventDuringWorkAndIndependentLocks(t *testing.T){
  m,e:=w.Mailbox.Load(boot,*now);if e!=nil||m.Pending.Generation!=2||m.Pending.Reasons!=schedule.Firewall|schedule.Tunnel||m.LastReconcileUnix!=101||m.LastProbeUnix!=90{t.Fatal(m,e)}
 }
 func TestWorkerBlockedIncompleteAndFailedDoNotAck(t *testing.T){
- for _,mode:=range []string{"blocked","incomplete","failed","post_pending","post_changed"}{t.Run(mode,func(t *testing.T){
+ for _,mode:=range []string{"blocked","incomplete","failed","post_pending","post_changed","post_uncommitted"}{t.Run(mode,func(t *testing.T){
   w,now:=fixture(t);ctx:=context.Background()
   before,e:=w.Mailbox.Enqueue(boot,schedule.Director,98);if e!=nil{t.Fatal(e)}
   calls:=0;w.Inspect=func(context.Context)(cycle.LifecycleInspection,error){
    calls++;v:=observed("plan_activation",true)
    if mode=="blocked"{v.Proposal.Action="blocked"}
-   if calls>1{v=observed("plan_cycle",true);if mode=="post_pending"{v.PendingPhase="activate_release"};if mode=="post_changed"{v.IntentFingerprint="changed"}}
+   if calls>1{v=observed("plan_cycle",true);if mode=="post_pending"{v.PendingPhase="activate_release"};if mode=="post_changed"{v.IntentFingerprint="changed"};if mode=="post_uncommitted"{v.CommittedIntentFingerprint="previous"}}
    return v,nil
   }
   if mode!="blocked"{w.Dispatch=func(context.Context,Work)(Outcome,error){

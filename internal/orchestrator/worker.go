@@ -109,7 +109,7 @@ func(w Worker)RunOnce(ctx context.Context)(out Result,err error){
  }
  if after.Proposal.Action!="plan_cycle"&&after.Proposal.Action!="enter_idle"{return out,fmt.Errorf("post-work state not reconciled")}
  if after.IntentFingerprint!=i.IntentFingerprint{return out,fmt.Errorf("intent changed during worker")}
- if after.CommittedDigest==""||after.Drift.Classification!="intact"{return out,fmt.Errorf("post-work committed policy not intact")}
+ if after.CommittedDigest==""||after.CommittedIntentFingerprint!=after.IntentFingerprint||after.Drift.Classification!="intact"{return out,fmt.Errorf("post-work committed policy not intact")}
  _,e=w.Mailbox.Complete(boot,schedule.Completion{Reconciled:true,Probed:result.Probed,EventGeneration:due.EventGeneration},w.Clock())
  if e!=nil{return out,e}
  out.CadenceRecorded=true;out.Status="complete"

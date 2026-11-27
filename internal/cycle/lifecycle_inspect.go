@@ -21,6 +21,7 @@ import(
 type LifecycleInspection struct{
  BootID string `json:"boot_id"`
  PendingPhase string `json:"pending_phase,omitempty"`
+ CommittedIntentFingerprint string `json:"committed_intent_fingerprint,omitempty"`
  CommittedDigest string `json:"committed_digest,omitempty"`
  IntentFingerprint string `json:"intent_fingerprint,omitempty"`
  IntentStatus string `json:"intent_status"`
@@ -42,6 +43,7 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  var ledger kernelrules.Ledger
  var specs []firewall.Chain
  if prior!=nil{
+  out.CommittedIntentFingerprint=prior.IntentFingerprint
   out.CommittedDigest,e=runtime.Digest(*prior);if e!=nil{return out,e}
   ledger=prior.Kernel.Ledger;specs=prior.Kernel.Chains
  }
