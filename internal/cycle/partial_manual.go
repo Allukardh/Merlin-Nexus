@@ -99,6 +99,11 @@ func DecodeManualPartialEvidence(raw []byte,fingerprint string)(out ManualPartia
  var compact bytes.Buffer
  if e=json.Compact(&compact,raw);e!=nil{return out,e}
  if !bytes.Equal(compact.Bytes(),canonical.Evidence)||fingerprint!=canonical.Fingerprint{return out,fmt.Errorf("noncanonical or mismatched manual partial evidence")}
+ // RawMessage payloads retain input whitespace on decode. Re-decode
+ // canonical bytes so the writer's exact typed comparison does not
+ // confuse harmless formatting with a changed advisory record.
+ out=ManualPartialEvidence{}
+ if e=json.Unmarshal(canonical.Evidence,&out);e!=nil{return out,e}
  return out,nil
 }
 
