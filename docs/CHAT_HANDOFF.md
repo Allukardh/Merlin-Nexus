@@ -101,3 +101,10 @@ Latest cumulative code 9ac325d8fb01ee9e474a1b8804522fdd3f30853b. First incomplet
 
 ## PREPARED — multidispositivo monitor correction
 46042128744 SUCCESS at 715bb4f69e17a868dceddbd7da36531526ace411, artifact 15220388113, 1340702 bytes, GitHub archive digest sha256:7497c5ea935419adf2b95435f79885f0abb838cccb4d81244bf3f8a209965039. 46042166652 and 46042212600 failed same fixture callback at partial_reverse_multi_rule_test.go:68; read-only ip rule show was misclassified as mutation. No controller change required. Fix callback to ignore only show, continue rejecting other unexpected rule operations. Add independent exclusive IPv6 mark scenario only if fixture can produce actual committed policy. Gate remains PREPARED until cumulative CI/artifact verified.
+
+## Latest PREPARED — monitor correction and exclusive mark coverage
+46042128744 SUCCESS; artifact 15220388113 metadata verified as above. 46042166652 and 46042212600 failed same fixture read-only rule show monitor assertion, no other test failure reported. New test-only commits:
+- 258ceadd84bbe426c73cb585841163cf3ec2104b / 46045537271: read-only monitor correction; in_progress/pending.
+- d9e05dbed1936869cd1a8e49ad85c890b982a61e / 46045603674: exclusive IPv6 mark execution and resume; in_progress/pending.
+- 3bcc159364c966eefea6efd9925ac99c9d11f558 / 46045630971: changed observed deletion side refusal; in_progress/pending.
+Latest cumulative code 3bcc159364c966eefea6efd9925ac99c9d11f558. First incomplete gate: verify three new workflows and cumulative artifact, diagnose any failures before promotion. After green, lifecycle diagnostic/explicit dispatch design; no automatic rollback or worker integration that mutates without explicit selection. No local tests or router actions. Production gate closed.
