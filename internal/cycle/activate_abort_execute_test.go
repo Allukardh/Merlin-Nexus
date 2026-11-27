@@ -1,0 +1,124 @@
+package cycle
+
+import(
+ "context"
+ "errors"
+ "reflect"
+ "strings"
+ "testing"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+
+func TestInitialAbortExecutionMatrix(t *testing.T){
+ ctx:=context.Background()
+ for _,idle:=range []bool{false,true}{
+  for _,phase:=range []string{"activate_rules","activate_attach","activate_verify"}{
+   f,files,g,p,prior,_:=initialAbortFixture(t,idle,phase)
+   f.k.nativeBase["192.0.2.99"]="wgc3"
+   runner:=&retirementProofRunner{k:f.k};g.Runner=runner
+   i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="blocked"||i.PendingPhase!=phase{t.Fatal(i,e)}
+   out,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false)
+   if e!=nil||!out.Complete{t.Fatal(idle,phase,out,e)}
+   assertCancelled(t,f,prior)
+   if files.raw!=expandedZero||!reflect.DeepEqual(f.k.nativeBase,map[string]string{"192.0.2.99":"wgc3"}){t.Fatal("native policy changed")}
+   for _,c:=range runner.calls{if strings.HasPrefix(c,"ping"){t.Fatal("packet probe",c)}}
+   i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="enter_idle"{t.Fatal(i,e)}
+   n:=f.k.writes
+   v,e:=g.EnterIdle(ctx,f.ctl,p);if e!=nil||v.State==nil||!v.State.Idle||f.k.writes!=n{t.Fatal(v,e)}
+   files.raw=firstHost+secondHost
+   f.k.nativeBase["192.0.2.10"]="wgc1";f.k.nativeBase["192.0.2.11"]="wgc2"
+   sample:=intentSample(t,f,p,f.k.now+300)
+   i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="plan_activation"{t.Fatal(i,e)}
+   a,e:=g.ActivateObserved(ctx,f.ctl,p,sample,false,i);if e!=nil||!a.Complete||!a.Committed{t.Fatal(a,e)}
+   st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||st.Idle||len(st.Kernel.Assignments)!=2{t.Fatal(st,e)}
+  }
+ }
+}
+func TestInitialAbortAfterActualBootstrapOrActivationFailure(t *testing.T){
+ ctx:=context.Background()
+ for _,idle:=range []bool{false,true}{
+  f,files,g,p:=cleanBootstrapFixture(t)
+  var prior *runtime.Record
+  now:=int64(1000)
+  if idle{var v runtime.Record;f,files,g,p,v=activationFixture(t);prior=&v;now=1900}
+  s:=intentSample(t,f,p,now)
+  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+  f.k.fail6=true
+  var out control.ForwardResult
+  if idle{out,e=g.ActivateObserved(ctx,f.ctl,p,s,false,i)}else{out,e=g.Bootstrap(ctx,f.ctl,p,s,false,i)}
+  if !errors.Is(e,control.ErrRecoveryRequired)||out.Committed||!f.k.guarded(){t.Fatal(out,e)}
+  f.k.fail6=false
+  files.raw=expandedZero;delete(f.k.nativeBase,"192.0.2.10");delete(f.k.nativeBase,"192.0.2.11");f.k.now=now+10
+  i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingPhase!="activate_rules"||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);e!=nil||!v.Complete{t.Fatal(v,e)}
+  assertCancelled(t,f,prior)
+ }
+}
+func TestInitialAbortSecondHostFailureBeforeAndAfterCutover(t *testing.T){
+ ctx:=context.Background();f,_,g,p,prior,original:=initialAbortFixture(t,false,"activate_verify")
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ f.k.nativeReturnWrong6=true
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ if j,e:=f.ctl.Journal.Load();e!=nil||j==nil||!reflect.DeepEqual(*j,original){t.Fatal(j,e)}
+ f.k.nativeReturnWrong6=false
+ r:=&retirementProofRunner{k:f.k};g.Runner=r
+ r.onRoute=func(args []string)(string,bool){
+  if len(f.k.rules["-6"])==0&&args[0]=="-6"&&args[5]=="2001:db8::11"{return "2606:4700:4700::1111 dev wgc2 table wgc2",true};return "",false
+ }
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||!f.k.guarded(){t.Fatal(v,e)}
+ j,x:=expandedPending(t,f,"activate_abort_verify")
+ if len(f.k.rules["-6"])!=0||len(j.InitialAbort.Released)!=0{t.Fatal("premature guard release",j)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,prior){t.Fatal(st,e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingDigest!=x||i.Proposal.Action!="blocked"{t.Fatal(i,e)}
+ n=f.k.writes
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ r.onRoute=nil
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
+ assertCancelled(t,f,prior)
+}
+func TestInitialAbortRepeatedInterruptions(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior,_:=initialAbortFixture(t,true,"activate_verify")
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ crash:=func(resume bool,bin,op,chain,jump string){
+  t.Helper()
+  f.k.crashBinary=bin;f.k.crashOperation=op;f.k.crashChain=chain;f.k.crashJump=jump
+  defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption",bin,op,chain,jump)}}()
+  _,_=g.AbortInitialObserved(ctx,f.ctl,p,i,resume)
+ }
+ crash(false,"iptables","-D","FORWARD","NX4FA")
+ j,_:=expandedPending(t,f,"activate_abort_detach")
+ if len(j.InitialAbort.Detached)!=1||j.InitialAbort.Detached[0].Status!="started"||!f.k.guarded(){t.Fatal(j)}
+ n:=f.k.writes
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,false);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ f.k.crashDelete6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected rule interruption")}}();_,_=g.AbortInitialObserved(ctx,f.ctl,p,i,true)}()
+ j,_=expandedPending(t,f,"activate_abort_rules")
+ if !f.k.guarded()||len(j.InitialAbort.Detached)!=3{t.Fatal(j)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ d:=firewall.Driver{Runner:f.k}
+ if e=d.Detach(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ n=f.k.writes
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ if e=d.AttachFirst(ctx,j.Firewall.After.Temporary[1]);e!=nil{t.Fatal(e)}
+ crash(true,"ip6tables","-D","FORWARD","NX6TX")
+ j,_=expandedPending(t,f,"activate_abort_release")
+ if len(j.InitialAbort.Released)!=2||j.InitialAbort.Released[0].Status!="released"||j.InitialAbort.Released[1].Status!="started"{t.Fatal(j)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ n=f.k.writes;f.k.nativeReturnWrong6=true
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ f.k.nativeReturnWrong6=false
+ crash(true,"iptables","-X","NX4FA","")
+ j,_=expandedPending(t,f,"activate_abort_cleanup")
+ if len(j.InitialAbort.Removed)!=1||j.InitialAbort.Removed[0].Status!="started"{t.Fatal(j)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ n=f.k.writes;files.raw=expandedZero+"<0>Other>192.0.2.99>>WGC3"
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);!errors.Is(e,control.ErrRecoveryRequired)||v.Complete||f.k.writes!=n{t.Fatal(v,e)}
+ files.raw=expandedZero
+ if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
+ assertCancelled(t,f,prior)
+}
