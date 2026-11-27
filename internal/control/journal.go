@@ -34,6 +34,7 @@ type Record struct {
 	Firewall *FirewallRecord `json:"firewall,omitempty"`
 	Identity *RecoveryIdentity `json:"identity,omitempty"`
 	Repair *RepairEvidence `json:"repair,omitempty"`
+	Retirement *ForwardPayload `json:"retirement,omitempty"`
 	Forward *ForwardPayload `json:"forward,omitempty"`
 	Stages []StageEvidence `json:"stages,omitempty"`
 	Result *routing.TransactionResult `json:"result,omitempty"`
@@ -41,7 +42,7 @@ type Record struct {
 
 func validPhase(s string)bool{
 	switch s{
-	case "forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
+	case "retire_prepare","retire_guard","retire_rules","retire_detach","retire_verify","retire_persist","retire_release","retire_cleanup","forward_prepare","forward_guard","forward_rules","forward_attach","forward_verify","forward_persist","forward_release","forward_cleanup","begin","prepare","recheck","guard","ipv4","ipv6","verify","persist","restore","unguard","rollback_recovery","rollback_unguard","repair_prepare","repair_guard","repair_rules","repair_attach","repair_verify","repair_release","repair_cleanup","cleanup","recovery_required","finished":return true
 	default:return false
 	}
 }
@@ -52,6 +53,7 @@ func (r Record) Validate()error{
 	if err:=r.Before.Validate();err!=nil{return err}
 	if err:=r.After.Validate();err!=nil{return err}
 	if r.Identity!=nil {if err:=r.Identity.Validate();err!=nil{return err}}
+	if err:=r.validateRetirement();err!=nil{return err}
 	if err:=r.validateForward();err!=nil{return err}
 	if err:=r.validateRepairEvidence();err!=nil{return err}
 	return r.validateStages()
