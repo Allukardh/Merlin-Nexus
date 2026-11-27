@@ -3,6 +3,7 @@
 package control
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,6 +60,15 @@ func (r Record) Validate()error{
 	if err:=r.validateForward();err!=nil{return err}
 	if err:=r.validateRepairEvidence();err!=nil{return err}
 	return r.validateStages()
+}
+
+// RecordFingerprint binds an observation to the entire validated journal,
+// including phase, ordered receipts and the immutable payload. It does not
+// establish ownership or authorize recovery.
+func RecordFingerprint(r Record)(string,error){
+ if e:=r.Validate();e!=nil{return "",e}
+ data,e:=json.Marshal(r);if e!=nil{return "",e}
+ return fmt.Sprintf("%x",sha256.Sum256(data)),nil
 }
 
 type FirewallRecord struct {

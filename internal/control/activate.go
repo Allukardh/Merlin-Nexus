@@ -67,7 +67,19 @@ func observeActivation(ctx context.Context,runner systemio.Runner,r Record)(forw
 }
 // Activate completes a clean-idle activation or resumes the immutable
 // target under the shared lock. It cannot perform ordinary rollback.
-func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(out ForwardResult,err error){
+func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(ForwardResult,error){
+ return c.activate(ctx,runner,g,resume,"")
+}
+
+// ResumeActivationObserved compares the exact observed pending journal while
+// holding the same control lock as the recovery. An empty digest cannot
+// authorize an observed recovery.
+func(c Controller) ResumeActivationObserved(ctx context.Context,runner systemio.Runner,g ForwardGate,digest string)(ForwardResult,error){
+ if digest==""{return ForwardResult{},fmt.Errorf("observed journal fingerprint required")}
+ return c.activate(ctx,runner,g,true,digest)
+}
+
+func(c Controller) activate(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool,digest string)(out ForwardResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("activation adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -75,6 +87,11 @@ func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g Forward
  fail:=func(e error)(ForwardResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  var rec Record
  if resume{
+  if digest!=""{
+   if pending==nil{return fail(fmt.Errorf("observed journal disappeared"))}
+   got,e:=RecordFingerprint(*pending);if e!=nil{return fail(e)}
+   if got!=digest{return fail(fmt.Errorf("observed journal changed"))}
+  }
   if pending==nil{return out,nil}
   rec=*pending
   if rec.Activation==nil{return fail(fmt.Errorf("not an activation journal"))}

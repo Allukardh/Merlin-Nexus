@@ -25,6 +25,7 @@ func(t activationGate)Prepare(ctx context.Context)(control.Record,error){
 }
 func(t activationGate)state(ctx context.Context,r control.Record)(runtime.Record,runtime.Record,error){
  a,b,e:=decodeInitial(r,t.bootstrap);if e!=nil{return a,b,e}
+ if t.expected!=nil&&(t.expected.BootID!=b.BootID||t.expected.IntentFingerprint!=b.IntentFingerprint||!reflect.DeepEqual(t.expected.LAN,b.LAN)){return a,b,fmt.Errorf("initial policy differs from observed boot, intent or LAN")}
  boot,e:=runtime.BootID(t.g.Files);if e!=nil{return a,b,e}
  if boot!=b.BootID{return a,b,runtime.ErrDifferentBoot}
  saved,e:=t.g.Store.Load(boot);if e!=nil{return a,b,e}

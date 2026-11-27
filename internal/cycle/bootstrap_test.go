@@ -2,6 +2,8 @@ package cycle
 
 import(
  "context"
+ "encoding/json"
+ "os"
  "errors"
  "reflect"
  "testing"
@@ -40,6 +42,20 @@ func TestControlledBootstrapAbsentRecordAndResume(t *testing.T){
  if _,e=f.gate.Recover(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("ordinary recovery accepted bootstrap",e)}
  s=intentSample(t,f,p,1010)
  i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_bootstrap"{t.Fatal(i,e)}
+ if i.PendingDigest==""{t.Fatal("missing observed journal fingerprint")}
+ // A valid replacement with the same phase and immutable target must not
+ // be silently substituted for the exact observed journal.
+ j,e=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(j,e)}
+ j.UpdatedUnix++
+ data,e:=json.Marshal(j);if e!=nil{t.Fatal(e)}
+ if e=os.WriteFile(f.ctl.Journal.Path,data,0600);e!=nil{t.Fatal(e)}
+ n=f.k.writes
+ if _,e=g.Bootstrap(ctx,f.ctl,p,s,true,i);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("changed journal accepted",e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_bootstrap"{t.Fatal(i,e)}
+ bad:=i;bad.LAN.Interface="wrong"
+ if _,e=g.Bootstrap(ctx,f.ctl,p,s,true,bad);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("changed recovery LAN accepted",e)}
+ bad=i;bad.PendingDigest=""
+ if _,e=g.Bootstrap(ctx,f.ctl,p,s,true,bad);e==nil||f.k.writes!=n{t.Fatal("unbound recovery accepted",e)}
  out,e=g.Bootstrap(ctx,f.ctl,p,s,true,i);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertForwardCommit(t,f,want)
 }

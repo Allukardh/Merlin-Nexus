@@ -46,5 +46,11 @@ func(g IntentGate)Bootstrap(ctx context.Context,c control.Controller,p config.Ad
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||g.Target4==""||g.Target6==""{return control.ForwardResult{},fmt.Errorf("incomplete bootstrap adapters")}
  if expected.BootID==""||expected.IntentFingerprint==""||expected.Proposal.ApplyEnabled{return control.ForwardResult{},fmt.Errorf("bootstrap observation required")}
  if (!resume&&expected.Proposal.Action!="plan_bootstrap")||(resume&&expected.Proposal.Action!="recover_bootstrap"){return control.ForwardResult{},fmt.Errorf("bootstrap action mismatch")}
- return c.Activate(ctx,g.Runner,activationGate{g:g,p:p,sample:s,bootstrap:true,expected:&expected},resume)
+ gate:=activationGate{g:g,p:p,sample:s,bootstrap:true,expected:&expected}
+ if resume{
+  if expected.PendingPhase==""||expected.PendingDigest==""{return control.ForwardResult{},fmt.Errorf("pending bootstrap observation required")}
+  return c.ResumeActivationObserved(ctx,g.Runner,gate,expected.PendingDigest)
+ }
+ if expected.PendingPhase!=""||expected.PendingDigest!=""{return control.ForwardResult{},fmt.Errorf("new bootstrap cannot use pending observation")}
+ return c.Activate(ctx,g.Runner,gate,false)
 }
