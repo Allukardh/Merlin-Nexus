@@ -83,3 +83,8 @@
 - Execute native-only base change under lock with immutable intended record, ordered stage receipts, both guards, exact known subset and shared rule checks.
 - Resume guarded convergence, persist/release/cleanup without rollback to missing native base or changing selected target. Caller-provided fresh evidence; early partial guard and ambiguous cases gated.
 - Combined tests for repeated interruption, preserved shared rules, stale evidence, persisted state and lost guard refusal. CI in STATUS.
+
+### Early forward recovery
+- Resume confirmed detached stage prefix and absent started stage, never adopt matching unconfirmed objects.
+- Ordered guard insertion receipts permit verified early resume; refuse confirmed missing guard, unrecorded jump and legacy guard phase without receipts.
+- Read-only doctor exposes receipt/observed jump diagnostics. Updated interruption tests and CI in STATUS.

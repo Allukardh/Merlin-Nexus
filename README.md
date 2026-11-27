@@ -33,8 +33,8 @@ Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATIO
 
 [Preference change with prior overlay](docs/PREFERENCE_ROLLBACK.md) and [native return eligibility](docs/NATIVE_RETURN.md). Narrow native-main removal execution added; native-only changes, other native policies and last-host removal remain gated.
 
-[Native-only convergence design](docs/NATIVE_ONLY_CONVERGENCE.md) — immutable journal and internal forward-only executor/guarded resume added; early phases and ambiguous recovery remain gated.
+[Native-only convergence design](docs/NATIVE_ONLY_CONVERGENCE.md) — immutable journal and internal forward-only executor/guarded resume added; provable early preparation/guard resume added; ambiguous objects and missing confirmed guards remain gated.
 
 Latest forward CI in STATUS. No live controller.
 
-Forward executor initial CI PASS, new combined fixtures in STATUS. No live mutation command.
+Forward executor initial CI PASS, combined fixtures CI PASS; early recovery latest CI in STATUS. No live mutation command.
