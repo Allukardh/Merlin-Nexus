@@ -143,3 +143,6 @@ Three initial executor workflows green; three cumulative workflows failed identi
 
 ## 2026-11-27 — reverse proof green; monitor correction and exclusive mark tests
 Scoped proof fixture correction CI 46042128744 green with artifact verified. Two subsequent runs failed because the callback treated read-only rule show as a mutation; fixed only the callback. Added exclusive IPv6 rule restoration with distinct retained tunnel and resumed post-add interruption, plus changed initial deletion-side advisory refusal. No local execution, no live or automatic rollback, new cumulative CI pending.
+
+## 2026-11-27 — reverse executor green, lifecycle diagnostic step
+Three corrective/complementary workflows SUCCESS, cumulative ARM64 artifact metadata verified. Added structural lifecycle diagnostic as optional separate field, leaving generic action blocked and NeedsSample/ApplyEnabled false. No automatic selection. Repeated evidence checks include removed and retained identity even after desired persistence; tests across forward/reverse phases and refusal cases. New cumulative CI pending. No local execution or router changes.
