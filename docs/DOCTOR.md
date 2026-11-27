@@ -6,3 +6,5 @@ Pending journals now include per-chain recorded stage and read-only observed exa
 Committed drift diagnosis now reports missing rules and absent/detached chains separately from foreign/unreadable/partial/reordered objects. Missing-only does not authorize repair. Internal detached recovery is not exposed by doctor.
 
 Forward journals now expose journal_guards with ordered recorded insertion status and observed chain shape/jump, distinguishing missing confirmed and unrecorded jumps. This is diagnostic only; it does not validate full parent order or authorize recovery. The command remains read-only.
+
+Repair journals also expose journal_guards and repair_initial_attached (when nonempty). These are historical receipt and observation diagnostics only; they do not authorize automatic recovery. Older repair journals report legacy-unrecorded guards.

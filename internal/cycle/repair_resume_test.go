@@ -5,6 +5,7 @@ import(
  "testing"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/drift"
+ "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
@@ -117,4 +118,14 @@ func TestRepairEarlyGuardLostAndLegacyRefuse(t *testing.T){
  if e=(firewall.Driver{Runner:f.k}).Detach(ctx,j.Firewall.After.Temporary[0]);e!=nil{t.Fatal(e)}
  n=f.k.writes
  if _,e=g.Resume(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("missing confirmed guard accepted %v",e)}
+}
+
+func TestRepairDoctorReportsInitialJumpsAndGuards(t *testing.T){
+ ctx:=context.Background();f,g,st:=repairFixture(t)
+ if e:=(firewall.Driver{Runner:f.k}).Detach(ctx,st.Kernel.Chains[0]);e!=nil{t.Fatal(e)}
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.Repair(ctx,f.ctl)}()
+ n:=f.k.writes
+ rep:=doctor.Read(ctx,f.k,f.gate.Files,doctor.Paths{State:f.store.Path,Journal:f.ctl.Journal.Path,Hooks:f.gate.Hooks},1300)
+ if rep.ApplyEnabled||rep.ChecksPassed||rep.Journal!="repair_guard"||len(rep.RepairInitialAttached)!=2||len(rep.JournalGuards)!=2||rep.JournalGuards[0].Recorded!="attached"||rep.JournalGuards[1].Recorded!="started"||rep.JournalGuards[1].Assessment!="exact_detached"||f.k.writes!=n{t.Fatalf("diagnostic %+v",rep)}
 }

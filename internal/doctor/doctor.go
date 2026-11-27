@@ -27,6 +27,7 @@ type Report struct{
  State string `json:"state"`
  Journal string `json:"journal"`
  JournalEvidence string `json:"journal_evidence,omitempty"`
+ RepairInitialAttached []string `json:"repair_initial_attached,omitempty"`
  JournalGuards []control.GuardEvidence `json:"journal_guards,omitempty"`
  JournalChains []control.ChainEvidence `json:"journal_chains,omitempty"`
  Drift *drift.Report `json:"drift,omitempty"`
@@ -72,7 +73,8 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
   out.Journal=j.Phase
   out.JournalEvidence=j.Assess(out.Discovery.Rules4,out.Discovery.Rules6)
   out.JournalChains=j.AssessChains(ctx,firewall.Driver{Runner:r})
-  out.JournalGuards=j.AssessForwardGuards(ctx,firewall.Driver{Runner:r})
+  out.JournalGuards=j.AssessGuards(ctx,firewall.Driver{Runner:r})
+  if j.Repair!=nil{out.RepairInitialAttached=append([]string(nil),j.Repair.InitialAttached...)}
   issue("unfinished transaction; recovery must be verified")
  }
  out.Native=preflight.Audit(ctx,r,out.Discovery,ledger,chains)
