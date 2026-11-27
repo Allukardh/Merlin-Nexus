@@ -21,3 +21,10 @@
 - Native preflight and read-only doctor; diagnostic runner denies mutation commands.
 - Freshness and sample replay protection, route revalidation and current handshake age.
 - Strict internal observer and pure adaptive cycle planner, bootstrap from Director base; state-only cycle under shared lock without firewall writes. CI results tracked in STATUS.
+
+### Isolation and recovery evidence
+- Separate absent/unknown client observation from path health; retain exact established policy and reset consecutive counters for unobserved clients.
+- Structural WireGuard absence in two fresh complete inventories, corroborated with kernel links; no hard-outage claim from ICMP loss alone.
+- Scope route simulation and required destination health to affected devices; rollback to unavailable prior path restores policy, not connectivity.
+- Combined actual adapters over simulated native command runner; corrected fixture passed bootstrap, isolated failover, injected IPv6 failure and retry.
+- Write-ahead per-chain creation status and read-only journal chain classification in doctor. See STATUS for latest CI.

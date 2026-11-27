@@ -2,7 +2,7 @@
 
 0. **DONE:** freeze references, charter, continuity and succession.
 1. **CI PASS:** port Go sources/tests, modern profiles, read-only CLI, pure unified destination and scoring.
-2. **IN PROGRESS:** integrated backend simulated PASS; forwarded route simulation CI PASS; boot-bound committed state, native preflight, freshness, diagnostic doctor, internal observer and cycle planner/evaluation-only executor implemented. Check exact CI gates in STATUS. Remaining: independent hard-outage evidence, offline client isolation, intent/profile/LAN changes, complete combined command-runner integration, crash recovery and drift repair. No production apply.
+2. **IN PROGRESS:** foundation, integrated backend and combined command-adapter simulation PASS at corrected fixture. Per-device isolation, corroborated structural outage and scoped observer implemented. Latest link corroboration and chain-stage journal CI tracked in STATUS. Remaining: provider-side blackhole corroboration, explicit changed intent/profile/LAN, verified interrupted-transaction recovery and native rebuild/drift repair. No production apply.
 3. Full route matrix and lifecycle/release/migration; offline before physical acceptance. Production installer, stage gates and event scheduling not yet exposed.
 4. Physical preflight, backups and removal of legacy controllers; read-only discovery, single canary, WGC1–5 multi-device, reboot/firewall/events, DNS, native kill switch, gaming transition timing. Rollback on failure; no format required.
 5. Integrated soak including Proton evening congestion; latency, loss, jitter, transition metrics, throughput only bounded and justified.
