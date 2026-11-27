@@ -36,6 +36,15 @@ func sameRoute(a,b discovery.Routes)bool{
  return a.ReadOK&&b.ReadOK&&a.Coverage&&b.Coverage&&a.Interface!=""&&a.Interface==b.Interface&&reflect.DeepEqual(canonicalRoutes(a.Raw),canonicalRoutes(b.Raw))
 }
 
+// StructuralDown requires two successful WireGuard inventories separated by
+// the sample window. Absence is only structural unavailability, not proof
+// of provider outage. Failed inventory or a single disappearance is unknown.
+func StructuralDown(old,current discovery.Snapshot,name string)bool{
+ if len(name)!=4||!strings.HasPrefix(name,"wgc")||name[3]<'1'||name[3]>'5'||!old.ObservationComplete||!current.ObservationComplete||!old.WireGuardInventoryRead||!current.WireGuardInventoryRead||old.ObservedAt<=0||current.ObservedAt<=old.ObservedAt||old.IntentFingerprint==""||old.IntentFingerprint!=current.IntentFingerprint{return false}
+ for _,s:=range []discovery.Snapshot{old,current}{for _,t:=range s.Tunnels{if t.Name==name{return false}}}
+ return true
+}
+
 // FreshRanking refuses stale/replayed samples and changed destination
 // route evidence. Handshake is refreshed from the re-read snapshot.
 // The caller may pass lastSample=0 on first use. Recheck in the same
@@ -57,6 +66,10 @@ func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,n
  for i,m:=range measurements{
   if seen[m.Name]{return nil,fmt.Errorf("duplicate measured path %s",m.Name)}
   seen[m.Name]=true
+  // Diagnostic ICMP results cannot independently establish hard outage.
+  if measurements[i].IPv4.Health==decision.Down{measurements[i].IPv4.Health=decision.Unknown}
+  if measurements[i].IPv6.Health==decision.Down{measurements[i].IPv6.Health=decision.Unknown}
+  if StructuralDown(s.Snapshot,current,m.Name){measurements[i].IPv4=routing.Family{Health:decision.Down};measurements[i].IPv6=routing.Family{Health:decision.Down};continue}
   old4,old6,_,_:=pathRoutes(s.Snapshot,m.Name)
   new4,new6,hs,ok:=pathRoutes(current,m.Name)
   if !sameRoute(old4,new4)||!sameRoute(old6,new6)||!ok{
@@ -75,6 +88,7 @@ func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,n
    }
   }
  }
+ for n:=1;n<=5;n++{name:=fmt.Sprintf("wgc%d",n);if !seen[name]&&StructuralDown(s.Snapshot,current,name){measurements=append(measurements,routing.Measurement{Name:name,IPv4:routing.Family{Health:decision.Down},IPv6:routing.Family{Health:decision.Down}})}}
  plan,err:=routing.Build(p,routing.Input{NowUnix:now,Paths:measurements})
  if err!=nil{return nil,err}
  byName:=map[string]decision.Path{}

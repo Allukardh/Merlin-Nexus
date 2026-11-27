@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/inventory"
+	"github.com/Allukardh/Merlin-Nexus/internal/routeverify"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
@@ -34,6 +35,10 @@ type Snapshot struct {
 	IntentFingerprint   string            `json:"intent_fingerprint,omitempty"`
 	WAN4                Routes            `json:"wan4"`
 	WAN6                Routes            `json:"wan6"`
+	WireGuardInventoryRead bool `json:"wireguard_inventory_read"`
+	NeighborsRead bool `json:"neighbors_read"`
+	Neighbors []routeverify.Neighbor `json:"neighbors,omitempty"`
+	NeighborIssue string `json:"neighbor_issue,omitempty"`
 	Tunnels             []Tunnel          `json:"tunnels"`
 	Rules4              string            `json:"rules4,omitempty"`
 	Rules6              string            `json:"rules6,omitempty"`
@@ -195,12 +200,13 @@ func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader
 	}
 	ifaces, ok := read("WireGuard interfaces", "wg", "show", "interfaces")
 	if ok {
+		s.WireGuardInventoryRead = true
 		seen := map[string]bool{}
 		for _, name := range strings.Fields(ifaces) {
 			if len(name) != 4 || !strings.HasPrefix(name, "wgc") || name[3] < '1' || name[3] > '5' {
 				continue
 			}
-			if seen[name] { s.Issues = append(s.Issues, "duplicate WireGuard interface "+name); continue }
+			if seen[name] { s.WireGuardInventoryRead = false; s.Issues = append(s.Issues, "duplicate WireGuard interface "+name); continue }
 			seen[name] = true
 			t := Tunnel{Name: name}
 			hs, good := read(name+" handshake", "wg", "show", name, "latest-handshakes")
@@ -217,6 +223,9 @@ func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader
 		}
 	}
 	sort.Slice(s.Tunnels, func(i, j int) bool { return s.Tunnels[i].Name < s.Tunnels[j].Name })
-	s.ObservationComplete = len(s.Issues) == 0
+	raw, neighErr := runner.Run(ctx, "ip", "-6", "neigh", "show", "dev", "br0")
+	if neighErr == nil { s.Neighbors, neighErr = routeverify.Neighbors(raw,"br0") }
+	if neighErr != nil { s.NeighborIssue = neighErr.Error() } else { s.NeighborsRead = true }
+	s.ObservationComplete = len(s.Issues) == 0 && ctx.Err()==nil
 	return s
 }

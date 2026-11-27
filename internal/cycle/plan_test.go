@@ -9,6 +9,7 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/health"
  "github.com/Allukardh/Merlin-Nexus/internal/inventory"
  "github.com/Allukardh/Merlin-Nexus/internal/routing"
+ "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
 )
 func sample(now int64)(health.Sample,discovery.Snapshot){
  path:=func(n string)discovery.Routes{return discovery.Routes{Interface:n,ReadOK:true,Coverage:true,Raw:"default dev "+n}}
@@ -16,7 +17,7 @@ func sample(now int64)(health.Sample,discovery.Snapshot){
  orig:=discovery.Snapshot{ObservedAt:now-20,ObservationComplete:true,IntentFingerprint:strings.Repeat("a",64),WAN4:wan,WAN6:wan,
   Inventory:inventory.Sources{Hosts:[]inventory.Host{{IPv4:"192.0.2.10",MAC:"02:00:00:00:00:10",Interface:"wgc1"}}},
   Tunnels:[]discovery.Tunnel{{Name:"wgc1",IPv4:a,IPv6:a,HandshakeUnix:now-30,HandshakeRead:true},{Name:"wgc2",IPv4:b,IPv6:b,HandshakeUnix:now-30,HandshakeRead:true}}}
- current:=orig;current.ObservedAt=now
+ current:=orig;current.ObservedAt=now;current.NeighborsRead=true;current.Neighbors=[]routeverify.Neighbor{{Address:"2001:db8::10",MAC:"02:00:00:00:00:10",State:"STALE"}}
  m:=func(n string,avg float64)routing.Measurement{f:=routing.Family{Health:decision.Up,AvgMS:avg};h:=int64(30);return routing.Measurement{Name:n,IPv4:f,IPv6:f,HandshakeAgeSec:&h}}
  return health.Sample{Snapshot:orig,Result:health.Result{StartedAt:now-19,FinishedAt:now-1,IntentFingerprint:orig.IntentFingerprint,Measurements:[]routing.Measurement{m("wan",200),m("wgc1",100),m("wgc2",20)}}},current
 }

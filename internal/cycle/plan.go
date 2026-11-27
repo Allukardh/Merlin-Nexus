@@ -55,6 +55,9 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
  states:=map[string]decision.AdaptiveState{}
  seen:=map[string]bool{}
  verified:=true
+ visible:=map[string]bool{}
+ if current.NeighborsRead{for _,n:=range current.Neighbors{visible[n.MAC]=true}}
+ next:=routing.KernelProjection{IPv4Overrides:map[string]string{},IPv4ExpectedEgress:map[string]string{}}
  for _,h:=range hosts{
   if seen[h.IP]{return out,fmt.Errorf("duplicate managed IP")};seen[h.IP]=true
   var res decision.AdaptiveResult
@@ -63,13 +66,33 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
   }else{
    a,ok:=old[h.IP];if !ok||a.MAC!=h.MAC{return out,fmt.Errorf("inventory identity changed")}
    res=decision.EvaluateAdaptive(p,now,a.Destination,h.Base,rank,before.Decisions[h.IP])
+   if !visible[h.MAC]{
+    st:=before.Decisions[h.IP]
+    st.PendingVPN,st.PendingRuns="",0
+    st.WANBadVPNRuns,st.WANGoodVPNRuns,st.ReturnStable=0,0,0
+    st.DegradeRuns=nil
+    res=decision.AdaptiveResult{Destination:a.Destination,Reason:"hold_neighbor_unobserved",State:st}
+   }
   }
   states[h.IP]=res.State
   out.Decisions.Devices=append(out.Decisions.Devices,routing.DevicePlan{IP:h.IP,MAC:h.MAC,Base:h.Base,IPv4Target:res.Destination,IPv6Target:res.Destination,Decision:res})
-  verified=verified&&res.Verified
+  if bootstrap||res.Destination!=old[h.IP].Destination{verified=verified&&res.Verified}
+  if !bootstrap&&res.Destination==old[h.IP].Destination{
+   // Preserve exact committed policy even if its current health is unknown.
+   // Do not manufacture a verified decision or reproject a stale WAN interface.
+   found:=false
+   for _,t:=range before.Projection.IPv6Targets{if t.IPv4==h.IP{next.IPv6Targets=append(next.IPv6Targets,t);found=true;break}}
+   if !found{return out,fmt.Errorf("missing prior target")}
+   next.IPv4ExpectedEgress[h.IP]=before.Projection.IPv4ExpectedEgress[h.IP]
+   if v,ok:=before.Projection.IPv4Overrides[h.IP];ok{next.IPv4Overrides[h.IP]=v}
+   if res.Destination=="wan"&&(next.IPv4ExpectedEgress[h.IP]!=current.WAN4.Interface||next.IPv6Targets[len(next.IPv6Targets)-1].Egress!=current.WAN6.Interface){return out,fmt.Errorf("unchanged WAN interface drift requires repair")}
+  }else if res.Verified{
+   one,e:=routing.Project(routing.Plan{Devices:out.Decisions.Devices[len(out.Decisions.Devices)-1:]},current.WAN4.Interface,current.WAN6.Interface);if e!=nil{return out,e}
+   next.IPv6Targets=append(next.IPv6Targets,one.IPv6Targets...)
+   for k,v:=range one.IPv4ExpectedEgress{next.IPv4ExpectedEgress[k]=v};for k,v:=range one.IPv4Overrides{next.IPv4Overrides[k]=v}
+  }
  }
  if !verified{out.Action="hold_unverified";return out,nil}
- next,e:=routing.Project(out.Decisions,current.WAN4.Interface,current.WAN6.Interface);if e!=nil{return out,e}
  var assignments []routing.Assignment
  for _,t:=range next.IPv6Targets{assignments=append(assignments,routing.Assignment{IP:t.IPv4,MAC:t.MAC,Destination:t.Destination})}
  after:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,
