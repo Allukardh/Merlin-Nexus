@@ -2,7 +2,7 @@
 
 Intelligent Network Control for Asuswrt-Merlin, initially ASUS RT-AX88U Pro. One Go executable, one adaptive destination per selected device, coordinated IPv4/IPv6. VPN Director is the device-intent source; DHCP reservations resolve MAC identity. WireGuard/WAN configuration remains native Merlin. Provider-independent; no Entware.
 
-**0.1.0-dev — preview; not ready for production.** The CLI supports version, profile list/show, offline plan from supplied JSON, read-only inspect, and diagnostic rank (bounded ICMP probes). No live mutation, automatic lifecycle or installation CLI. Exact IPv4/IPv6 rule ledgers, detached firewall driver, write-ahead journal and integrated transaction backend now pass simulated integration tests. The physical observer and state persistence are not connected; the preview is not a live controller.
+**0.1.0-dev — preview; not ready for production.** The CLI supports version, profile list/show, offline plan from supplied JSON, read-only inspect and doctor, and diagnostic rank (bounded ICMP probes). No live mutation, automatic lifecycle or installation CLI. Exact IPv4/IPv6 rule ledgers, detached firewall driver, write-ahead journal and integrated transaction backend now pass simulated integration tests. Internal strict observer, boot-bound committed state, fresh sample cycle planning and evaluation-only persistence are now implemented; their production integration and hardware acceptance remain gated. The preview is not a live controller.
 
 - [Status](STATUS.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md)
 - [Canonical handoff](docs/CHAT_HANDOFF.md) · [Continuity standard](docs/PROJECT_CONTINUITY_STANDARD.md)
@@ -12,3 +12,5 @@ Intelligent Network Control for Asuswrt-Merlin, initially ASUS RT-AX88U Pro. One
 Do not install or enable preview artifacts as router controllers. No changes to the current ASUS have been performed.
 
 Engineering notes: [ownership](docs/KERNEL_OWNERSHIP.md), [journal](docs/RECOVERY_JOURNAL.md), [firewall plan](docs/FIREWALL_PLAN.md), [driver](docs/FIREWALL_DRIVER.md), [integrated backend](docs/KERNEL_BACKEND.md), [forwarded route verification](docs/ROUTE_VERIFICATION.md).
+
+Runtime notes: [committed state](docs/RUNTIME_STATE.md), [native preflight](docs/NATIVE_PREFLIGHT.md), [freshness](docs/MEASUREMENT_FRESHNESS.md), [doctor](docs/DOCTOR.md), [observer](docs/OBSERVER.md), [cycle](docs/CYCLE_PLAN.md).

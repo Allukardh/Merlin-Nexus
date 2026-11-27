@@ -15,3 +15,9 @@
 - Detached firewall specifications and driver; only changed MACs get temporary guards, no table flush.
 - Bind both families into one backend; simulated VPN/WAN transitions and rollback pass CI.
 - Forwarded route simulation for IPv4 and IPv6 privacy addresses (latest CI pending at checkpoint).
+
+### Runtime and cycle integration
+- Boot-bound committed state with strict canonical ledger, atomic RAM persistence and refusal to overwrite invalid evidence.
+- Native preflight and read-only doctor; diagnostic runner denies mutation commands.
+- Freshness and sample replay protection, route revalidation and current handshake age.
+- Strict internal observer and pure adaptive cycle planner, bootstrap from Director base; state-only cycle under shared lock without firewall writes. CI results tracked in STATUS.
