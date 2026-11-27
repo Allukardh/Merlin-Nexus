@@ -234,10 +234,11 @@ func TestPartialRemovalActualFourHostMatrix(t *testing.T){
  ctx:=context.Background()
  const third="<1>Third>192.0.2.12>>WGC1"
  const fourth="<1>Fourth>192.0.2.13>>WGC3"
- for _,tc:=range []struct{name string;switchPrior,removeThird bool;mode RetirementMode;del4,del6 int}{
-  {"native_shared_mark",false,false,RetirementForwardOnly,0,1},
-  {"mixed_native_overlay",true,false,RetirementForwardOnly,1,1},
-  {"restorable_shared_mark",true,true,RetirementRestorable,2,0},
+ for _,tc:=range []struct{name string;switchPrior,removeThird,wanPrior bool;mode RetirementMode;del4,del6 int}{
+  {"native_shared_mark",false,false,false,RetirementForwardOnly,0,1},
+  {"mixed_native_overlay",true,false,false,RetirementForwardOnly,1,1},
+  {"restorable_shared_mark",true,true,false,RetirementRestorable,2,0},
+  {"retained_shared_wan",true,false,true,RetirementRestorable,2,0},
  }{t.Run(tc.name,func(t *testing.T){
   f,files,g,p:=cleanBootstrapFixture(t)
   f.k.extraHosts=true;f.k.thirdTunnel=true
@@ -248,15 +249,18 @@ func TestPartialRemovalActualFourHostMatrix(t *testing.T){
   v,e:=g.Bootstrap(ctx,f.ctl,p,s,false,i);if e!=nil||!v.Complete{t.Fatal(v,e)}
   prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil||len(prior.Kernel.Assignments)!=4{t.Fatal(prior,e)}
   if tc.switchPrior{
-   f.k.lost=true
+   f.k.lost=true;f.k.allTunnelsLost=tc.wanPrior
    s=intentSample(t,f,p,1300);cur:=discovery.Read(ctx,f.k,files,1300)
    a:=preflight.Audit(ctx,f.k,cur,prior.Kernel.Ledger,prior.Kernel.Chains);if !a.Ready{t.Fatal(a.Issues)}
    q,e:=Prepare(p,integrationBoot,prior,s,cur,a.LAN,1300);if e!=nil||q.Action!="switch"{t.Fatal(q,e)}
    o:=&observer.Observer{Runner:f.k,Files:files,Store:f.store,Hooks:f.gate.Hooks,Clock:f.gate.Clock,Before:q.Before,After:*q.After,Sample:s,Profile:p,Target4:g.Target4,Target6:g.Target6}
    req,e:=q.Request();if e!=nil{t.Fatal(e)}
    result,e:=kernelbackend.Run(ctx,f.ctl,f.k,firewall.Driver{Runner:f.k},o,req);if e!=nil||!result.Committed{t.Fatal(result,e)}
-   prior,e=f.store.Load(integrationBoot);if e!=nil||prior==nil||prior.Projection.IPv4Overrides["192.0.2.10"]!="wgc2"||prior.Projection.IPv4Overrides["192.0.2.12"]!="wgc2"{t.Fatal(prior,e)}
-   f.k.lost=false
+   prior,e=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(prior,e)}
+   want:="wgc2";if tc.wanPrior{want="main"}
+   if prior.Projection.IPv4Overrides["192.0.2.10"]!=want||prior.Projection.IPv4Overrides["192.0.2.12"]!=want{t.Fatal(prior)}
+   if tc.wanPrior{for _,h:=range prior.Kernel.Assignments{if h.Destination!="wan"||prior.Projection.IPv4Overrides[h.IP]!="main"{t.Fatal("expected intentional WAN",h)}}}
+   f.k.lost=false;f.k.allTunnelsLost=false
   }
   // Native Director edit is performed by the fixture, not Nexus.
   files.raw="<0>Online>192.0.2.10>>WGC1"+secondHost
@@ -279,6 +283,7 @@ func TestPartialRemovalActualFourHostMatrix(t *testing.T){
    ip:=h.Assignment.IP
    if !reflect.DeepEqual(q.After.Decisions[ip],prior.Decisions[ip])||q.After.Preferred[ip]!=prior.Preferred[ip]||q.After.Projection.IPv4Overrides[ip]!=prior.Projection.IPv4Overrides[ip]{t.Fatal("retained history or policy changed",h)}
   }
+  if tc.wanPrior&&(len(q.After.Kernel.Ledger.IPv6)!=1||q.After.Kernel.Ledger.IPv6[0].Table!="main"){t.Fatal("shared WAN rule lost",q)}
   raw:=files.raw
   result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*advisory.Record)
   if e!=nil||!result.Committed||!result.Complete{t.Fatal(result,e)}
