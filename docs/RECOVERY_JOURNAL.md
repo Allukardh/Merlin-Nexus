@@ -6,3 +6,5 @@ The integrated backend now records every chain stage in strict planned order: st
 
 No journal-clear or recovery CLI. Internal narrow detached recovery is implemented for already coherent states (DETACHED_RECOVERY.md); critical phases remain gated. Recovery still requires verified boot, intent, committed record, exact rule and chain state, guard order and native state. The lock protects Nexus writers only. Reboot loses RAM journal and volatile kernel rules; rediscover, never adopt stale objects. Tests include stage evidence order and refusal to identify an unconfirmed matching chain as owned. Actual router behavior remains untested.
 Recovery identity: RECOVERY_IDENTITY.md; exact prior/next committed state digest and boot collected under the lock.
+
+Critical recovery is internal: see COMMITTED_RECOVERY.md and GUARDED_ROLLBACK.md. Exact after-side release, established prior-side guarded rollback and distinct retry phases now implemented; ambiguous, lost-guard and initial absent-state cases remain gated. No production command.

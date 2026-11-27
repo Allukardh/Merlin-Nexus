@@ -34,3 +34,9 @@
 - Internal recovery for already coherent policy: only confirmed detached chain cleanup under shared lock, native audit and exact state verification; refuse critical phases and uncertain ownership.
 - Combined simulated process interruption tests during preparation, cleanup and guard insertion; track CI in STATUS.
 - doctor distinguishes missing/detached policies from conflicting, partial, reordered or unreadable policies after native rebuild. Diagnosis only; no mutating repair yet.
+
+### Critical recovery
+- Resume partially completed guard release only when exact committed policy and native preflight agree; no rerank or route rewrite.
+- Restore known mixed IPv4/IPv6 rule subsets under both verified temporary guards and exact prior/next chain specs. Journal rollback_recovery and rollback_unguard separately for retry.
+- Combined interruption tests for mixed-family rollback, second interruption, foreign rules, lost guard and committed release. Latest CI tracked in STATUS.
+- Distinguish normal rollback release from forward commit release and recognize already persisted next state in persist phase.
