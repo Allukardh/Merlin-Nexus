@@ -1,0 +1,3 @@
+# Boot-bound transaction identity
+
+The integrated backend asks the real observer for recovery identity while the control lock is held, before journal creation. The identity binds the Linux boot ID, prior committed record digest (or explicitly absent initial state), and exact prepared next record digest. The digest is SHA-256 over the validated canonical JSON record, including state counters and projection, not simply the assignment. Old journals and simulated adapters without identity remain readable but do not authorize recovery. Identity is not proof of live ownership or network health; any recovery must independently inspect rules, chains, native state and current intent. No live CLI or router action.

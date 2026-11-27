@@ -10,6 +10,7 @@ import(
  "time"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
@@ -164,4 +165,20 @@ func(o *Observer) verifyAffected(ctx context.Context,rec runtime.Record,s discov
  ev,e:=routeverify.Verify(ctx,o.Runner,p,rec.LAN.Interface,o.Target4,o.Target6)
  if e!=nil||!ev.Complete{return fmt.Errorf("affected effective-route simulation incomplete: %v",e)}
  return nil
+}
+
+func(o *Observer) RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
+ if err:=ctx.Err();err!=nil{return nil,err}
+ if err:=o.validate();err!=nil{return nil,err}
+ if err:=o.boot();err!=nil{return nil,err}
+ current,err:=o.Store.Load(o.Before.BootID);if err!=nil{return nil,err}
+ id:=&control.RecoveryIdentity{BootID:o.Before.BootID,BeforeAbsent:current==nil}
+ if current==nil{
+  if o.Before.Kernel.Slot!=""||len(o.Before.Kernel.Assignments)!=0{return nil,fmt.Errorf("prior committed state missing")}
+ }else{
+  if !reflect.DeepEqual(*current,o.Before){return nil,fmt.Errorf("prior committed state changed")}
+  id.BeforeDigest,err=runtime.Digest(*current);if err!=nil{return nil,err}
+ }
+ id.AfterDigest,err=runtime.Digest(o.After);if err!=nil{return nil,err}
+ return id,id.Validate()
 }

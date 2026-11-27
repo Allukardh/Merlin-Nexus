@@ -33,6 +33,9 @@ func (c Controller) ExecuteDetailed(ctx context.Context,b routing.Backend,t rout
 	if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
 	if pending!=nil{return out,ErrRecoveryRequired}
 	rec:=Record{Schema:Schema,Phase:"begin",Transition:t,Before:before,After:after,Firewall:fw}
+	if provider,ok:=b.(interface{RecoveryIdentity(context.Context)(*RecoveryIdentity,error)});ok{
+		rec.Identity,err=provider.RecoveryIdentity(ctx);if err!=nil{return out,err}
+	}
 	if err=c.Journal.Save(rec);err!=nil{return out,err}
 	j:=&journalBackend{Backend:b,store:c.Journal,record:rec}
 	if recorder,ok:=b.(interface{SetStageRecorder(func(firewall.Chain,string)error)});ok{

@@ -272,3 +272,8 @@ func(b *Backend) Cleanup(ctx context.Context,_ routing.Transition)error{
 }
 
 func(b *Backend)SetStageRecorder(fn func(firewall.Chain,string)error){b.stageRecorder=fn}
+
+func(b *Backend) RecoveryIdentity(ctx context.Context)(*control.RecoveryIdentity,error){
+ if o,ok:=b.observer.(interface{RecoveryIdentity(context.Context)(*control.RecoveryIdentity,error)});ok{return o.RecoveryIdentity(ctx)}
+ return nil,nil
+}

@@ -4,6 +4,8 @@ package runtime
 
 import (
  "encoding/json"
+ "crypto/sha256"
+ "encoding/hex"
  "errors"
  "fmt"
  "io"
@@ -111,4 +113,10 @@ func (s Store) Save(r Record,boot string)error{
  if e=os.Rename(tmp,s.Path);e!=nil{return e}
  parent,e:=os.Open(dir);if e!=nil{return e};defer parent.Close()
  return parent.Sync()
+}
+
+func Digest(r Record)(string,error){
+ if err:=r.Validate();err!=nil{return "",err}
+ raw,err:=json.Marshal(r);if err!=nil{return "",err}
+ h:=sha256.Sum256(raw);return hex.EncodeToString(h[:]),nil
 }
