@@ -22,6 +22,7 @@ type PartialLifecycleDiagnostic struct {
  CommittedSide string `json:"committed_side"`
  JournalFingerprint string `json:"journal_fingerprint"`
  Inspections []string `json:"inspections"`
+ Stage control.PartialRemovalStageInspection `json:"stage"`
  StructuralComplete bool `json:"structural_complete"`
  ApplyEnabled bool `json:"apply_enabled"`
 }
@@ -51,5 +52,5 @@ func inspectPartialLifecycle(ctx context.Context,runner systemio.Runner,p config
  if !reflect.DeepEqual(stage.Plan.Ledger,live)||!reflect.DeepEqual(stage.Plan.Observed,observed){return nil,fmt.Errorf("partial lifecycle structural evidence changed")}
  if e=partialRemovalNativeScope(q,s,now,stage.Plan.Ledger);e!=nil{return nil,e}
  if e=ctx.Err();e!=nil{return nil,e}
- return &PartialLifecycleDiagnostic{Phase:r.Phase,Mode:q.Scope.Mode,CommittedSide:side,JournalFingerprint:x,Inspections:choices,StructuralComplete:true},nil
+ return &PartialLifecycleDiagnostic{Phase:r.Phase,Mode:q.Scope.Mode,CommittedSide:side,JournalFingerprint:x,Inspections:choices,Stage:stage,StructuralComplete:true},nil
 }
