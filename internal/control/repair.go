@@ -149,6 +149,7 @@ func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate 
   if e=phase("repair_guard");e!=nil{return fail(e)}
   for _,v:=range s.Temporary{if e=attach(v);e!=nil{return fail(e)}}
  }
+ if rec.Phase!="repair_attach"&&rec.Phase!="repair_verify"{
  if e=phase("repair_rules");e!=nil{return fail(e)}
  for _,v:=range []struct{f kernelrules.Family;current,want []kernelrules.Rule}{{kernelrules.V4,expect.Ledger.IPv4,s.Ledger.IPv4},{kernelrules.V6,expect.Ledger.IPv6,s.Ledger.IPv6}}{
   if e=check();e!=nil{return fail(e)}
@@ -160,9 +161,12 @@ func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate 
   if v.f==kernelrules.V4{expect.Ledger.IPv4=append([]kernelrules.Rule(nil),v.want...)}else{expect.Ledger.IPv6=append([]kernelrules.Rule(nil),v.want...)}
   if e=check();e!=nil{return fail(e)}
  }
+ }
+ if rec.Phase!="repair_verify"{
  if e=phase("repair_attach");e!=nil{return fail(e)}
  for _,v:=range s.Final{
   if !expect.Chains[v.Name].Attached{if e=attach(v);e!=nil{return fail(e)}}
+ }
  }
  if e=phase("repair_verify");e!=nil{return fail(e)}
  if e=check();e!=nil{return fail(e)}

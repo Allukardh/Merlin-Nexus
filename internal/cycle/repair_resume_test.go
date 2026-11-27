@@ -51,3 +51,15 @@ func TestGuardedRepairRefusesLostGuard(t *testing.T){
  n:=f.k.writes
  if _,e:=g.Resume(ctx,f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("lost guard accepted %v",e)}
 }
+
+func TestRepairAttachResumeDoesNotRegressPhase(t *testing.T){
+ ctx:=context.Background();f,g,st:=repairFixture(t);rebuildFixture(f)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="PREROUTING"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected mark attach interruption")}}();_,_=g.Repair(ctx,f.ctl)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="repair_attach"{t.Fatalf("%+v %v",j,e)}
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="PREROUTING"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected repeated attach interruption")}}();_,_=g.Resume(ctx,f.ctl)}()
+ j,e=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="repair_attach"{t.Fatalf("phase regressed %+v %v",j,e)}
+ out,e:=g.Resume(ctx,f.ctl);if e!=nil||!out.Complete||out.AddedRules!=0{t.Fatalf("%+v %v",out,e)}
+ if d:=drift.Read(ctx,f.k,st.Kernel.Ledger,st.Kernel.Chains);d.Classification!="intact"{t.Fatal(d)}
+}
