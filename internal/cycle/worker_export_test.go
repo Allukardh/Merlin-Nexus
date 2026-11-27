@@ -65,3 +65,6 @@ func NewCancellationWorkerFixture(t *testing.T)*WorkerFixture{
  if e:=f.ctl.Journal.Save(r);e!=nil{t.Fatal(e)}
  return &WorkerFixture{t,f,files,g,p,f.ctl}
 }
+
+func(f *WorkerFixture)NativeReturnMismatch(v bool){f.f.k.nativeReturnWrong6=v}
+func(f *WorkerFixture)InterruptNextRule6(){f.f.k.crashRule6=true}

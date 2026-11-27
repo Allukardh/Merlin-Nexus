@@ -13,3 +13,14 @@ func TestAdapterRefusesUnwiredOrInconsistentActionBeforeInspection(t *testing.T)
   out,e:=(Adapter{}).Dispatch(context.Background(),v);if e==nil||!strings.Contains(e.Error(),tc.want)||out.Complete{t.Fatalf("%+v %+v %v",tc,out,e)}
  }
 }
+
+func TestAdapterRequiresObservedPendingIdentityForAllRecoveryActions(t *testing.T){
+ for _,action:=range []string{"recover_bootstrap","recover_activation","recover_forward","recover_retirement","recover_retirement_rollback","recover_repair","recover_cycle","recover_intent"}{
+  t.Run(action,func(t *testing.T){
+   sample:=action=="recover_bootstrap"||action=="recover_activation"||action=="recover_forward"
+   w:=Work{Action:action,NeedsSample:sample,Inspection:cycle.LifecycleInspection{Proposal:cycle.LifecycleProposal{Action:action},PendingPhase:"pending"}}
+   out,e:=(Adapter{}).Dispatch(context.Background(),w)
+   if e==nil||!strings.Contains(e.Error(),"pending recovery observation required")||out.Complete{t.Fatal(out,e)}
+  })
+ }
+}

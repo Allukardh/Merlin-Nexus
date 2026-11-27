@@ -61,3 +61,43 @@ func TestWorkerDoesNotCancelOrAcknowledgeExplicitPendingCancellation(t *testing.
  f.Advance(1020);v,e=w.RunOnce(ctx)
  if e!=nil||v.Action!="plan_bootstrap"||!v.CadenceRecorded||*probes!=1||!f.HasState()||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
 }
+
+func TestWorkerObservedRetirementRecoveryRetainsEvent(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewRetirementWorkerFixture(t);w,probes:=worker(t,f)
+ f.Advance(1600);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f);prior:=f.State()
+ f.NativeReturnMismatch(true)
+ v,e:=w.RunOnce(ctx)
+ if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="plan_retirement"||v.CadenceRecorded||*probes!=0||!f.Guarded()||!reflect.DeepEqual(prior,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ j:=f.Journal();if j==nil||j.Phase!="retire_verify"{t.Fatal(j)}
+ _,want,e:=cycle.DecodeRetirement(*j);if e!=nil{t.Fatal(e)}
+ f.NativeReturnMismatch(false);f.Advance(1610)
+ v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_retirement"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.Journal()!=nil||!reflect.DeepEqual(want,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(1620);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}
+
+func TestWorkerObservedRepairRecoveryRetainsEvent(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewWorkerFixture(t,false);w,probes:=worker(t,f)
+ f.Advance(1300);enqueue(t,w,f,schedule.Firewall);before:=mailbox(t,w,f);prior:=f.State()
+ f.Rebuild();f.InterruptNextRule6()
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=w.RunOnce(ctx)}()
+ j:=f.Journal()
+ if j==nil||j.Phase!="repair_rules"||!f.Guarded()||*probes!=0||mailbox(t,w,f)!=before{t.Fatal(j)}
+ f.Advance(1310);v,e:=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_repair"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.Journal()!=nil||!reflect.DeepEqual(prior,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(1320);v,e=w.RunOnce(ctx)
+ if e!=nil||!v.CadenceRecorded||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}
+
+func TestWorkerObservedIntentRecoveryRetainsEvent(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewWorkerFixture(t,false);w,probes:=worker(t,f)
+ f.Advance(1300);f.AddSecond();enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f);prior:=f.State()
+ f.InterruptNextRule6()
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=w.RunOnce(ctx)}()
+ j:=f.Journal();if j==nil||j.Phase!="ipv6"||!f.Guarded()||*probes!=1||mailbox(t,w,f)!=before{t.Fatal(j)}
+ f.Advance(1310);v,e:=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_intent"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=1||f.Journal()!=nil||!reflect.DeepEqual(prior,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(1320);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="plan_intent"||!v.CadenceRecorded||*probes!=2||mailbox(t,w,f).Pending.Reasons!=0||len(f.State().Kernel.Assignments)!=2{t.Fatal(v,e)}
+}
