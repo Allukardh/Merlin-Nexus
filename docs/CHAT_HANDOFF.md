@@ -1,6 +1,6 @@
 # Merlin Nexus — canonical chat handoff
 
-**STABLE — offline forward executor verified — 2026-11-27.** Production gate CLOSED. Original decisions unchanged; larger independent offline batches authorized. One Go executable, one adaptive dual-stack destination, quality-first intentional WAN, gaming-aware transitions, modern profiles, DNS resolved per operator. Native kill switch only if necessary after verified replacement. No ASUS action.
+**PREPARED — multi-host partial removal execution matrix — 2026-11-27.** Production gate CLOSED. Original decisions unchanged; larger independent offline batches authorized. One Go executable, one adaptive dual-stack destination, quality-first intentional WAN, gaming-aware transitions, modern profiles, DNS resolved per operator. Native kill switch only if necessary after verified replacement. No ASUS action.
 
 ## Standing restart instruction
 Read START_HERE.md and docs/WORKING_AGREEMENT.md. All durable decisions and standing offline autonomy are repository-backed; do not ask for the old chat or renewed permission. Continue actual implementation at maximum safe pace in coherent, evidence-backed batches.
@@ -20,3 +20,6 @@ All six explicit forward executor workflows verified full SUCCESS at exact refs.
 
 ## Recovery
 README → STATUS → CONTINUITY_LOG → this file → ROADMAP and ARCHITECTURE. Compare actual HEAD/runs/artifacts; resume first incomplete gate. No secrets/backups in Git. Original known-good bundles and refs preserved (docs/PROVENANCE.md). Preview CLI read-only; do not install/enable as controller.
+
+## Current session PREPARED
+Verified latest main checkpoint 94a8da03a6e11a39ce308e35574d61468cdf15d0 (documentation only), cumulative workflow 46024684891 all steps successful, artifact 15210334804 present with recorded archive digest at exact code SHA. Next atomic action: extend actual simulator execution coverage beyond two hosts, preserving native intent, shared marks, retained WAN and exact ledger/chain assertions. Prefer real bootstrap and adaptive transactions to synthetic committed state; no production or native edits. Reverse restoration and worker dispatch remain separate. Verify new CI and artifact before STABLE; if unavailable leave PREPARED with exact pending ref.
