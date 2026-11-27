@@ -18,7 +18,7 @@ import (
 // the started receipt. The fixture also persists and inspects each reverse
 // receipt; it is not a reverse executor.
 func TestPartialReverseStageAllBoundaries(t *testing.T){
- ctx:=context.Background();f,_,g,p,prior:=partialProofFixture(t,true)
+ ctx:=context.Background();f,files,g,p,prior:=partialProofFixture(t,true)
  v,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||v.Record==nil||v.Plan==nil{t.Fatal(v,e)}
  r:=&abortMutationRunner{k:f.k};g.Runner=r
  r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="del"{r.after=nil;f.k.nativeReturnWrong6=true}}
@@ -73,6 +73,14 @@ func TestPartialReverseStageAllBoundaries(t *testing.T){
   o:=mustObserve()
   rev,e=control.AdvancePartialReverseReceipt(rev,s.Kind+"/"+s.Name,"started");if e!=nil{t.Fatal(e)};rev=persist(rev)
   pending(boundary())
+  if s.Kind=="release_guard"&&s.Name==origin.Firewall.After.Temporary[0].Name{
+   x,e:=control.RecordFingerprint(rev);if e!=nil{t.Fatal(e)}
+   refuse:=func(digest string){t.Helper();n:=f.k.writes;o,e:=g.InspectPendingPartialReverse(ctx,f.ctl,p,digest);if e==nil||o.Plan!=nil||o.EvidenceComplete||o.Restored.Complete||f.k.writes!=n{t.Fatal(o,e)}}
+   refuse("stale")
+   f.k.priorRouteWrong6=true;refuse(x);f.k.priorRouteWrong6=false
+   raw:=files.raw;files.raw=raw+"<0>Other>192.0.2.99>>WGC3";refuse(x);files.raw=raw
+   pending("restored")
+  }
   c:=chains[s.Name]
   switch s.Kind{
   case "restore_rule":
