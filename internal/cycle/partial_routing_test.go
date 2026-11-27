@@ -65,3 +65,36 @@ func TestGenericIntentDispatchCannotBypassPartialEntry(t *testing.T){
   assertPartialDone(t,f,*selected.Removal.Plan)
  }
 }
+
+func TestDirectIntentEntriesRefuseNewPartialRemoval(t *testing.T){
+ ctx:=context.Background()
+ for _,overlay:=range []bool{false,true}{
+  f,files,g,p,prior:=partialProofFixture(t,overlay)
+  s:=intentSample(t,f,p,1900)
+  cur:=discovery.Read(ctx,f.k,files,1900)
+  plan,e:=PrepareIntent(p,integrationBoot,prior,s,cur,prior.LAN,1900)
+  if e!=nil||plan.After==nil{t.Fatal(plan,e)}
+  // The pure historical planner remains able to describe removals,
+  // but its result no longer grants access to the ordinary writer.
+  o:=&intentObserver{g:g,p:p,sample:s,plan:plan}
+  n:=f.k.writes;raw:=files.raw
+  if e=o.ValidateIntentTransition(o.transition());e==nil{t.Fatal("legacy observer admitted removal")}
+  if _,e=o.RecoveryIdentity(ctx);e==nil{t.Fatal("legacy observer issued new identity")}
+  if e=o.Preflight(ctx,o.transition());e==nil{t.Fatal("legacy observer admitted staging")}
+  // Omitting or relabeling the change cannot hide missing membership.
+  forged:=*o;forged.plan.Changes=[]IntentChange{{Kind:"added",IP:"192.0.2.11"}}
+  if e=forged.ValidateIntentTransition(forged.transition());e==nil{t.Fatal("forged change admitted removal")}
+  out,e:=g.Execute(ctx,f.ctl,p,s)
+  if e==nil||out.Committed||out.RolledBack||out.RecoveryRequired{t.Fatal(out,e)}
+  if _,e=g.MetadataGate.Commit(ctx,f.ctl,p,s);e==nil{t.Fatal("metadata accepted removal")}
+  if v,e:=g.ExecuteForward(ctx,f.ctl,p,s,false);e==nil||v.Complete||v.Committed{t.Fatal(v,e)}
+  if f.k.writes!=n||files.raw!=raw{t.Fatal("generic writer mutated state")}
+  if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="plan_partial_removal"{t.Fatal(i,e)}
+  selected,e:=g.InspectPartialEntry(ctx,f.ctl,p,i);if e!=nil||!selected.EvidenceComplete{t.Fatal(selected,e)}
+  v,e:=g.ExecutePartialEntryObserved(ctx,f.ctl,p,selected,ExecutePartialForwardStart)
+  if e!=nil||!v.Complete||!v.Committed{t.Fatal(v,e)}
+  assertPartialDone(t,f,*selected.Removal.Plan)
+ }
+}
