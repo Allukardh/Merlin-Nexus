@@ -42,3 +42,16 @@ func TestMissingGuardAfterExternalRebuildRefusesRelease(t *testing.T){
  n:=f.k.writes
  if _,e:=f.gate.Recover(context.Background(),f.ctl);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("missing guard accepted %v",e)}
 }
+
+func TestPersistedStateBeforeUnguardJournalCanResume(t *testing.T){
+ f:=newRecoveryFixture(t);q,o:=f.bootstrap(t)
+ f.k.crashBinary="iptables"
+ crashRun(t,f,q,o,"-D","FORWARD")
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="unguard"{t.Fatalf("%+v %v",j,e)}
+ // Reproduce the earlier write-ahead phase: the committed file has
+ // already been renamed, but the unguard phase has not been recorded.
+ j.Phase="persist"
+ if e=f.ctl.Journal.Save(*j);e!=nil{t.Fatal(e)}
+ out,e:=f.gate.Recover(context.Background(),f.ctl)
+ if e!=nil||!out.Cleared||out.Side!=control.AfterSide||len(out.Released)!=2{t.Fatalf("%+v %v",out,e)}
+}

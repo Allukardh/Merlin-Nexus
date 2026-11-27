@@ -29,7 +29,9 @@ func(b *backend)ApplyIPv6(context.Context,routing.Transition)error{return b.step
 func(b *backend)Verify(context.Context,routing.Transition)error{return b.step("verify")}
 func(b *backend)Persist(context.Context,routing.Transition)error{return b.step("persist")}
 func(b *backend)Restore(context.Context,routing.Transition)error{return b.step("restore")}
-func(b *backend)Unguard(context.Context,routing.Transition)error{return b.step("unguard")}
+func(b *backend)Unguard(context.Context,routing.Transition)error{
+ if b.fail=="ipv6"{return b.step("rollback_unguard")};return b.step("unguard")
+}
 func(b *backend)Cleanup(context.Context,routing.Transition)error{return b.step("cleanup")}
 
 func setup(t *testing.T)(Controller,*backend,routing.Transition){

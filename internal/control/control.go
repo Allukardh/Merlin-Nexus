@@ -62,6 +62,7 @@ type journalBackend struct{
 	store Store
 	record Record
 	writeFailed bool
+ restored bool
 }
 func(j *journalBackend)step(ctx context.Context,t routing.Transition,phase string,fn func(context.Context,routing.Transition)error)error{
 	j.record.Phase=phase
@@ -78,8 +79,13 @@ func(j *journalBackend)ApplyIPv4(c context.Context,t routing.Transition)error{re
 func(j *journalBackend)ApplyIPv6(c context.Context,t routing.Transition)error{return j.step(c,t,"ipv6",j.Backend.ApplyIPv6)}
 func(j *journalBackend)Verify(c context.Context,t routing.Transition)error{return j.step(c,t,"verify",j.Backend.Verify)}
 func(j *journalBackend)Persist(c context.Context,t routing.Transition)error{return j.step(c,t,"persist",j.Backend.Persist)}
-func(j *journalBackend)Restore(c context.Context,t routing.Transition)error{return j.step(c,t,"restore",j.Backend.Restore)}
-func(j *journalBackend)Unguard(c context.Context,t routing.Transition)error{return j.step(c,t,"unguard",j.Backend.Unguard)}
+func(j *journalBackend)Restore(c context.Context,t routing.Transition)error{
+ err:=j.step(c,t,"restore",j.Backend.Restore);j.restored=err==nil;return err
+}
+func(j *journalBackend)Unguard(c context.Context,t routing.Transition)error{
+ phase:="unguard";if j.restored{phase="rollback_unguard"}
+ return j.step(c,t,phase,j.Backend.Unguard)
+}
 func(j *journalBackend)Cleanup(c context.Context,t routing.Transition)error{return j.step(c,t,"cleanup",j.Backend.Cleanup)}
 
 func(j *journalBackend)recordStage(c firewall.Chain,status string)error{

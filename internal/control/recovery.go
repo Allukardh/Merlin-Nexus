@@ -120,13 +120,13 @@ func(c Controller) RecoverDetached(ctx context.Context,runner systemio.Runner,ga
  return c.recover(ctx,runner,gate,false)
 }
 
-// RecoverCommitted additionally resumes a partially released guard, but only
-// when the exact next committed policy is already active. No route writes.
+// RecoverCommitted resumes release of a verified committed policy or
+// rolls back a known mixed policy under both temporary guards.
 func(c Controller) RecoverCommitted(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
  return c.recover(ctx,runner,gate,true)
 }
 func(r Record)canResumeRelease()bool{
- return r.Phase=="rollback_unguard"||r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
+ return r.Phase=="persist"||r.Phase=="rollback_unguard"||r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
 }
 func(r Record)releaseSide()RecoverySide{if r.Phase=="rollback_unguard"{return BeforeSide};return AfterSide}
 func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease bool)(out RecoveryResult,err error){
@@ -143,6 +143,7 @@ func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate Recov
   out.RolledBack=true
  }
  release:=allowRelease&&rec.canResumeRelease()
+ if release&&rec.releaseSide()==BeforeSide{out.RolledBack=true}
  inspect:=func()(DetachedPlan,error){
   fresh,e:=gate.Identify(ctx,*rec);if e!=nil{return DetachedPlan{},e}
   if fresh!=side{return DetachedPlan{},fmt.Errorf("committed recovery side changed")}
