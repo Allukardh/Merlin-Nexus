@@ -71,8 +71,8 @@ All six prior-session code workflows completed SUCCESS: 45863570269, 45863846102
 - 2ce033d9871b8e498cb04f0231a5df97c0f2db80 / [45930009408](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930009408) — SUCCESS: interrupted redundant-overlay rollback preserving native preference.
 
 ## Preference change with prior overlay and native return groundwork — 2026-11-26
-- 359c2c632d00262e4161736955eaf490abd49830 / [45930546167](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930546167) — in progress at checkpoint: extend preference execution and recovery when exact prior overlay preserves previous route.
-- 9954e31b06da2e650af16ed5ae75fa30f672dc4e / [45930578590](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930578590) — in progress at checkpoint: three-tunnel simulated preference switch, synchronous/interrupted rollback and native-only refusal.
+- 359c2c632d00262e4161736955eaf490abd49830 / [45930546167](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930546167) — SUCCESS: extend preference execution and recovery when exact prior overlay preserves previous route.
+- 9954e31b06da2e650af16ed5ae75fa30f672dc4e / [45930578590](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930578590) — SUCCESS: three-tunnel simulated preference switch, synchronous/interrupted rollback and native-only refusal.
 - f73163acb7b76e68fdbd3123d77c198ef1cd84ea / [45930650238](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45930650238) — in progress at checkpoint: pure native return eligibility and refusal tests; not integrated.
 
 ## Open gates
