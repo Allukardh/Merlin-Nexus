@@ -9,6 +9,7 @@ import (
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/inventory"
+ "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/routing"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
@@ -74,6 +75,10 @@ func PrepareExpandedIdleRelease(p config.AdaptiveProfile,boot string,prior runti
  fp,e:=p.Fingerprint();if e!=nil{return out,e}
  if prior.ProfileFingerprint!=fp||prior.Profile!=p.Name{return out,fmt.Errorf("profile changed")}
  if !current.WAN4.ReadOK||!current.WAN4.Coverage||current.WAN4.Interface==""||!current.WAN6.ReadOK||!current.WAN6.Coverage||current.WAN6.Interface==""{return out,fmt.Errorf("native main coverage unavailable")}
+ if lan.Interface!="br0"{return out,fmt.Errorf("unsupported native LAN interface")}
+ local4,e:=preflight.ConnectedPrefixes(current.WAN4.Raw,lan.Interface,true);if e!=nil{return out,e}
+ local6,e:=preflight.ConnectedPrefixes(current.WAN6.Raw,lan.Interface,false);if e!=nil{return out,e}
+ if len(local4)==0||len(local6)==0||!reflect.DeepEqual(local4,lan.Local4)||!reflect.DeepEqual(local6,lan.Local6){return out,fmt.Errorf("observed connected LAN differs from committed scope")}
  if e=prior.Kernel.Ledger.Verify(current.Rules4,current.Rules6);e!=nil{return out,e}
  for _,h:=range scope.Hosts{
   if e=nativeReturnIdentity(current,h.Assignment);e!=nil{return out,fmt.Errorf("retirement host %s: %w",h.Assignment.IP,e)}

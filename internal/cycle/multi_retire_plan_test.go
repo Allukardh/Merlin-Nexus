@@ -8,6 +8,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/drift"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/inventory"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
@@ -101,8 +102,30 @@ func TestExpandedRetirementRefusals(t *testing.T){
  bad=s;bad.Rules6="0: from all lookup local\n32766: from all lookup main";refuse("missing shared IPv6 rule",a,bad)
  bad=s;bad.WAN6.Coverage=false;refuse("main coverage absent",a,bad)
  bad=s;bad.ObservedAt=1500;refuse("stale observation",a,bad)
+ bad=s;bad.WAN6.Raw="default dev ppp0\n2001:db8:1::/64 dev br0 proto kernel";refuse("changed observed LAN prefix",a,bad)
+ bad=s;bad.Inventory.Reservations=append([]inventory.Reservation(nil),s.Inventory.Reservations...)
+ for i,r:=range bad.Inventory.Reservations{if r.IPv4=="192.0.2.11"{bad.Inventory.Reservations[i].MAC="02:00:00:00:00:99"}}
+ refuse("rebound second identity",a,bad)
+ bad=s;bad.Inventory.VPNRules=append([]inventory.VPNRule(nil),s.Inventory.VPNRules...)
+ bad.Inventory.VPNRules=append(bad.Inventory.VPNRules,inventory.VPNRule{Enabled:true,LocalIPv4:"192.0.2.11",Interface:"wan"})
+ refuse("enabled native policy claims second host",a,bad)
  invalid:=a;invalid.Projection.IPv4Overrides=map[string]string{"192.0.2.10":"main"};refuse("inconsistent overlay",invalid,s)
  // A native rule unrelated to all former managed hosts remains untouched.
  ok:=s;ok.Rules4+="\n11212: from 192.0.2.99 lookup wgc2"
  if _,e:=PrepareExpandedIdleRelease(p,integrationBoot,a,ok,a.LAN,1600);e!=nil{t.Fatal("unrelated native policy rejected",e)}
+}
+
+func TestExpandedRetirementRealMixedPriorRemainsAdvisory(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=removalFixture(t)
+ files.raw="<0>Online>192.0.2.10>>WGC1<0>Other>192.0.2.11>>WGC2"
+ delete(f.k.nativeBase,"192.0.2.11");f.k.now=1900
+ s:=discovery.Read(ctx,f.k,files,1900)
+ n:=f.k.writes
+ q,e:=PrepareExpandedIdleRelease(p,integrationBoot,prior,s,prior.LAN,1900)
+ if e!=nil||q.Scope.Mode!=RetirementForwardOnly||len(q.Scope.Hosts)!=2||!q.Scope.Hosts[0].OwnedIPv4Overlay||q.Scope.Hosts[1].OwnedIPv4Overlay||len(q.Before.Kernel.Ledger.IPv6)!=1{t.Fatal(q,e)}
+ // The existing execution path is deliberately still single-overlay.
+ if v:=ClassifyLifecycle(p,integrationBoot,&prior,nil,s,drift.Report{Classification:"intact"},prior.LAN,1900);v.Action!="blocked"{t.Fatal(v)}
+ if _,e=g.Retire(ctx,f.ctl,p,false);e==nil||f.k.writes!=n{t.Fatal("old executor expanded",e)}
+ if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal("advisory work wrote journal",e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal("state changed",e)}
 }
