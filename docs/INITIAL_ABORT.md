@@ -1,0 +1,23 @@
+# Guarded initial-policy abort
+
+## Scope and decisions
+An interrupted bootstrap or idle activation is not an established active policy. A changed explicit zero selection may eventually permit a distinct explicit forward-only abandonment. Require both guards and complete confirmed creation receipts. Eligible original phases: activate_rules (exact known subset of originally planned IPv6 rules), activate_attach (full ledger and canonical attached final prefix), activate_verify (full ledger and all final jumps). Prepare/guard (possibly partial protection), persist (ambiguous commit), release and cleanup are excluded from this contract. Pre-guard explicit cancellation remains separate. Existing established policy uses retirement. Raw empty/unconfirmed source, identity or LAN migration and changed profile refuse. No automatic rollback or native edit reversal.
+
+Original activation payload and exact fingerprint, original phase and timestamp, boot/profile, absent or idle prior, selected intent and original stage/guard receipts remain immutable. New explicit zero fingerprint, exact initial observed ledger and final attached prefix are separately bound. Abort does not encode or save a synthetic idle record: preserve absent or idle prior unchanged, and allow ordinary later idle reconciliation after successful native proof and cleared journal. No event acknowledgement during abort. Fingerprints are integrity/observation bindings, not authentication against a writer with access to private files.
+
+## Read-only evidence implemented
+PrepareInitialAbort validates canonical original typed payload and exact unchanged prior, fresh changed explicit zero inventory, native selectors and DHCP reservation/usable IPv6 neighbor identity for every originally selected host, connected LAN and main route coverage, known reserved ledger. InspectInitialAbort locks, binds observed journal fingerprint, audits exact original activation shape/native/legacy and repeats native evidence, boot, state and journal after independent VerifyNativeMainAll for every affected host and all usable IPv6 addresses (mark zero). No need for the abandoned VPN target to route. These are local route simulations, not actual packet delivery or firewall acceptance. ApplyEnabled always false; only returns advisory initial_abort_detach record.
+
+## Phase and receipt contract
+| Phase | Ledger | Final jumps | Guards | Receipts |
+| --- | --- | --- | --- | --- |
+| activate_abort_detach | exact initial observed subset | only initially attached prefix, durable attempt before disappearance | both complete attached, first or behind exact final | ordered started/detached |
+| activate_abort_rules | exact known subset of initial ledger | all detached | both first and intact | detach complete |
+| activate_abort_verify | empty | detached | both first | no release attempts |
+| activate_abort_release | empty | detached | each intact until its durable attempt; completed release cannot reappear | ordered started/released |
+| activate_abort_cleanup | empty | detached | both detached | ordered started/removed for exact owned final then temporary objects |
+
+Unattempted cleanup requires complete detached object. Started cleanup can be exact shrinking prefix or absent. Removed object reappearing is foreign/ambiguous, not automatically deleted. Pending structural observer refuses mismatching ledger, attachment, guard or receipt. Pending typed inspection under lock binds current journal fingerprint and original prior/boot/profile/zero scope; repeats native and shape evidence. Verify/release/cleanup also require all-host native mark-zero route proof at empty-ledger boundary. Earlier pending phases are structural only, not permission for release.
+
+## Next executor (not implemented)
+Separate explicit entry, never fall through to legacy activation or retirement. Validate original observed identity and zero intent before journal conversion, repeat audit and native proof under lock. Save receipt before each detach or release/cleanup attempt; verify exact result and save completion. Audit full scope between individual rule deletions. Keep both guards until coherent empty ledger, detached final jumps and native dual-family proof for all affected hosts. Repeat proof before each release and cleanup/final clear. No state save or native write. On failure retain journal and any remaining protection; missing unattempted guard blocks. Actual firmware races are not excluded by Nexus lock, nor is real packet delivery proven. Tests in this batch use manually constructed simulator states; actual writer, interruption matrix, and any worker exposure remain separate. Production gate CLOSED.
