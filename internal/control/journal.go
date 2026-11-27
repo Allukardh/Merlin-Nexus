@@ -37,6 +37,7 @@ type Record struct {
 	Repair *RepairEvidence `json:"repair,omitempty"`
 	Activation *ForwardPayload `json:"activation,omitempty"`
 	Retirement *ForwardPayload `json:"retirement,omitempty"`
+	RetirementMode RetirementMode `json:"retirement_mode,omitempty"`
 	Forward *ForwardPayload `json:"forward,omitempty"`
 	Stages []StageEvidence `json:"stages,omitempty"`
 	Cancellation []StageEvidence `json:"cancellation,omitempty"`

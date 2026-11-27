@@ -15,6 +15,8 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
  o:=forwardObservation{chains:map[string]firewall.Observation{}}
  if e:=r.Validate();e!=nil{return o,e}
  if r.Retirement==nil{return o,fmt.Errorf("not retirement journal")}
+ // Explicit modes are evidence-only until the expanded typed gate is wired.
+ if r.RetirementMode!=""{return o,fmt.Errorf("expanded retirement execution not enabled")}
  a,e:=runner.Run(ctx,"ip","-4","rule","show");if e!=nil{return o,e}
  b,e:=runner.Run(ctx,"ip","-6","rule","show");if e!=nil{return o,e}
  o.plan.Ledger.IPv4,e=knownSubset(kernelrules.V4,a,r.Before.IPv4,nil);if e!=nil{return o,e}

@@ -48,6 +48,7 @@ func ClassifyLifecycle(p config.AdaptiveProfile,boot string,prior *runtime.Recor
   case pending.Activation!=nil&&id.BeforeAbsent:return lifecycle("recover_bootstrap","pending controlled bootstrap",true)
   case pending.Activation!=nil:return lifecycle("recover_activation","pending activation requires its dedicated recovery",true)
   case pending.Retirement!=nil:
+   if pending.RetirementMode!=""{return block("expanded retirement execution not enabled")}
    if strings.HasPrefix(pending.Phase,"retire_rollback"){return lifecycle("recover_retirement_rollback","pending retirement rollback",false)}
    return lifecycle("recover_retirement","pending retirement requires its dedicated recovery",false)
   case pending.Forward!=nil:return lifecycle("recover_forward","pending forward convergence",true)

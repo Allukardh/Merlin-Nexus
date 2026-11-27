@@ -37,6 +37,8 @@ func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,
  if j==nil{return out,nil}
  r:=*j
  if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
+ if r.RetirementMode==RetirementForwardOnly{return fail(fmt.Errorf("forward-only retirement cannot roll back"))}
+ if r.RetirementMode!=""{return fail(fmt.Errorf("expanded retirement rollback not enabled"))}
  switch r.Phase{
  case "retire_rules","retire_detach","retire_verify","retire_rollback","retire_rollback_release","retire_rollback_cleanup":
  default:return fail(fmt.Errorf("retirement rollback phase not eligible"))
