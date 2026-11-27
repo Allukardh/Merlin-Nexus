@@ -71,3 +71,28 @@ func TestPartialSpecialistFailureNeverFallsBack(t *testing.T){
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
  if f.k.writes!=n||files.raw!=raw{t.Fatal("inspection mutated evidence")}
 }
+
+func TestPartialSpecialistRejectsChangedStageWithSameJournal(t *testing.T){
+ ctx:=context.Background()
+ f,_,g,p,_:=partialProofFixture(t,true)
+ a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil{t.Fatal(a,e)}
+ g.Runner=reverseOriginRunner{f.k,false}
+ func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+ g.Runner=f.k
+ origin,x:=expandedPending(t,f,"partial_rules")
+ life,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+ del,e:=origin.PartialRemovalDeletes();if e!=nil||len(del.IPv4)!=1{t.Fatal(del,e)}
+ // Simulate external completion of the already started deletion,
+ // without changing the journal. Both shapes are structurally legal.
+ delete(f.k.rules["-4"],del.IPv4[0].Priority)
+ n:=f.k.writes
+ for _,choice:=range []PartialInspectionChoice{InspectPartialForward,InspectPartialReverseStart}{
+  v,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,choice)
+  if e==nil||!reflect.DeepEqual(v,PartialSpecialistInspection{})||f.k.writes!=n{t.Fatal(v,e)}
+ }
+ fresh,e:=g.MetadataGate.InspectLifecycle(ctx,f.ctl,p)
+ if e!=nil||fresh.Partial==nil||fresh.PendingDigest!=x||reflect.DeepEqual(life.Partial.Stage,fresh.Partial.Stage){t.Fatal(fresh,e)}
+ v,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,fresh,InspectPartialReverseStart)
+ if e!=nil||!v.EvidenceComplete||v.Reverse==nil||v.ApplyEnabled||f.k.writes!=n{t.Fatal(v,e)}
+ if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+}
