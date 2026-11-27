@@ -65,6 +65,8 @@ func exercisePartialReverseMultiRule(t *testing.T,execute bool){
     adds:=0
     r.after=func(cmd string,args []string){
      if cmd!="ip"||len(args)<3||args[1]!="rule"{return}
+     // Full-scope audits intentionally read both rule families.
+     if args[2]=="show"{return}
      if args[2]!="add"||args[0]!="-4"||adds>=len(del.IPv4){t.Fatal("unexpected reverse rule mutation",args)}
      got,e:=kernelrules.ParseReserved(kernelrules.V4,mustRuleRead(t,f,"-4"));if e!=nil{t.Fatal(e)}
      adds++
