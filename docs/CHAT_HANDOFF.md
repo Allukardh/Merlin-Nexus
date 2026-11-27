@@ -1,13 +1,13 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Previous final worker CI 45994752641 SUCCESS. Changed-intent dispatcher and combined worker/adapter simulated kernel CIs full SUCCESS. Cooperative deadline and event ingress retry CI tracked below. Operator permits larger independent offline batches and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — controlled bootstrap and lifecycle integration.** Starting main 6f61c53; deadline/ingress run 45995831139 SUCCESS. Represent actual absent state distinctly, require clean native evidence, reuse guarded activation mechanism only where validated. No live command. Production gate CLOSED. Previous final worker CI 45994752641 SUCCESS. Changed-intent dispatcher and combined worker/adapter simulated kernel CIs full SUCCESS. Cooperative deadline and event ingress retry CI tracked below. Operator permits larger independent offline batches and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main e536f5d3b25e3d193d67a35b97382ed93af2c8d1. Latest code 67e5f83e7598c7c391d39512236e0457c47f3464.
 - f007038f84ea35b5cf0e1dc39d378330d0ef2f81 / [45995441109](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45995441109) — SUCCESS: bound explicit intent selection: metadata/rollback-capable/forward-only, no executor fallback.
 - 8426eddc666b470b976488e42512a69dc9d6fcb5 / [45995519758](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45995519758) — SUCCESS: intent dispatch combined failure/refusal and retry tests.
 - 110ac63fbf6432b6329a01a311c03c2b21fd385c / [45995625397](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45995625397) — SUCCESS: end-to-end worker/adapter with shared simulated kernel: light check, repair, changed intent, forward and activation recovery.
-- 67e5f83e7598c7c391d39512236e0457c47f3464 / [45995831139](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45995831139) — pending at checkpoint: cooperative worker deadline and elapsed status, bounded event ingress lock retries and cancellation tests.
+- 67e5f83e7598c7c391d39512236e0457c47f3464 / [45995831139](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45995831139) — SUCCESS: cooperative worker deadline and elapsed status, bounded event ingress lock retries and cancellation tests.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
