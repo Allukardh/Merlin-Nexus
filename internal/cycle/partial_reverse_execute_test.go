@@ -101,17 +101,31 @@ func TestPartialReverseStopsOnRestoredProofFailure(t *testing.T){
  if !errors.Is(e,control.ErrRecoveryRequired)||result.Committed||result.Complete{t.Fatal(result,e)}
  origin,x:=expandedPending(t,f,"partial_verify")
  observed,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||observed.Plan==nil{t.Fatal(observed,e)}
+ // Global marked-route failure also affects the retained device. Entry
+ // must refuse it and preserve the forward origin without any writes.
+ n:=f.k.writes
  f.k.priorRouteWrong6=true
+ blocked,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
+ if !errors.Is(e,control.ErrRecoveryRequired)||blocked.Complete||f.k.writes!=n{t.Fatal(blocked,e)}
+ if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+ f.k.priorRouteWrong6=false
+ // Fail only the removed host marked route, not the retained route.
+ // This permits structural restoration but must block guard release.
+ rr:=&retirementProofRunner{k:f.k};g.Runner=rr
+ rr.onRoute=func(args []string)(string,bool){
+  if len(args)==10&&args[0]=="-6"&&args[5]=="2001:db8::10"&&args[9]!="0x0"{return args[3]+" dev ppp0",true}
+  return "",false
+ }
  out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
  if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||!f.k.guarded(){t.Fatal(out,e)}
  j,x:=expandedPending(t,f,"partial_reverse_verify")
  if j.PartialRemoval.Reverse==nil||len(j.PartialRemoval.Reverse.Receipts)!=7{t.Fatal(j)}
- n:=f.k.writes
+ n=f.k.writes
  if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
  got,e:=j.PartialReverseOrigin();if e!=nil||!reflect.DeepEqual(got,origin){t.Fatal(got,e)}
  // Repair simulated route evidence only; failed native target stays bad.
- f.k.priorRouteWrong6=false;raw:=files.raw
+ rr.onRoute=nil;raw:=files.raw
  if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Restored||files.raw!=raw{t.Fatal(out,e)}
  assertPartialReverseDone(t,f,prior,*a.Plan)
 }
