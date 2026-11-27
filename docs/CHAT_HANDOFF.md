@@ -1,6 +1,6 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Previous scheduler policy/mailbox CIs 45992145452/45992315512 SUCCESS. Lifecycle inspection, worker and initial adapter full CI SUCCESS; stable cycle bridge vet/unit PASS; final acknowledgement/refusal CI below. Operator permits larger independent offline batches and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — explicit changed-intent dispatch and combined worker fixtures.** Starting main e536f5d; previous completion/refusal CI 45994752641 SUCCESS. Bind one specialist plan, never fall back on executor failure. No live commands. Production gate CLOSED. Previous scheduler policy/mailbox CIs 45992145452/45992315512 SUCCESS. Lifecycle inspection, worker and initial adapter full CI SUCCESS; stable cycle bridge vet/unit PASS; final acknowledgement/refusal CI below. Operator permits larger independent offline batches and later controlled legacy removal. No ASUS actions. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main d81078e8a245d1838011c16491e3b722fec34bf5. Latest code bc64548b96ea83b6eaaaf46bfbc5ddd136d3a4d9.
@@ -8,7 +8,7 @@ Starting main d81078e8a245d1838011c16491e3b722fec34bf5. Latest code bc64548b96ea
 - 6e4cc663007e7816804e974d4d568cccbc2dbeea / [45994253815](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45994253815) — SUCCESS: serialized injected worker with post-inspection and event retention tests.
 - 7692197cad8722e88d56a13a05b434e0e9775834 / [45994418744](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45994418744) — SUCCESS: narrow specialist adapter and light active route simulation.
 - 2383696ee39a723bdeccf0e07874cd4828ba46a1 / [45994631065](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45994631065) — SUCCESS: stable cycle bridge and state-only/structural failover rollback fixtures.
-- bc64548b96ea83b6eaaaf46bfbc5ddd136d3a4d9 / [45994752641](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45994752641) — pending at checkpoint: require committed intent match on completion and dispatch refusal tests.
+- bc64548b96ea83b6eaaaf46bfbc5ddd136d3a4d9 / [45994752641](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45994752641) — SUCCESS: require committed intent match on completion and dispatch refusal tests.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
