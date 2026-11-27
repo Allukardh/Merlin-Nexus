@@ -166,6 +166,20 @@ func(b *Backend) guards(ctx context.Context,p4,p6 int)error{
 	}
 	return nil
 }
+// Recovery can encounter the temporary guard first, or second behind one
+// of our exact final guards. Unknown preceding native rules are unsafe.
+func(b *Backend) recoveryGuards(ctx context.Context)error{
+	for i,c:=range b.plan.Temporary{
+		o,err:=b.driver.Inspect(ctx,c);if err!=nil{return err}
+		if !o.Complete||!o.Attached{return fmt.Errorf("temporary guard missing")}
+		if o.Position==1{continue}
+		if o.Position!=2{return fmt.Errorf("temporary guard not safely ordered")}
+		known:=b.check(ctx,b.after.Chains[i],true,1)==nil
+		if !known&&len(b.before.Chains)>0{known=b.check(ctx,b.before.Chains[i],true,1)==nil}
+		if !known{return fmt.Errorf("unknown rule precedes temporary guard")}
+	}
+	return nil
+}
 func(b *Backend) activate(ctx context.Context,i int)error{
 	if err:=b.driver.AttachFirst(ctx,b.after.Chains[i]);err!=nil{return err}
 	if len(b.before.Chains)>0{if err:=b.driver.Detach(ctx,b.before.Chains[i]);err!=nil{return err}}
@@ -201,7 +215,7 @@ func(b *Backend) Persist(ctx context.Context,_ routing.Transition)error{
 func(b *Backend) Restore(ctx context.Context,_ routing.Transition)error{
 	if b.mutated{
 		// Refuse speculative changes if a native rebuild destroyed guards.
-		if err:=b.guards(ctx,0,0);err!=nil{return err}
+		if err:=b.recoveryGuards(ctx);err!=nil{return err}
 		if err:=kernelrules.Recover(ctx,b.runner,kernelrules.V4,b.after.Ledger.IPv4,b.before.Ledger.IPv4);err!=nil{return err}
 		if err:=kernelrules.Recover(ctx,b.runner,kernelrules.V6,b.after.Ledger.IPv6,b.before.Ledger.IPv6);err!=nil{return err}
 		for i,c:=range b.after.Chains{
@@ -226,7 +240,12 @@ func(b *Backend) Restore(ctx context.Context,_ routing.Transition)error{
 }
 func(b *Backend) Unguard(ctx context.Context,_ routing.Transition)error{
 	if !b.restored&&!b.persisted{return fmt.Errorf("no verified persisted state")}
+	state:=b.after
+	if b.restored{state=b.before}
+	if err:=b.verifyRules(ctx,state.Ledger);err!=nil{return err}
+	if b.mutated{if err:=b.recoveryGuards(ctx);err!=nil{return err}}
 	for _,c:=range b.plan.Temporary{if err:=b.driver.Detach(ctx,c);err!=nil{return err}}
+	for _,c:=range state.Chains{if err:=b.check(ctx,c,true,1);err!=nil{return err}}
 	b.released=true
 	return nil
 }
