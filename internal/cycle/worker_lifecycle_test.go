@@ -205,3 +205,24 @@ func TestWorkerInitialAbortRetainsNewEventDuringDeletion(t *testing.T){
  f.Advance(2010);n:=f.Writes();v,e=w.RunOnce(ctx)
  if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||f.Writes()!=n||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
 }
+
+func TestWorkerInitialAbortCancelledContextAndChangedIntent(t *testing.T){
+ ctx,cancel:=context.WithCancel(context.Background());defer cancel()
+ f:=cycle.NewInitialAbortWorkerFixture(t,false)
+ f.OnInitialAbortRuleDelete(cancel)
+ w,probes:=worker(t,f)
+ f.Advance(2000);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f)
+ v,e:=w.RunOnce(ctx)
+ if !errors.Is(e,context.Canceled)||!errors.Is(e,control.ErrRecoveryRequired)||v.Action!="recover_initial_abort_start"||v.CadenceRecorded||*probes!=0||f.HasState()||!f.Guarded()||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ j:=f.Journal();if j==nil||j.Phase!="activate_abort_rules"{t.Fatal(j)}
+ n:=f.Writes()
+ f.SelectBoth();f.Advance(2010)
+ v,e=w.RunOnce(context.Background())
+ if e!=nil||v.Status!="blocked"||v.Action!="blocked"||v.CadenceRecorded||*probes!=0||f.Writes()!=n||!reflect.DeepEqual(j,f.Journal())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.SelectZero();f.Advance(2020)
+ v,e=w.RunOnce(context.Background())
+ if e!=nil||v.Action!="recover_initial_abort"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.HasState()||f.Journal()!=nil||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.Advance(2030)
+ v,e=w.RunOnce(context.Background())
+ if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}
