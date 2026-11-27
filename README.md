@@ -38,3 +38,5 @@ Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATIO
 Latest forward CI in STATUS. No live controller.
 
 Forward executor initial CI PASS, combined fixtures CI PASS; early recovery latest CI in STATUS. No live mutation command.
+
+[Idle lifecycle](docs/IDLE_LIFECYCLE.md) — explicit zero-selection classification, clean metadata-only idle commit and pure last-host retirement proposal; no retirement/reactivation executor or live command. Raw empty source remains unconfirmed.

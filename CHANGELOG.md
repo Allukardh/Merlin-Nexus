@@ -93,3 +93,8 @@
 - Capture initial attached final chains and ordered guard receipts; resume confirmed stage prefix and absent started creation, never adopt unconfirmed existing objects.
 - Preserve initial rule subset and jump state before guard completion; refuse lost confirmed guards/initial finals and legacy early records.
 - Doctor reports repair guard and initial attachment evidence. CI in STATUS.
+
+### Explicit zero intent and idle lifecycle
+- Classify selected/zero/unconfirmed empty/unavailable/invalid; strict primary fallback only on not-exist.
+- Clean idle state with no owned policy, locked double audit and no probes or kernel writes; doctor identifies idle.
+- Pure last-host retirement proposal with restorable prior overlay and no final chains, dedicated executor/recovery pending. CI in STATUS.
