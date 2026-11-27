@@ -292,3 +292,42 @@ func TestWorkerInitialPartialRequiresExplicitEntry(t *testing.T){
   if e!=nil||after.Proposal.Action!="plan_cycle"||len(f.State().Kernel.Assignments)!=1{t.Fatal(after,e)}
  }
 }
+
+func TestManualPartialContractNeverAcknowledgesWorkerEvents(t *testing.T){
+ ctx:=context.Background()
+ for _,kind:=range []string{"initial","forward","reverse_start","reverse_resume"}{t.Run(kind,func(t *testing.T){
+  var f *cycle.WorkerFixture
+  selection,operation:=cycle.SelectManualPartialInitial,cycle.ManualPartialForwardStart
+  switch kind{
+  case "initial":f=cycle.NewPartialEntryWorkerFixture(t,true)
+  case "forward":f=cycle.NewPartialPendingWorkerFixture(t,false);selection,operation=cycle.SelectManualPartialForward,cycle.ManualPartialForwardResume
+  case "reverse_start":f=cycle.NewPartialPendingWorkerFixture(t,false);selection,operation=cycle.SelectManualPartialReverseStart,cycle.ManualPartialReverseStart
+  case "reverse_resume":f=cycle.NewPartialPendingWorkerFixture(t,true);selection,operation=cycle.SelectManualPartialReverseResume,cycle.ManualPartialReverseResume
+  }
+  w,probes:=worker(t,f)
+  f.Advance(1910);enqueue(t,w,f,schedule.Director)
+  before:=mailbox(t,w,f);n:=f.Writes();prior:=f.State();journal:=f.Journal()
+  life,e:=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile);if e!=nil{t.Fatal(e)}
+  obs,e:=f.Gate.InspectManualPartial(ctx,f.Controller,f.Profile,life,selection)
+  if e!=nil||len(obs.Evidence)==0||obs.Fingerprint==""||f.Writes()!=n{t.Fatal(obs,e)}
+  // A second event is independent of manual work and must survive.
+  f.Advance(1920);enqueue(t,w,f,schedule.Tunnel)
+  newer:=mailbox(t,w,f)
+  if newer.Pending.Generation<=before.Pending.Generation{t.Fatal(newer)}
+  for _,action:=range []string{string(selection),string(operation)}{
+   v,e:=w.Dispatch(ctx,orchestrator.Work{Inspection:life,Action:action})
+   if e==nil||v.Complete||v.Probed||f.Writes()!=n||*probes!=0{t.Fatal(v,e)}
+  }
+  v,e:=w.RunOnce(ctx)
+  if e!=nil||v.Status!="blocked"||v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f)!=newer||!reflect.DeepEqual(f.State(),prior)||!reflect.DeepEqual(f.Journal(),journal){t.Fatal(v,e)}
+  done,e:=f.Gate.ExecuteManualPartial(ctx,f.Controller,f.Profile,operation,obs.Evidence,obs.Fingerprint)
+  if e!=nil||!done.Complete||f.Journal()!=nil||*probes!=0||mailbox(t,w,f)!=newer{t.Fatal(done,e)}
+  if kind=="reverse_start"||kind=="reverse_resume"{
+   if done.Reverse==nil||!done.Reverse.Restored||done.Forward!=nil||!reflect.DeepEqual(f.State(),prior){t.Fatal(done)}
+   life,e=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile);if e!=nil||life.Proposal.Action!="plan_partial_removal"{t.Fatal(life,e)}
+  }else{
+   if done.Forward==nil||!done.Forward.Committed||done.Reverse!=nil||len(f.State().Kernel.Assignments)!=1{t.Fatal(done)}
+   life,e=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile);if e!=nil||life.Proposal.Action!="plan_cycle"{t.Fatal(life,e)}
+  }
+ })}
+}
