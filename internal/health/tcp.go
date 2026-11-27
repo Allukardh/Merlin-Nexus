@@ -18,7 +18,7 @@ type TCPObservation struct{
 }
 func tcpTargets(v4 bool)[]netip.AddrPort{
  if v4{return []netip.AddrPort{netip.MustParseAddrPort("1.1.1.1:443"),netip.MustParseAddrPort("8.8.8.8:443")}}
- return []netip.AddrPort{netip.MustParseAddrPort("[2606:4700:4700::1111]:443"),netip.MustParseAddrPort("[2001:4860:4860::8888]:443")}}
+ return []netip.AddrPort{netip.MustParseAddrPort("[2606:4700:4700::1111]:443"),netip.MustParseAddrPort("[2001:4860:4860::8888]:443")}
 }
 func tcpFamily(ctx context.Context,r systemio.Runner,d probe.TCPDialer,f *FamilyEvidence,v4 bool){
  family:="-6";if v4{family="-4"}
