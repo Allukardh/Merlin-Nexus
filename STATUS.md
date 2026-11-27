@@ -228,7 +228,15 @@ All eleven previous evidence workflows verified SUCCESS. Seven code commits in n
 - b2a51463007130dfb3e3526b51dd5ba3f8dd54fc / [46014798666](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014798666) — SUCCESS: explicit controller and locked inspection helpers.
 - bc77b9af0350807fdae9add751035e9b5755b106 / [46014864826](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014864826) — SUCCESS: typed observed boot/zero/prior/phase binding.
 - 59800b64de5e3346391da209aced4cd3a22343d0 / [46014958125](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46014958125) — SUCCESS: complete abort and repeated interruption tests.
-- 02adcc46fd91e5f14a832da8516e1efc1cdec450 / [46015024870](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015024870) — vet/unit PASS, full CI pending: full scope audit on individual firewall cleanup deletion.
-- 7b1a9ae211fba53e5c65a29ebc9463fe54d57892 / [46015093867](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015093867) — vet/unit PASS, full CI pending: guard loss, native changes and specialist isolation tests.
-- 666e6cde827881f1297b3b988149c44a297d6945 / [46015186985](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015186985) — vet/unit PASS, full CI pending: checked cleanup partial-prefix unit test.
-- 7b1620e02d82ce07cd7106caef9755beddc436be / [46015256974](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015256974) — vet/unit PASS, full CI pending: post-success pre-receipt interruption and idempotent resume tests.
+- 02adcc46fd91e5f14a832da8516e1efc1cdec450 / [46015024870](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015024870) — SUCCESS: full scope audit on individual firewall cleanup deletion.
+- 7b1a9ae211fba53e5c65a29ebc9463fe54d57892 / [46015093867](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015093867) — SUCCESS: guard loss, native changes and specialist isolation tests.
+- 666e6cde827881f1297b3b988149c44a297d6945 / [46015186985](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015186985) — SUCCESS: checked cleanup partial-prefix unit test.
+- 7b1620e02d82ce07cd7106caef9755beddc436be / [46015256974](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46015256974) — SUCCESS: post-success pre-receipt interruption and idempotent resume tests.
+
+## Guarded initial abort lifecycle and Doctor — 2026-11-27
+All seven previous explicit executor workflows verified SUCCESS. Five code commits in new batch:
+- b74774ba87dac4bf7133f06be8ef5399b83a29ae / [46016127626](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016127626) — vet/unit PASS, full CI pending: dedicated pending abort lifecycle and exact scope/shape checks.
+- 5d09f1bc0512a4658177e336cba271d584f067bc / [46016190228](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016190228) — vet/unit PASS, full CI pending: no-sample internal adapter/worker and doctor receipt diagnostics.
+- 314cd04717d1cbdab83f959c4737eda2662f9204 / [46016260814](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016260814) — vet/unit PASS, full CI pending: worker recovery, absent/idle, actual bootstrap failure, reselection and mailbox tests.
+- 7627f0aafe14a70d2d9ddb8aa66af884573ffa24 / [46016321712](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016321712) — vet PASS, full CI pending: doctor read-only diagnostics and ineligible phase/scope tests.
+- 8cf0f74f2c54bc6fae2585a1b1595f97fd481d7a / [46016384302](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46016384302) — CI pending: worker cancelled context and changed selection during pending abort.
