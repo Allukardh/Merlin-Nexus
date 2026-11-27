@@ -8,6 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -16,7 +17,9 @@ jobs:
           cache: false
       - run: go vet ./...
       - run: go test ./...
-      - run: go test -race ./...
+      # The cumulative simulator suite can exceed Go\'s default 10m
+      # package timeout under race instrumentation. Keep every test.
+      - run: go test -race -timeout=25m ./...
       - run: go run ./cmd/nexus plan --input testdata/example-plan.json
       - name: Build offline ARM64 preview
         run: |
