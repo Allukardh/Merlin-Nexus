@@ -8,6 +8,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
@@ -165,4 +166,17 @@ func TestCancelInitialResumeExactPartialPrefix(t *testing.T){
  out,e:=g.CancelInitial(ctx,f.ctl,p,i)
  if e!=nil||!out.Complete||len(out.Removed)!=1{t.Fatal(out,e)}
  assertCancelled(t,f,before)
+}
+
+func TestDoctorCancellationEvidenceReadOnly(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_,_:=cancelFixture(t,false,1)
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ f.k.crashBinary="iptables";f.k.crashOperation="-X";f.k.crashChain="NX4FA"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.CancelInitial(ctx,f.ctl,p,i)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(j,e)}
+ digest,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ r:=doctor.Read(ctx,f.k,g.Files,doctor.Paths{State:f.store.Path,Journal:f.ctl.Journal.Path,Hooks:g.Hooks},f.k.now)
+ if r.Journal!="activate_cancel"||r.JournalFingerprint!=digest||!reflect.DeepEqual(r.CancellationReceipts,j.Cancellation)||r.ChecksPassed||r.ApplyEnabled||f.k.writes!=n{t.Fatal(r)}
+ after,e:=f.ctl.Journal.Load();if e!=nil||!reflect.DeepEqual(j,after){t.Fatal("doctor changed journal",e)}
 }
