@@ -19,14 +19,24 @@ type expandedRetirementGate struct{
  g IntentGate
  c control.Controller
  p config.AdaptiveProfile
+ expected *LifecycleInspection
 }
 func(g IntentGate)expandedGate(c control.Controller,p config.AdaptiveProfile)(expandedRetirementGate,error){
- t:=expandedRetirementGate{g,c,p}
+ t:=expandedRetirementGate{g:g,c:c,p:p}
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""{return t,fmt.Errorf("incomplete expanded retirement adapters")}
  return t,nil
 }
 func(g IntentGate)RetireExpanded(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(control.ForwardResult,error){
  t,e:=g.expandedGate(c,p);if e!=nil{return control.ForwardResult{},e}
+ return c.RetireExpanded(ctx,g.Runner,t)
+}
+// RetireExpandedObserved is the future worker's bound initial entry.
+// It compares its original observation under the writer lock before
+// creating any journal or changing kernel state. No automatic dispatch yet.
+func(g IntentGate)RetireExpandedObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected LifecycleInspection)(control.ForwardResult,error){
+ t,e:=g.expandedGate(c,p);if e!=nil{return control.ForwardResult{},e}
+ if expected.Proposal.Action!="plan_expanded_retirement"||expected.Proposal.ApplyEnabled||expected.Proposal.NeedsSample||expected.PendingPhase!=""||expected.PendingDigest!=""||expected.BootID==""||expected.IntentFingerprint==""||expected.CommittedIntentFingerprint==""||expected.CommittedDigest==""{return control.ForwardResult{},fmt.Errorf("expanded retirement observation required")}
+ t.expected=&expected
  return c.RetireExpanded(ctx,g.Runner,t)
 }
 func(g IntentGate)ResumeExpandedRetirementObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(control.ForwardResult,error){
@@ -42,10 +52,21 @@ func(t expandedRetirementGate)Prepare(ctx context.Context)(control.Record,error)
  v,e:=t.g.inspectExpandedRetirementLocked(ctx,t.c,t.p)
  if e!=nil{return control.Record{},e}
  if v.Record==nil||!v.Routes.Complete{return control.Record{},fmt.Errorf("expanded retirement preparation incomplete")}
+ if t.expected!=nil{
+  a,b,e:=DecodeExpandedRetirement(*v.Record);if e!=nil{return control.Record{},e}
+  if e=t.matchExpected(*v.Record,a,b);e!=nil{return control.Record{},e}
+ }
  return *v.Record,nil
+}
+func(t expandedRetirementGate)matchExpected(r control.Record,a,b runtime.Record)error{
+ if t.expected==nil{return nil}
+ v:=t.expected
+ if v.BootID!=b.BootID||v.IntentFingerprint!=b.IntentFingerprint||v.CommittedDigest!=r.Identity.BeforeDigest||v.CommittedIntentFingerprint!=a.IntentFingerprint||!reflect.DeepEqual(v.LAN,b.LAN){return fmt.Errorf("expanded retirement differs from observed prior or native evidence")}
+ return nil
 }
 func(t expandedRetirementGate)state(ctx context.Context,r control.Record)(a,b runtime.Record,err error){
  a,b,e:=DecodeExpandedRetirement(r);if e!=nil{return a,b,e}
+ if e=t.matchExpected(r,a,b);e!=nil{return a,b,e}
  boot,e:=runtime.BootID(t.g.Files);if e!=nil{return a,b,e};if boot!=a.BootID{return a,b,runtime.ErrDifferentBoot}
  st,e:=t.g.Store.Load(boot);if e!=nil{return a,b,e}
  if _,e=expandedRetirementCommittedSide(r,st);e!=nil{return a,b,e}

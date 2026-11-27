@@ -315,3 +315,35 @@ func TestExpandedEntriesRefuseLegacyRetirement(t *testing.T){
  out,e:=g.ResumeRetirementObserved(ctx,f.ctl,p,x);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
  assertRetired(t,f,files,want)
 }
+
+func TestExpandedRetirementObservedInitialBinding(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=expandedExecutionFixture(t,"mixed")
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ if i.Proposal.Action!="blocked"||i.CommittedDigest==""{t.Fatal(i)}
+ // Future dispatch action is intentionally not yet emitted by classifier.
+ // Exercise binding with the actual observed identities and a test action.
+ i.Proposal=lifecycle("plan_expanded_retirement","test-only expanded proposal",false)
+ n:=f.k.writes
+ for _,mutate:=range []func(*LifecycleInspection){
+  func(v *LifecycleInspection){v.BootID="wrong"},
+  func(v *LifecycleInspection){v.CommittedDigest="wrong"},
+  func(v *LifecycleInspection){v.IntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.CommittedIntentFingerprint="wrong"},
+  func(v *LifecycleInspection){v.LAN.Interface="wrong"},
+  func(v *LifecycleInspection){v.PendingDigest="unexpected"},
+  func(v *LifecycleInspection){v.Proposal.NeedsSample=true},
+ }{
+  v:=i;mutate(&v)
+  if out,e:=g.RetireExpandedObserved(ctx,f.ctl,p,v);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
+ }
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ files.raw+="<0>Unrelated>192.0.2.99>>WGC3"
+ if out,e:=g.RetireExpandedObserved(ctx,f.ctl,p,i);e==nil||out.Complete||f.k.writes!=n{t.Fatal("changed native observation accepted",out,e)}
+ files.raw=expandedZero;f.k.now=1910
+ q,e:=g.InspectExpandedRetirement(ctx,f.ctl,p);if e!=nil||q.Record==nil{t.Fatal(q,e)}
+ _,want,e:=DecodeExpandedRetirement(*q.Record);if e!=nil{t.Fatal(e)}
+ out,e:=g.RetireExpandedObserved(ctx,f.ctl,p,i)
+ if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+ assertExpandedIdle(t,f,files,want)
+}
