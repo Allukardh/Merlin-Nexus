@@ -6,7 +6,6 @@ import (
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
- "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
 )
