@@ -95,12 +95,25 @@ func observeRetirementShape(ctx context.Context,runner systemio.Runner,r Record)
 // A failure leaves durable evidence and may retain temporary protection.
 // Rollback is a separate entry; no native Director writes.
 func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(ForwardResult,error){
- return c.retire(ctx,runner,g,resume,nil)
+ return c.retire(ctx,runner,g,resume,nil,false)
 }
 func(c Controller)ResumeRetirementObserved(ctx context.Context,runner systemio.Runner,g ForwardGate,digest string)(ForwardResult,error){
- return c.retire(ctx,runner,g,true,&digest)
+ return c.retire(ctx,runner,g,true,&digest,false)
 }
-func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool,digest *string)(out ForwardResult,err error){
+// ExpandedRetirementGate adds a coherent prior route proof at the guarded
+// cutover boundary. The explicit entries are internal; legacy calls never
+// consume an expanded record.
+type ExpandedRetirementGate interface{
+ ForwardGate
+ VerifyCutover(context.Context,Record)error
+}
+func(c Controller)RetireExpanded(ctx context.Context,runner systemio.Runner,g ExpandedRetirementGate)(ForwardResult,error){
+ return c.retire(ctx,runner,g,false,nil,true)
+}
+func(c Controller)ResumeExpandedRetirementObserved(ctx context.Context,runner systemio.Runner,g ExpandedRetirementGate,digest string)(ForwardResult,error){
+ return c.retire(ctx,runner,g,true,&digest,true)
+}
+func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool,digest *string,expanded bool)(out ForwardResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("retirement adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -117,10 +130,24 @@ func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGat
   r,e=g.Prepare(ctx);if e!=nil{return out,e}
   if r.Phase!="retire_prepare"||len(r.Stages)!=0{return out,fmt.Errorf("invalid retirement proposal")}
  }
- check:=func()(forwardObservation,error){o,e:=observeRetirement(ctx,runner,r);if e!=nil{return o,e};return o,g.Audit(ctx,r,o.plan)}
+ if expanded!=(r.RetirementMode!=""){return fail(fmt.Errorf("retirement execution mode mismatch; expanded retirement execution not enabled through legacy entry"))}
+ observe:=func(v Record)(forwardObservation,error){
+  if expanded{
+   x,e:=InspectExpandedRetirementStage(ctx,runner,v)
+   return forwardObservation{plan:x.Plan,chains:x.Chains},e
+  }
+  return observeRetirement(ctx,runner,v)
+ }
+ check:=func()(forwardObservation,error){o,e:=observe(r);if e!=nil{return o,e};return o,g.Audit(ctx,r,o.plan)}
+ cutover:=func()error{
+  if !expanded{return nil}
+  if e:=g.(ExpandedRetirementGate).VerifyCutover(ctx,r);e!=nil{return e}
+  _,e:=check();return e
+ }
  phase:=func(p string)error{r.Phase=p;return c.Journal.Save(r)}
  d:=firewall.Driver{Runner:runner}
  if _,e=check();e!=nil{if resume{return fail(e)};return out,e}
+ if expanded&&(r.Phase=="retire_prepare"||r.Phase=="retire_guard"){if e=cutover();e!=nil{if resume{return fail(e)};return out,e}}
  if !resume{if e=c.Journal.Save(r);e!=nil{return out,e}}
  if r.Phase=="retire_prepare"{
   for i,v:=range r.Firewall.After.Temporary{
@@ -155,13 +182,27 @@ func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGat
    if e=c.Journal.Save(r);e!=nil{return fail(e)}
   }
   if _,e=check();e!=nil{return fail(e)}
+  if e=cutover();e!=nil{return fail(e)}
   if e=phase("retire_rules");e!=nil{return fail(e)}
  }
  if r.Phase=="retire_rules"{
+  if expanded{
+   o,e:=check();if e!=nil{return fail(e)}
+   if reflect.DeepEqual(o.plan.Ledger,r.Before){if e=cutover();e!=nil{return fail(e)}}
+  }
   for _,f:=range []kernelrules.Family{kernelrules.V4,kernelrules.V6}{
    o,e:=check();if e!=nil{return fail(e)}
    live:=o.plan.Ledger.IPv4;if f==kernelrules.V6{live=o.plan.Ledger.IPv6}
-   if e=kernelrules.Reconcile(ctx,runner,f,live,nil);e!=nil{return fail(e)}
+   if expanded{
+    // Re-audit the entire protected scope before each individual deletion.
+    for len(live)>0{
+     want:=append([]kernelrules.Rule(nil),live[1:]...)
+     if e=kernelrules.Reconcile(ctx,runner,f,live,want);e!=nil{return fail(e)}
+     o,e=check();if e!=nil{return fail(e)}
+     live=o.plan.Ledger.IPv4;if f==kernelrules.V6{live=o.plan.Ledger.IPv6}
+     if !reflect.DeepEqual(live,want){return fail(fmt.Errorf("retirement ledger changed between deletions"))}
+    }
+   }else if e=kernelrules.Reconcile(ctx,runner,f,live,nil);e!=nil{return fail(e)}
   }
   if _,e=check();e!=nil{return fail(e)}
   if e=phase("retire_detach");e!=nil{return fail(e)}
@@ -177,6 +218,7 @@ func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGat
  if r.Phase=="retire_verify"||r.Phase=="retire_persist"{
   if _,e=check();e!=nil{return fail(e)}
   if e=g.Verify(ctx,r);e!=nil{return fail(e)}
+  if expanded{if _,e=check();e!=nil{return fail(e)}}
   if e=phase("retire_persist");e!=nil{return fail(e)}
   if e=g.Persist(ctx,r);e!=nil{return fail(e)}
   out.Committed=true
@@ -187,6 +229,7 @@ func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGat
   for _,v:=range r.Firewall.After.Temporary{
    if _,e=check();e!=nil{return fail(e)}
    if e=g.Verify(ctx,r);e!=nil{return fail(e)}
+   if expanded{if _,e=check();e!=nil{return fail(e)}}
    if e=d.Detach(ctx,v);e!=nil{return fail(e)}
   }
   if _,e=check();e!=nil{return fail(e)}
@@ -197,10 +240,12 @@ func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGat
  for _,v:=range append(append([]firewall.Chain{},r.Firewall.Before...),r.Firewall.After.Temporary...){
   if _,e=check();e!=nil{return fail(e)}
   if e=g.Verify(ctx,r);e!=nil{return fail(e)}
+  if expanded{if _,e=check();e!=nil{return fail(e)}}
   if e=d.RemoveDetached(ctx,v);e!=nil{return fail(e)}
  }
  o,e:=check();if e!=nil{return fail(e)}
  if len(o.plan.Observed)!=0{return fail(fmt.Errorf("retirement objects remain"))}
+ if expanded{if e=g.Verify(ctx,r);e!=nil{return fail(e)};if _,e=check();e!=nil{return fail(e)}}
  if e=c.Journal.clear();e!=nil{return fail(e)}
  out.Complete=true
  return out,nil

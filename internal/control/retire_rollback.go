@@ -22,12 +22,15 @@ type RetirementRollbackResult struct{
 // It does not reverse the operator's native zero selection. A later
 // cycle must reconcile it again. No rollback after idle persistence.
 func(c Controller)RollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate)(RetirementRollbackResult,error){
- return c.rollbackRetirement(ctx,runner,g,nil)
+ return c.rollbackRetirement(ctx,runner,g,nil,false)
 }
 func(c Controller)RollbackRetirementObserved(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest string)(RetirementRollbackResult,error){
- return c.rollbackRetirement(ctx,runner,g,&digest)
+ return c.rollbackRetirement(ctx,runner,g,&digest,false)
 }
-func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest *string)(out RetirementRollbackResult,err error){
+func(c Controller)RollbackExpandedRetirementObserved(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest string)(RetirementRollbackResult,error){
+ return c.rollbackRetirement(ctx,runner,g,&digest,true)
+}
+func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest *string,expanded bool)(out RetirementRollbackResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("retirement rollback adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -38,12 +41,16 @@ func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,
  r:=*j
  if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
  if r.RetirementMode==RetirementForwardOnly{return fail(fmt.Errorf("forward-only retirement cannot roll back"))}
- if r.RetirementMode!=""{return fail(fmt.Errorf("expanded retirement rollback not enabled"))}
+ if expanded!=(r.RetirementMode==RetirementRestorable){return fail(fmt.Errorf("expanded retirement rollback mode mismatch"))}
  switch r.Phase{
  case "retire_rules","retire_detach","retire_verify","retire_rollback","retire_rollback_release","retire_rollback_cleanup":
  default:return fail(fmt.Errorf("retirement rollback phase not eligible"))
  }
- check:=func()(forwardObservation,error){o,e:=observeRetirement(ctx,runner,r);if e!=nil{return o,e};return o,g.Audit(ctx,r,o.plan)}
+ observe:=func(v Record)(forwardObservation,error){
+  if expanded{x,e:=InspectExpandedRetirementStage(ctx,runner,v);return forwardObservation{plan:x.Plan,chains:x.Chains},e}
+  return observeRetirement(ctx,runner,v)
+ }
+ check:=func()(forwardObservation,error){o,e:=observe(r);if e!=nil{return o,e};return o,g.Audit(ctx,r,o.plan)}
  phase:=func(p string)error{r.Phase=p;return c.Journal.Save(r)}
  if _,e=check();e!=nil{return fail(e)}
  if r.Phase=="retire_rules"||r.Phase=="retire_detach"||r.Phase=="retire_verify"{
@@ -64,15 +71,17 @@ func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,
   // Verify the candidate coherent prior state before recording release.
   if _,e=check();e!=nil{return fail(e)}
   candidate:=r;candidate.Phase="retire_rollback_release"
-  o,e:=observeRetirement(ctx,runner,candidate);if e!=nil{return fail(e)}
+  o,e:=observe(candidate);if e!=nil{return fail(e)}
   if e=g.Audit(ctx,candidate,o.plan);e!=nil{return fail(e)}
   if e=g.VerifyPrior(ctx,candidate);e!=nil{return fail(e)}
+  if expanded{if _,e=check();e!=nil{return fail(e)}}
   if e=phase(candidate.Phase);e!=nil{return fail(e)}
  }
  if r.Phase=="retire_rollback_release"{
   for _,v:=range r.Firewall.After.Temporary{
    if _,e=check();e!=nil{return fail(e)}
    if e=g.VerifyPrior(ctx,r);e!=nil{return fail(e)}
+   if expanded{if _,e=check();e!=nil{return fail(e)}}
    out.Restored=true
    if e=d.Detach(ctx,v);e!=nil{return fail(e)}
   }
@@ -83,6 +92,7 @@ func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,
  for _,v:=range r.Firewall.After.Temporary{
   if _,e=check();e!=nil{return fail(e)}
   if e=g.VerifyPrior(ctx,r);e!=nil{return fail(e)}
+  if expanded{if _,e=check();e!=nil{return fail(e)}}
   out.Restored=true
   if e=d.RemoveDetached(ctx,v);e!=nil{return fail(e)}
  }
