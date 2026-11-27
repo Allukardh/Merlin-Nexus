@@ -9,7 +9,6 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
- "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 
 func TestForwardNativeBaseProposalAndJournal(t *testing.T){
