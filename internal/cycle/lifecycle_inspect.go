@@ -97,13 +97,17 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
  if j!=nil&&j.PartialRemoval!=nil{
   diagnostic,e:=inspectPartialLifecycle(ctx,g.Runner,p,boot,prior,*j,next,audit.LAN,now,live,observed);if e!=nil{return block(e.Error())}
+  // Recheck both removed and retained identity, even after persistence.
+  q,e:=DecodePartialRemoval(*j);if e!=nil{return block(e.Error())}
+  latest:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
+  if !samePartialNative(next,latest,q.Before)||latest.ObservedAt<next.ObservedAt{return block("partial lifecycle native evidence changed")}
+  again,e:=inspectPartialLifecycle(ctx,g.Runner,p,boot,prior,*j,latest,audit.LAN,latest.ObservedAt,live,observed)
+  if e!=nil||!reflect.DeepEqual(diagnostic,again){return block(fmt.Sprintf("partial lifecycle evidence changed: %v",e))}
   // A final identity check follows the additional structural reads.
   b,e:=runtime.BootID(g.Files);if e!=nil{return out,e};if b!=boot{return out,runtime.ErrDifferentBoot}
   st,e:=g.Store.Load(boot);if e!=nil{return out,e}
   saved,e:=c.Journal.Load();if e!=nil{return out,e}
   if !reflect.DeepEqual(st,prior)||!reflect.DeepEqual(saved,j){return block("partial lifecycle identity changed")}
-  latest:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
-  if !samePartialNative(next,latest,*prior)||latest.ObservedAt<next.ObservedAt{return block("partial lifecycle native evidence changed")}
   if e=ctx.Err();e!=nil{return out,e}
   out.Partial=diagnostic
   return out,nil
