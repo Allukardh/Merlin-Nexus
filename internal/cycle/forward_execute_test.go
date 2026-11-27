@@ -89,3 +89,49 @@ func TestForwardLostGuardAndStaleSampleRefusal(t *testing.T){
  n=f.k.writes
  if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("lost guard accepted",e)}
 }
+
+func TestForwardSharedRuleAndRetainedClient(t *testing.T){
+ ctx:=context.Background();f,files,g,p:=intentExecutionFixture(t)
+ const retained="<1>Other>192.0.2.11>>WGC1"
+ files.raw=firstHost+retained;f.k.nativeBase["192.0.2.11"]="wgc1"
+ s:=intentSample(t,f,p,1300)
+ v,e:=g.Execute(ctx,f.ctl,p,s);if e!=nil||!v.Committed{t.Fatalf("addition %+v %v",v,e)}
+ prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil||len(prior.Kernel.Ledger.IPv6)!=1{t.Fatalf("prior %+v %v",prior,e)}
+ files.raw="<1>Online>192.0.2.10>>WGC2"+retained;f.k.nativeBase["192.0.2.10"]="wgc2"
+ s=intentSample(t,f,p,1600);f.k.fail6=true
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,false);!errors.Is(e,control.ErrRecoveryRequired){t.Fatalf("expected incomplete rule convergence %v",e)}
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(e)}
+ _,want,e:=DecodeForward(*j);if e!=nil{t.Fatal(e)}
+ if !reflect.DeepEqual(j.Firewall.After.AffectedMACs,[]string{"02:00:00:00:00:10"})||!reflect.DeepEqual(want.Decisions["192.0.2.11"],prior.Decisions["192.0.2.11"])||want.Kernel.Assignments[1]!=prior.Kernel.Assignments[1]{t.Fatal("retained device changed")}
+ saved:=f.k.rules["-6"][12101];if saved==nil{t.Fatal("shared rule removed")}
+ delete(f.k.rules["-6"],12101);n:=f.k.writes
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("missing shared rule accepted %v",e)}
+ f.k.rules["-6"][12101]=saved
+ out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true);if e!=nil||!out.Committed||!out.Complete{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
+ if !reflect.DeepEqual(f.k.rules["-6"][12101],saved){t.Fatal("shared rule changed")}
+}
+func TestForwardPersistedBeforeReleaseJournalResume(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="iptables";f.k.crashOperation="-D";f.k.crashChain="FORWARD";f.k.crashJump="NX4TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="forward_release"{t.Fatalf("%+v %v",j,e)}
+ _,want,e:=DecodeForward(*j);if e!=nil{t.Fatal(e)}
+ // Reproduce a crash after state rename and before phase write-ahead.
+ j.Phase="forward_persist"
+ if e=f.ctl.Journal.Save(*j);e!=nil{t.Fatal(e)}
+ out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true)
+ if e!=nil||!out.Committed||!out.Complete{t.Fatalf("%+v %v",out,e)}
+ assertForwardCommit(t,f,want)
+}
+func TestForwardPartialGuardRemainsGated(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="forward_guard"{t.Fatalf("%+v %v",j,e)}
+ n:=f.k.writes
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,true);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("partial guard resumed %v",e)}
+ if _,e=g.ExecuteForward(ctx,f.ctl,p,s,false);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatalf("new writer accepted %v",e)}
+}
