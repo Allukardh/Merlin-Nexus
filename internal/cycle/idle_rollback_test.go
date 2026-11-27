@@ -82,3 +82,29 @@ func TestRetirementRollbackBeforePolicyWritesRefused(t *testing.T){
  st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!reflect.DeepEqual(*st,prior){t.Fatal("prior changed",e)}
  x,_:=runtime.Digest(prior);y,_:=runtime.Digest(*st);if x!=y{t.Fatal("digest changed")}
 }
+
+func TestRetirementRollbackFromMixedRuleDeletion(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=retireFixture(t)
+ f.k.crashDelete6=true
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected delete interruption")}}();_,_=g.Retire(ctx,f.ctl,p,false)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="retire_rules"||len(f.k.rules["-4"])!=0||len(f.k.rules["-6"])!=1{t.Fatalf("mixed deletion %+v %v",j,e)}
+ out,e:=g.RollbackRetirement(ctx,f.ctl,p)
+ if e!=nil||!out.Restored||!out.Complete{t.Fatalf("%+v %v",out,e)}
+ assertRepairExact(t,f,prior)
+ if files.raw!="<0>Online>192.0.2.10>>WGC1"{t.Fatal("native edit reverted")}
+}
+func TestRetirementRollbackRequiresPriorRouteProof(t *testing.T){
+ ctx:=context.Background();f,_,g,p,prior:=retireFixture(t)
+ f.k.nativeReturnWrong6=true
+ if _,e:=g.Retire(ctx,f.ctl,p,false);!errors.Is(e,control.ErrRecoveryRequired){t.Fatal(e)}
+ f.k.priorRouteWrong6=true
+ out,e:=g.RollbackRetirement(ctx,f.ctl,p)
+ if !errors.Is(e,control.ErrRecoveryRequired)||out.Restored||out.Complete||!f.k.guarded(){t.Fatalf("unverified prior release %+v %v",out,e)}
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="retire_rollback"{t.Fatalf("%+v %v",j,e)}
+ n:=f.k.writes
+ if _,e=g.RollbackRetirement(ctx,f.ctl,p);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n{t.Fatal("unverified prior mutated on retry",e)}
+ f.k.priorRouteWrong6=false
+ out,e=g.RollbackRetirement(ctx,f.ctl,p)
+ if e!=nil||!out.Restored||!out.Complete{t.Fatalf("%+v %v",out,e)}
+ assertRepairExact(t,f,prior)
+}

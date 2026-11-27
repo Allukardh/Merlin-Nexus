@@ -48,6 +48,8 @@ type fullKernel struct{
  crashBinary string
  crashJump string
  crashRule6 bool
+ crashDelete6 bool
+ priorRouteWrong6 bool
  nativeBase map[string]string
 }
 func newFull(t *testing.T)*fullKernel{
@@ -122,6 +124,7 @@ func(k *fullKernel)ip(a []string)(string,error){
    if family=="-6"&&k.fail6{k.fail6=false;return "",errors.New("injected IPv6 write failure")}
    if _,ok:=rules[n];ok{return "",errors.New("priority occupied")};rules[n]=append([]string(nil),a[5:]...)
   case "del":
+   if family=="-6"&&k.crashDelete6{k.crashDelete6=false;panic("simulated interruption")}
    if strings.Join(rules[n]," ")!=strings.Join(a[5:]," "){return "",errors.New("unknown exact rule")};delete(rules,n)
   default:return "",errors.New("unexpected policy operation")
   }
@@ -151,6 +154,7 @@ func(k *fullKernel)ip(a []string)(string,error){
   }else{
    table="main"
    if len(a)!=10||a[8]!="mark"{return "",errors.New("missing IPv6 mark")}
+   if a[9]!="0x0"&&k.priorRouteWrong6{return a[3]+" dev ppp0",nil}
    if a[9]=="0x0"&&k.nativeReturnWrong6{return a[3]+" dev wgc1 table wgc1",nil}
    for _,row:=range rules{if len(row)==6&&strings.HasPrefix(row[3],a[9]+"/"){table=row[len(row)-1]}}
   }
