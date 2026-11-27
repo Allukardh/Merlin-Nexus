@@ -8,3 +8,5 @@ Committed drift diagnosis now reports missing rules and absent/detached chains s
 Forward journals now expose journal_guards with ordered recorded insertion status and observed chain shape/jump, distinguishing missing confirmed and unrecorded jumps. This is diagnostic only; it does not validate full parent order or authorize recovery. The command remains read-only.
 
 Repair journals also expose journal_guards and repair_initial_attached (when nonempty). These are historical receipt and observation diagnostics only; they do not authorize automatic recovery. Older repair journals report legacy-unrecorded guards.
+
+Initial-policy cancellation diagnostics expose journal_fingerprint (validated record at read time) and cancellation_receipts (recorded deletion attempts/completions). A pending activate_cancel is explicitly reported as requiring operator-directed completion; no automatic recovery authorization. Doctor remains read-only, not a coherent locked recovery authorization; specialist revalidates all evidence under lock. Tests and CI in STATUS.
