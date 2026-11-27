@@ -14,7 +14,7 @@ import(
 )
 
 // expandedRetirementGate is used only by explicit internal controller
-// entries. No worker, CLI, hook or scheduler dispatches them yet.
+// entries and the internal worker. No live CLI, hook or scheduler dispatch.
 type expandedRetirementGate struct{
  g IntentGate
  c control.Controller
@@ -30,9 +30,9 @@ func(g IntentGate)RetireExpanded(ctx context.Context,c control.Controller,p conf
  t,e:=g.expandedGate(c,p);if e!=nil{return control.ForwardResult{},e}
  return c.RetireExpanded(ctx,g.Runner,t)
 }
-// RetireExpandedObserved is the future worker's bound initial entry.
+// RetireExpandedObserved is the worker's bound initial entry.
 // It compares its original observation under the writer lock before
-// creating any journal or changing kernel state. No automatic dispatch yet.
+// creating any journal or changing kernel state.
 func(g IntentGate)RetireExpandedObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected LifecycleInspection)(control.ForwardResult,error){
  t,e:=g.expandedGate(c,p);if e!=nil{return control.ForwardResult{},e}
  if expected.Proposal.Action!="plan_expanded_retirement"||expected.Proposal.ApplyEnabled||expected.Proposal.NeedsSample||expected.PendingPhase!=""||expected.PendingDigest!=""||expected.BootID==""||expected.IntentFingerprint==""||expected.CommittedIntentFingerprint==""||expected.CommittedDigest==""{return control.ForwardResult{},fmt.Errorf("expanded retirement observation required")}
@@ -46,6 +46,41 @@ func(g IntentGate)ResumeExpandedRetirementObserved(ctx context.Context,c control
 func(g IntentGate)RollbackExpandedRetirementObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(control.RetirementRollbackResult,error){
  t,e:=g.expandedGate(c,p);if e!=nil{return control.RetirementRollbackResult{},e}
  return c.RollbackExpandedRetirementObserved(ctx,g.Runner,t,digest)
+}
+
+// The first audit of recovery additionally binds the observed committed
+// side. Later phase transitions may legitimately persist the idle side;
+// do not compare the initial committed digest after that transition.
+type boundExpandedRecoveryGate struct{
+ expandedRetirementGate
+ observation LifecycleInspection
+ checked bool
+}
+func(t *boundExpandedRecoveryGate)Audit(ctx context.Context,r control.Record,live control.DetachedPlan)error{
+ if !t.checked{
+  a,b,e:=t.state(ctx,r);if e!=nil{return e}
+  v:=t.observation
+  if v.PendingPhase!=r.Phase||v.BootID!=a.BootID||v.IntentFingerprint!=b.IntentFingerprint||!reflect.DeepEqual(v.LAN,b.LAN){return fmt.Errorf("expanded recovery observation changed")}
+  st,e:=t.g.Store.Load(a.BootID);if e!=nil{return e};if st==nil{return fmt.Errorf("missing committed recovery state")}
+  x,e:=runtime.Digest(*st);if e!=nil{return e}
+  if x!=v.CommittedDigest||st.IntentFingerprint!=v.CommittedIntentFingerprint{return fmt.Errorf("expanded recovery committed side changed")}
+ }
+ if e:=t.expandedRetirementGate.Audit(ctx,r,live);e!=nil{return e}
+ t.checked=true
+ return nil
+}
+func(g IntentGate)boundExpandedRecovery(c control.Controller,p config.AdaptiveProfile,v LifecycleInspection,action string)(*boundExpandedRecoveryGate,error){
+ t,e:=g.expandedGate(c,p);if e!=nil{return nil,e}
+ if v.Proposal.Action!=action||v.Proposal.ApplyEnabled||v.Proposal.NeedsSample||v.PendingPhase==""||v.PendingDigest==""||v.BootID==""||v.CommittedDigest==""||v.CommittedIntentFingerprint==""||v.IntentFingerprint==""{return nil,fmt.Errorf("expanded recovery observation required")}
+ return &boundExpandedRecoveryGate{expandedRetirementGate:t,observation:v},nil
+}
+func(g IntentGate)ResumeExpandedRetirementBound(ctx context.Context,c control.Controller,p config.AdaptiveProfile,v LifecycleInspection)(control.ForwardResult,error){
+ t,e:=g.boundExpandedRecovery(c,p,v,"recover_expanded_retirement");if e!=nil{return control.ForwardResult{},e}
+ return c.ResumeExpandedRetirementObserved(ctx,g.Runner,t,v.PendingDigest)
+}
+func(g IntentGate)RollbackExpandedRetirementBound(ctx context.Context,c control.Controller,p config.AdaptiveProfile,v LifecycleInspection)(control.RetirementRollbackResult,error){
+ t,e:=g.boundExpandedRecovery(c,p,v,"recover_expanded_retirement_rollback");if e!=nil{return control.RetirementRollbackResult{},e}
+ return c.RollbackExpandedRetirementObserved(ctx,g.Runner,t,v.PendingDigest)
 }
 
 func(t expandedRetirementGate)Prepare(ctx context.Context)(control.Record,error){

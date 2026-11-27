@@ -62,8 +62,8 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "recover_retirement":var v control.ForwardResult;v,err=g.ResumeRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Committed
  case "recover_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Restored
  case "plan_expanded_retirement":var v control.ForwardResult;v,err=g.RetireExpandedObserved(ctx,c,p,expected);done=v.Complete&&v.Committed
- case "recover_expanded_retirement":var v control.ForwardResult;v,err=g.ResumeExpandedRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Committed
- case "recover_expanded_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackExpandedRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Restored
+ case "recover_expanded_retirement":var v control.ForwardResult;v,err=g.ResumeExpandedRetirementBound(ctx,c,p,expected);done=v.Complete&&v.Committed
+ case "recover_expanded_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackExpandedRetirementBound(ctx,c,p,expected);done=v.Complete&&v.Restored
  case "plan_bootstrap","recover_bootstrap":var v control.ForwardResult;v,err=g.Bootstrap(ctx,c,p,sample,w.Action=="recover_bootstrap",expected);done=v.Complete&&v.Committed
  case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.ActivateObserved(ctx,c,p,sample,w.Action=="recover_activation",expected);done=v.Complete&&v.Committed
  case "recover_forward":var v control.ForwardResult;v,err=g.ResumeForwardObserved(ctx,c,p,sample,expected.PendingDigest);done=v.Complete&&v.Committed
