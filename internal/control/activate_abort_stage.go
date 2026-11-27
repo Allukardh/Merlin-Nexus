@@ -10,8 +10,8 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
-// InspectPendingInitialAbortStage is structural evidence only. No writer
-// is connected to these phases. Caller must independently decode the
+// InspectPendingInitialAbortStage is structural evidence only. The explicit
+// controller must also call its typed audit gate. Caller must independently decode the
 // original typed record and prove fresh zero intent, state and all hosts.
 func InspectPendingInitialAbortStage(ctx context.Context,runner systemio.Runner,r Record)(out InitialAbortStageInspection,err error){
  if runner==nil||r.InitialAbort==nil||!IsInitialAbortPhase(r.Phase){return out,fmt.Errorf("pending initial abort required")}
