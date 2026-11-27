@@ -47,3 +47,17 @@ func TestWorkerEventArrivingDuringRealAdapterSample(t *testing.T){
  v,e:=w.RunOnce(ctx);if e!=nil||!v.CadenceRecorded||!f.HasState(){t.Fatal(v,e)}
  m:=mailbox(t,w,f);if m.Pending.Generation!=2||m.Pending.Reasons!=schedule.Startup|schedule.Tunnel{t.Fatal("event lost",m)}
 }
+
+func TestWorkerDoesNotCancelOrAcknowledgeExplicitPendingCancellation(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewCancellationWorkerFixture(t);w,probes:=worker(t,f)
+ f.Advance(1010);enqueue(t,w,f,schedule.Startup);before:=mailbox(t,w,f);n:=f.Writes()
+ v,e:=w.RunOnce(ctx)
+ if e!=nil||v.Status!="blocked"||v.Action!="blocked"||v.CadenceRecorded||*probes!=0||f.Writes()!=n||mailbox(t,w,f)!=before||f.Journal()==nil||f.HasState(){t.Fatal(v,e)}
+ i,e:=f.Gate.InspectLifecycle(ctx,f.Controller,f.Profile);if e!=nil{t.Fatal(e)}
+ out,e:=f.Gate.CancelInitial(ctx,f.Controller,f.Profile,i)
+ if e!=nil||!out.Complete||f.Journal()!=nil||f.HasState()||mailbox(t,w,f)!=before{t.Fatal(out,e)}
+ // An explicit cancellation is not a pause: current native selection
+ // remains, and a later worker may start a newly verified bootstrap.
+ f.Advance(1020);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="plan_bootstrap"||!v.CadenceRecorded||*probes!=1||!f.HasState()||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}

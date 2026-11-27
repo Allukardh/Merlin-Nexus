@@ -57,3 +57,11 @@ func(f *WorkerFixture)SelectBoth(){f.files.raw=firstHost+secondHost;f.f.k.native
 func(f *WorkerFixture)HasState()bool{
  f.t.Helper();s,e:=f.f.store.Load(integrationBoot);if e!=nil{f.t.Fatal(e)};return s!=nil
 }
+
+func NewCancellationWorkerFixture(t *testing.T)*WorkerFixture{
+ t.Helper()
+ f,files,g,p,_,r:=cancelFixture(t,false,1)
+ r.Phase="activate_cancel"
+ if e:=f.ctl.Journal.Save(r);e!=nil{t.Fatal(e)}
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}

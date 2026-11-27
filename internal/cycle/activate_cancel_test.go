@@ -142,3 +142,27 @@ func TestCancellationReceiptsRejectInvalidHistory(t *testing.T){
  if r.Validate()==nil{t.Fatal("unconfirmed deletion accepted")}
  if j,e:=f.ctl.Journal.Load();e!=nil||j==nil||j.Phase!="activate_prepare"{t.Fatal(j,e)}
 }
+
+func TestCancelInitialGuardedRefusal(t *testing.T){
+ ctx:=context.Background()
+ f,_,g,p:=cleanBootstrapFixture(t)
+ s:=intentSample(t,f,p,1000)
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ f.k.fail6=true
+ if _,e=g.Bootstrap(ctx,f.ctl,p,s,false,i);!errors.Is(e,control.ErrRecoveryRequired){t.Fatal(e)}
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingPhase!="activate_rules"{t.Fatal(i,e)}
+ n:=f.k.writes
+ if _,e=g.CancelInitial(ctx,f.ctl,p,i);e==nil||f.k.writes!=n||!f.k.guarded(){t.Fatal("guarded cancellation accepted",e)}
+ if _,e=f.ctl.CancelInitial(ctx,g.Runner,initialCancellationGate{g:g,p:p,expected:i},i.PendingDigest);!errors.Is(e,control.ErrRecoveryRequired)||f.k.writes!=n||!f.k.guarded(){t.Fatal("guarded low-level cancellation accepted",e)}
+}
+
+func TestCancelInitialResumeExactPartialPrefix(t *testing.T){
+ ctx:=context.Background();f,_,g,p,before,_:=cancelFixture(t,true,1)
+ i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ f.k.crashBinary="iptables";f.k.crashOperation="-X";f.k.crashChain="NX4FA"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.CancelInitial(ctx,f.ctl,p,i)}()
+ i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.PendingPhase!="activate_cancel"{t.Fatal(i,e)}
+ out,e:=g.CancelInitial(ctx,f.ctl,p,i)
+ if e!=nil||!out.Complete||len(out.Removed)!=1{t.Fatal(out,e)}
+ assertCancelled(t,f,before)
+}
