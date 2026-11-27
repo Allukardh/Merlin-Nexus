@@ -158,3 +158,6 @@ Six previous workflows passed including full race, cumulative artifact metadata 
 
 ## 2026-11-27 — pending execution green; initial entry binding
 Six preceding bound execution workflows SUCCESS; cumulative artifact metadata verified. Added initial explicit forward entry and inspection tied to canonical prior/desired plan and exact full proof before journal creation. Retain original proposal timestamp, refuse regression or other change. Complemented pending and initial entry tests for lock, cancellation and external native/journal interference. Ordinary intent dispatch not rerouted in this round. New CI pending, production closed.
+
+## 2026-11-27 — initial entry green; exclusive lifecycle routing
+Four preceding workflows SUCCESS, cumulative ARM64 artifact metadata verified. Atomic multi-file commit introduces explicit plan_partial_removal, pure membership partition, strict native scope and worker blocked branch; generic ExecuteIntent independently refuses removal. New tests for mixed scope, proof failure and worker event retention. Direct legacy Execute path unchanged pending separate compatibility/recovery review. Five new CI runs pending; no local/hardware operation.
