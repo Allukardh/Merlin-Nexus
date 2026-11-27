@@ -88,3 +88,8 @@
 - Resume confirmed detached stage prefix and absent started stage, never adopt matching unconfirmed objects.
 - Ordered guard insertion receipts permit verified early resume; refuse confirmed missing guard, unrecorded jump and legacy guard phase without receipts.
 - Read-only doctor exposes receipt/observed jump diagnostics. Updated interruption tests and CI in STATUS.
+
+### Early repair recovery
+- Capture initial attached final chains and ordered guard receipts; resume confirmed stage prefix and absent started creation, never adopt unconfirmed existing objects.
+- Preserve initial rule subset and jump state before guard completion; refuse lost confirmed guards/initial finals and legacy early records.
+- Doctor reports repair guard and initial attachment evidence. CI in STATUS.

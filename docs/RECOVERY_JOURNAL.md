@@ -14,3 +14,5 @@ Distinct repair_* phases identify native rebuild reconstruction, not a destinati
 Forward_* phases carry immutable before/after runtime payloads and integrity digests; ordinary recovery refuses them. Cycle DecodeForward checks canonical typed state and firewall plan. Dedicated internal forward executor and guarded resume added; narrow early preparation/guard resume with ordered receipts added; ambiguous cases remain gated; see NATIVE_ONLY_CONVERGENCE.md.
 
 Forward payload guard_protocol and ordered guards receipts distinguish started/attached from unrecorded jumps. Only exact prior ledger, confirmed stages and safe live parent order permit early resume. Doctor reports diagnostics, not recovery permission.
+
+Repair journals may now carry repair.initial_attached and ordered repair.guards receipts. Early resume requires the exact initial ledger and initial jump positions, confirmed stage prefix and known guard order. Legacy early records and ambiguous ownership remain gated. Diagnostic evidence is not authorization.
