@@ -27,6 +27,7 @@ type Report struct{
  State string `json:"state"`
  Journal string `json:"journal"`
  JournalEvidence string `json:"journal_evidence,omitempty"`
+ JournalGuards []control.GuardEvidence `json:"journal_guards,omitempty"`
  JournalChains []control.ChainEvidence `json:"journal_chains,omitempty"`
  Drift *drift.Report `json:"drift,omitempty"`
  Forwarding *routeverify.Result `json:"forwarding,omitempty"`
@@ -71,6 +72,7 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
   out.Journal=j.Phase
   out.JournalEvidence=j.Assess(out.Discovery.Rules4,out.Discovery.Rules6)
   out.JournalChains=j.AssessChains(ctx,firewall.Driver{Runner:r})
+  out.JournalGuards=j.AssessForwardGuards(ctx,firewall.Driver{Runner:r})
   issue("unfinished transaction; recovery must be verified")
  }
  out.Native=preflight.Audit(ctx,r,out.Discovery,ledger,chains)

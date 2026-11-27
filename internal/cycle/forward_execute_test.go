@@ -8,6 +8,7 @@ import (
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
@@ -189,4 +190,14 @@ func TestForwardPreparationResumesAbsentStartedOnly(t *testing.T){
  out,e:=g.ExecuteForward(ctx,f.ctl,p,s,true)
  if e!=nil||!out.Complete||!out.Committed{t.Fatalf("%+v %v",out,e)}
  assertForwardCommit(t,f,want)
+}
+
+func TestForwardDoctorReportsGuardReceiptsWithoutWrites(t *testing.T){
+ ctx:=context.Background();f,_,g,p,_:=forwardFixture(t)
+ s:=intentSample(t,f,p,1300)
+ f.k.crashBinary="ip6tables";f.k.crashOperation="-I";f.k.crashChain="FORWARD";f.k.crashJump="NX6TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.ExecuteForward(ctx,f.ctl,p,s,false)}()
+ n:=f.k.writes
+ rep:=doctor.Read(ctx,f.k,f.gate.Files,doctor.Paths{State:f.store.Path,Journal:f.ctl.Journal.Path,Hooks:f.gate.Hooks},1300)
+ if rep.ApplyEnabled||rep.ChecksPassed||rep.Journal!="forward_guard"||len(rep.JournalGuards)!=2||rep.JournalGuards[0].Recorded!="attached"||rep.JournalGuards[0].Assessment!="exact_attached_order_unverified"||rep.JournalGuards[1].Recorded!="started"||rep.JournalGuards[1].Assessment!="exact_detached"||f.k.writes!=n{t.Fatalf("diagnostic %+v",rep.JournalGuards)}
 }
