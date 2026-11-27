@@ -191,3 +191,13 @@ Latest cumulative code 57129d5f38e35124705af2c277c224a8bf5e6752. First incomplet
 
 ## PREPARED — legacy entry closure verified; offline unified manual contract
 All four workflows 46066873494, 46066908598, 46066923572, 46066940580 SUCCESS. Cumulative 57129d5f38e35124705af2c277c224a8bf5e6752 all checks passed; artifact 15232520137, 1340702 bytes, GitHub archive sha256:f03fd0ae2fbb1f5a7f7def3e975c1b3be3df958682db733de82f453dcf32f0ce. Next separate offline manual contract for all four operations, explicit read-only selection and matching execution, strict bounded serialized evidence, no worker acknowledgement, no raw writer shortcut, no live CLI.
+
+## Latest PREPARED — offline unified manual partial contract
+Four preceding legacy closure workflows all SUCCESS; cumulative 57129d5f38e35124705af2c277c224a8bf5e6752, artifact 15232520137, 1340702 bytes, GitHub archive sha256:f03fd0ae2fbb1f5a7f7def3e975c1b3be3df958682db733de82f453dcf32f0ce. New commits:
+- 884f3bfcf616740da78700b72f2caaf93eeb64c2 / 46071809265: versioned unified manual contract; in_progress/pending.
+- f915357a9344c602d33eca747db9e2d60d7a08d2 / 46071839935: wire and four operation tests; in_progress/pending.
+- ba65b5bdc3a0bfd80624262083974b510f3cfffe / 46071859990: canonical raw payload whitespace normalization; in_progress/pending.
+- 09b8a3cd4280c86ae48d7b96657c6d7556917703 / 46071876106: mailbox generation isolation for all operations; in_progress/pending.
+- 82c946583e7141a56cca445195d43051584ba125 / 46071891405: opaque initial journal canonical validation; in_progress/pending.
+- eb8ec354aa2d62e286774f8a7659ff7700b4305f / 46071908423: forged proof and duplicate payload refusal tests; in_progress/pending.
+Latest cumulative code eb8ec354aa2d62e286774f8a7659ff7700b4305f. First incomplete gate: verify six new workflows and cumulative artifact, diagnose failures before promotion. In particular JSON round-trip exact typed equality and raw payload canonicalization may expose nil/empty collection or RawMessage formatting differences; fix only with deliberate canonical equivalence and preserve full evidence checks. Manual contract is internal offline only: explicit inspection plus separately matching operation and full versioned evidence, provisional 8 MiB limit, canonical SHA-256 not authentication, profile/targets bound, no mailbox operations. Next after green: extend wire round-trip/operation proof across phase boundaries and multi-host/forward-only fixtures, then design offline operator presentation and explicit safety admission. No live CLI, worker activation, router action, native edits, production or local testing. Worker remains blocked on initial and pending partial work.
