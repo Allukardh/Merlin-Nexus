@@ -50,6 +50,16 @@ func TestPartialReverseDurableOriginAndReceiptPhases(t *testing.T){
   if exists{delete(rows,rule.Priority)}else{rows[rule.Priority]=[]string{"from",rule.Source,"lookup",rule.Table}}
   if _,e=control.InspectPendingPartialReverseStage(ctx,f.k,*saved);e==nil{t.Fatal("unattempted initial rule change accepted")}
   if exists{rows[rule.Priority]=old}else{delete(rows,rule.Priority)}
+  // The same started restoration must be a no-op when the interrupted
+  // forward deletion never happened, and exactly one addition otherwise.
+  first:=saved.PartialRemoval.Reverse.Plan.Steps[0]
+  started,e:=control.AdvancePartialReverseReceipt(*saved,first.Kind+"/"+first.Name,"started");if e!=nil{t.Fatal(e)}
+  stage,e:=control.InspectPendingPartialReverseStage(ctx,f.k,started);if e!=nil{t.Fatal(e)}
+  bound,e:=control.BindPartialReverseOperation(started,stage);if e!=nil||bound.Rule==nil||*bound.Rule!=rule||bound.AlreadyApplied==deleted||f.k.writes!=n{t.Fatal(bound,e)}
+  want:=0;if deleted{want=1}
+  if len(bound.RuleAfter)-len(bound.RuleBefore)!=want||!reflect.DeepEqual(bound.RuleAfter,origin.Before.IPv4){t.Fatal(bound)}
+  if len(bound.RuleAfter)>0{bound.RuleAfter[0].Priority++}
+  if !reflect.DeepEqual(stage.Plan.Ledger.IPv4,started.PartialRemoval.Reverse.InitialLedger.IPv4){t.Fatal("bound operation aliases observation")}
   candidate:=*saved
   for _,step:=range candidate.PartialRemoval.Reverse.Plan.Steps{
    name:=step.Kind+"/"+step.Name
