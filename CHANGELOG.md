@@ -60,3 +60,8 @@
 - Separate intent observer and two-fingerprint journal; add verified device or remove redundant IPv4 overlay without changing effective destination.
 - Verify native source rule coverage, identity and affected routes under shared lock. Rollback restores Nexus policy only; ordinary recovery refuses changed-intent journals.
 - Combined interruption, native-rule refusal, rollback/retry and overlay tests; initial unused import fixed. CI evidence in STATUS.
+
+### Dedicated intent recovery
+- Separate recovery entry for changed Director fingerprint, reconstruct canonical old/new/guard policies from exact ledgers and current native intent.
+- Refuse missing shared rules, changed native configuration or identity; verify affected coherent-side routes before release. Preserve native edit on rollback and retry.
+- Combined interrupted addition, committed release and redundant overlay rollback tests. Latest CI evidence in STATUS.
