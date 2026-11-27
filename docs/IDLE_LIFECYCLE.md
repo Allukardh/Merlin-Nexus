@@ -21,3 +21,5 @@ Controller.Activate completes or resumes immutable active target under shared lo
 
 ## Next retirement expansion (design only)
 See [multiple-host and native-only retirement](MULTI_HOST_RETIREMENT.md). Existing last-host rollback-capable scope remains unchanged. The next implementation first establishes pure canonical scope and separates all-overlay rollback eligibility from forward-only native-dependent retirement. No automatic expansion or live mutation.
+
+Pure expanded retirement classification and advisory idle proposal now implemented; all former identities and observed connected LAN must match. Existing last-host executor and lifecycle classification remain unchanged; mode journal and per-host native route verification are next, after CI. See MULTI_HOST_RETIREMENT.md.
