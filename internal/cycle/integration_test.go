@@ -39,6 +39,7 @@ type fullKernel struct{
  now int64
  lost,offline,fail6 bool
  thirdTunnel bool
+ extraHosts bool
  nativeReturnWrong6 bool
  tables map[string]*fixtureTable
  rules map[string]map[int][]string
@@ -133,6 +134,7 @@ func(k *fullKernel)ip(a []string)(string,error){
  if a[1]=="neigh"&&a[2]=="show"{
   out:="2001:db8::10 dev br0 lladdr 02:00:00:00:00:10 REACHABLE"
   if !k.offline{out+="\n2001:db8::11 dev br0 lladdr 02:00:00:00:00:11 STALE"}
+  if k.extraHosts{out+="\n2001:db8::12 dev br0 lladdr 02:00:00:00:00:12 STALE\n2001:db8::13 dev br0 lladdr 02:00:00:00:00:13 REACHABLE"}
   return out,nil
  }
  if a[1]=="route"&&a[2]=="show"&&len(a)==5{
@@ -173,7 +175,7 @@ func(k *fullKernel)Run(_ context.Context,bin string,a ...string)(string,error){
   };return k.ip(a)
  case "iptables","ip6tables":return k.firewall(bin,a)
  case "cru":if len(a)==1&&a[0]=="l"{return "",nil}
- case "nvram":if strings.Join(a," ")=="get dhcp_staticlist"{return "<02:00:00:00:00:10>192.0.2.10>Online<02:00:00:00:00:11>192.0.2.11>Other",nil}
+ case "nvram":if strings.Join(a," ")=="get dhcp_staticlist"{out:="<02:00:00:00:00:10>192.0.2.10>Online<02:00:00:00:00:11>192.0.2.11>Other";if k.extraHosts{out+="<02:00:00:00:00:12>192.0.2.12>Third<02:00:00:00:00:13>192.0.2.13>Fourth"};return out,nil}
  case "wg":
   if strings.Join(a," ")=="show interfaces"{out:="wgc2";if !k.lost{out="wgc1 "+out};if k.thirdTunnel{out+=" wgc3"};return out,nil}
   if len(a)==3&&a[2]=="latest-handshakes"{return fmt.Sprintf("peer %d",k.now-30),nil}
