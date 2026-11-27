@@ -65,6 +65,8 @@ func TestPartialRemovalPlanningMatrix(t *testing.T){
   {"wgc1","wgc2","wgc2","wgc1","wgc3",RetirementRestorable,2,1},
   {"wgc1","wgc1","wgc1","wgc2","wgc3",RetirementRestorable,2,0},
   {"wgc2","wgc2","wgc3","wgc1","wgc3",RetirementForwardOnly,1,1},
+  {"wan","wan","wgc3","wgc2","wgc3",RetirementForwardOnly,1,1},
+  {"wgc1","wan","wan","wgc2","wgc3",RetirementRestorable,2,1},
  }{
   t.Run(fmt.Sprintf("%v",tc),func(t *testing.T){
    f,p,a,s:=partialPlanningFixture(t,tc.retained,tc.one,tc.two,tc.baseOne,tc.baseTwo)
@@ -120,4 +122,17 @@ func TestPartialRemovalRealSingleNativeAndOverlay(t *testing.T){
   if e!=nil||q.Scope.Mode!=mode||len(q.Scope.Removed)!=1||q.After.Kernel.Assignments[0].IP!="192.0.2.11"||q.After.LastSampleUnix!=a.LastSampleUnix||f.k.writes!=n{t.Fatal(q,e)}
   if overlay&&len(q.Delete.IPv6)!=0{t.Fatal("shared IPv6 rule deleted")}
  }
+}
+
+func TestPartialRemovalMultipleRetainedHostsAndSharedWAN(t *testing.T){
+ _,p,a,s:=partialPlanningFixture(t,"wan","wan","wan","wgc2","wgc3")
+ // Keep both 10 and 11, including their exact owned main overlays.
+ s.Inventory.VPNRules[1].Enabled=true
+ s.Inventory.Hosts=append(s.Inventory.Hosts,inventory.Host{IPv4:"192.0.2.11",MAC:"02:00:00:00:00:11",Interface:"wgc2"})
+ s.Rules4+="\n11211: from 192.0.2.11 lookup wgc2"
+ q,e:=PreparePartialRemoval(p,integrationBoot,a,s,a.LAN,1600)
+ if e!=nil||q.Scope.Mode!=RetirementRestorable||len(q.Scope.Retained)!=2||len(q.Scope.Removed)!=1||len(q.Delete.IPv4)!=1||len(q.Delete.IPv6)!=0||len(q.After.Kernel.Ledger.IPv6)!=1||q.After.Kernel.Ledger.IPv6[0].Table!="main"||!reflect.DeepEqual(q.Firewall.AffectedMACs,[]string{"02:00:00:00:00:12"}){t.Fatal(q,e)}
+ for _,h:=range q.Scope.Retained{ip:=h.Assignment.IP;if q.After.Projection.IPv4Overrides[ip]!="main"||q.After.Projection.IPv4ExpectedEgress[ip]!="ppp0"||!reflect.DeepEqual(q.After.Decisions[ip],a.Decisions[ip]){t.Fatal(h)}}
+ bad:=s;bad.WAN4.Interface="eth1"
+ if v,e:=PreparePartialRemoval(p,integrationBoot,a,bad,a.LAN,1600);e==nil||v.ApplyEnabled{t.Fatal("retained WAN migration accepted",v,e)}
 }
