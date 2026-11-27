@@ -39,6 +39,7 @@ type fullKernel struct{
  now int64
  lost,offline,fail6 bool
  thirdTunnel bool
+ nativeReturnWrong6 bool
  tables map[string]*fixtureTable
  rules map[string]map[int][]string
  writes int
