@@ -72,6 +72,11 @@ func(g IntentGate)InspectPartialRemoval(ctx context.Context,c control.Controller
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete partial removal adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Plan=nil;out.Record=nil;out.Routes.Complete=false;out.Routes.Removed.Complete=false;out.Routes.Retained.Complete=false}}()
+ return g.inspectPartialRemovalLocked(ctx,c,p)
+}
+
+// Caller holds the shared control lock.
+func(g IntentGate)inspectPartialRemovalLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(out PartialRemovalInspection,err error){
  j,e:=c.Journal.Load();if e!=nil||j!=nil{return out,errors.Join(control.ErrRecoveryRequired,e)}
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e}
  a,e:=g.Store.Load(boot);if e!=nil{return out,e};if a==nil{return out,fmt.Errorf("active prior missing")}
