@@ -152,3 +152,6 @@ Two initial lifecycle workflows green; three timed out at the default 10m race p
 
 ## 2026-11-27 — worker isolation green; explicit specialist inspection
 All three corrective workflows passed including full race suite and cumulative artifact metadata. Added structural stage to lifecycle diagnostics; extracted locked lifecycle helper without changing public lock ownership. Typed explicit specialist selection binds complete lifecycle before/after selected proof under same control lock; failure clears output, never switches specialist. Test explicit choice and refusal cases. New CI pending; no local testing, no automatic execution, router action or worker mutation.
+
+## 2026-11-27 — explicit inspection green; bound writer gate
+Six previous workflows passed including full race, cumulative artifact metadata verified. Extracted locked specialist helper and added distinct execution choices; initial full evidence comparison happens in first controller audit under writer lock. Subsequent existing gates remain unchanged. Added offline tests for forward/reverse and interrupted resume, stale stage and committed-side changes, failed forward proof with no fallback. CI pending; no local execution, worker/CLI activation or physical router changes.
