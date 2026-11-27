@@ -1,12 +1,12 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. Corrected last-host planning CI 45933570184 SUCCESS. Dedicated internal retirement journal and guarded forward-completion executor/resume added; full CI tracked below. Explicit rollback and reactivation remain pending. No ASUS actions. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — dedicated retirement rollback.** Starting main c02f622; all retirement CIs SUCCESS. Implement guarded prior-side recovery, exact old digest and native intent, no reversal of Director edit. No live command. Production gate CLOSED. Corrected last-host planning CI 45933570184 SUCCESS. Dedicated internal retirement journal and guarded forward-completion executor/resume added; full CI tracked below. Explicit rollback and reactivation remain pending. No ASUS actions. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main 3490a9adfd6310c0480aa01c39bcb38274eff0df; prior corrected code 3803f050243dfb485ca22d7cd063fd7b648669b6 run 45933570184 SUCCESS. Latest code 43fc99ae03d17cac27edf0ee5b32b936ea78745d.
-- 135765e190eaa07e35e02c7b9babdfa7d5d0a1cb / [45934008541](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934008541) — pending at checkpoint: retirement journal and guarded removal controller.
-- 617b50cfec3942737d68a3ba93147b23d12f38f6 / [45934050050](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934050050) — pending at checkpoint: typed canonical idle retirement gate and native dual-stack postcondition.
-- 43fc99ae03d17cac27edf0ee5b32b936ea78745d / [45934090711](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934090711) — pending at checkpoint: combined clean retirement, native mismatch and interrupted boundary fixtures.
+- 135765e190eaa07e35e02c7b9babdfa7d5d0a1cb / [45934008541](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934008541) — SUCCESS: retirement journal and guarded removal controller.
+- 617b50cfec3942737d68a3ba93147b23d12f38f6 / [45934050050](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934050050) — SUCCESS: typed canonical idle retirement gate and native dual-stack postcondition.
+- 43fc99ae03d17cac27edf0ee5b32b936ea78745d / [45934090711](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45934090711) — SUCCESS: combined clean retirement, native mismatch and interrupted boundary fixtures.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
