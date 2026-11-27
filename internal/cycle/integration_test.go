@@ -135,7 +135,7 @@ func(k *fullKernel)ip(a []string)(string,error){
   }else{
    table="main"
    if len(a)!=10||a[8]!="mark"{return "",errors.New("missing IPv6 mark")}
-   for _,row:=range rules{if len(row)==7&&strings.HasPrefix(row[3],a[9]+"/"){table=row[len(row)-1]}}
+   for _,row:=range rules{if len(row)==6&&strings.HasPrefix(row[3],a[9]+"/"){table=row[len(row)-1]}}
   }
   if table=="wgc1"&&k.lost{table="main"}
   if table=="main"{return a[3]+" dev ppp0",nil}
