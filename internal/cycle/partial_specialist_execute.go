@@ -67,7 +67,11 @@ type boundPartialForwardGate struct{
  binding *partialExecutionBinding
 }
 func(t *boundPartialForwardGate)AuditPartial(ctx context.Context,r control.Record,stage control.PartialRemovalStageInspection)(string,error){
- if e:=t.binding.admit(ctx,r,stage);e!=nil{return "",e}
+ if !t.binding.admitted{
+  if e:=t.binding.admit(ctx,r,stage);e!=nil{return "",e}
+  // The selected inspection already performed the complete forward audit.
+  return t.binding.selected.Forward.CommittedSide,ctx.Err()
+ }
  return t.partialRemovalGate.AuditPartial(ctx,r,stage)
 }
 
@@ -76,7 +80,11 @@ type boundPartialReverseGate struct{
  binding *partialExecutionBinding
 }
 func(t *boundPartialReverseGate)AuditPartialReverse(ctx context.Context,r control.Record,stage control.PartialRemovalStageInspection,resume bool)(string,error){
- if e:=t.binding.admit(ctx,r,stage);e!=nil{return "",e}
+ if !t.binding.admitted{
+  if resume!=(t.binding.selected.Choice==InspectPartialReverseResume){return "",fmt.Errorf("selected reverse execution mode changed")}
+  if e:=t.binding.admit(ctx,r,stage);e!=nil{return "",e}
+  return t.binding.selected.Reverse.ProofBoundary,ctx.Err()
+ }
  return t.partialReverseGate.AuditPartialReverse(ctx,r,stage,resume)
 }
 
