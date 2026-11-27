@@ -146,3 +146,6 @@ Scoped proof fixture correction CI 46042128744 green with artifact verified. Two
 
 ## 2026-11-27 — reverse executor green, lifecycle diagnostic step
 Three corrective/complementary workflows SUCCESS, cumulative ARM64 artifact metadata verified. Added structural lifecycle diagnostic as optional separate field, leaving generic action blocked and NeedsSample/ApplyEnabled false. No automatic selection. Repeated evidence checks include removed and retained identity even after desired persistence; tests across forward/reverse phases and refusal cases. New cumulative CI pending. No local execution or router changes.
+
+## 2026-11-27 — lifecycle CI timeout/import correction
+Two initial lifecycle workflows green; three timed out at the default 10m race package limit in different active tests, ordinary tests passed, no reported data race. Last workflow failed vet on unused test import. Remove import, increase race package timeout to 25m and job ceiling to 40m, no skipped checks. Add test-only worker fixtures and no-dispatch/no-event-acknowledgment assertions for both partial journal modes. New cumulative CI pending. Production unchanged; no local or hardware test.
