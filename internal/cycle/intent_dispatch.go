@@ -51,6 +51,10 @@ func(g IntentGate)ExecuteIntent(ctx context.Context,c control.Controller,p confi
  digest,e:=runtime.Digest(*prior);if e!=nil{return out,e};if digest!=i.CommittedDigest{return out,fmt.Errorf("prior digest changed")}
  now:=g.Clock().Unix();s:=discovery.Read(ctx,g.Runner,g.Files,now)
  if !freshIntent(s,now)||s.IntentFingerprint!=i.IntentFingerprint{return out,fmt.Errorf("native intent changed")}
+ // Defense in depth: even if a lifecycle observation was classified
+ // incorrectly, generic dispatch may never own a removal.
+ removed,_,e:=intentRemovalScope(*prior,s);if e!=nil{return out,e}
+ if removed{return out,fmt.Errorf("removal requires a dedicated lifecycle contract")}
  for _,h:=range s.Inventory.Hosts{if e=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return out,e}}
  plan,e:=PrepareIntent(p,i.BootID,*prior,sample,s,prior.LAN,now);if e!=nil{return out,e}
  if plan.After==nil{return out,fmt.Errorf("intent plan blocked: %v",plan.Blockers)}
