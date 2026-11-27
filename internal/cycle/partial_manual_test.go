@@ -110,3 +110,29 @@ func TestManualPartialPendingWireChoicesAndReplay(t *testing.T){
  }
 }
 
+
+func TestManualPartialEvidenceCannotAuthorizeByHashAlone(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=partialProofFixture(t,true)
+ life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ obs,e:=g.InspectManualPartial(ctx,f.ctl,p,life,SelectManualPartialInitial);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes;raw:=files.raw
+ v,e:=DecodeManualPartialEvidence(obs.Evidence,obs.Fingerprint);if e!=nil{t.Fatal(e)}
+ v.Initial.Removal.Routes.Retained.Devices[0].IPv4.ObservedEgress="wgc5"
+ forged,e:=EncodeManualPartialEvidence(v);if e!=nil{t.Fatal(e)}
+ refuse:=func(data []byte,fp string){
+  t.Helper();out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,data,fp)
+  if e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if j,e:=f.ctl.Journal.Load();e!=nil||j!=nil{t.Fatal(j,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ }
+ refuse(forged.Evidence,forged.Fingerprint)
+ // Duplicate field inside an opaque embedded runtime record must not
+ // be accepted merely because a caller supplies a recomputed digest.
+ v,e=DecodeManualPartialEvidence(obs.Evidence,obs.Fingerprint);if e!=nil{t.Fatal(e)}
+ r:=v.Initial.Removal.Record
+ r.PartialRemoval.Before=append([]byte(`{"schema":1,`),r.PartialRemoval.Before[1:]...)
+ if _,e=EncodeManualPartialEvidence(v);e==nil{t.Fatal("duplicate raw record field accepted")}
+ files.raw=raw+"<0>Other>192.0.2.99>>WGC3";refuse(obs.Evidence,obs.Fingerprint);files.raw=raw
+ done,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,obs.Evidence,obs.Fingerprint)
+ if e!=nil||!done.Complete||files.raw!=raw{t.Fatal(done,e)}
+}
