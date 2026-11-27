@@ -61,6 +61,8 @@ func TestIntentPreferenceEqualsEffectiveNeedsOverlayChange(t *testing.T){
  s,c:=changedIntent([]inventory.Host{{IPv4:"192.0.2.10",MAC:"02:00:00:00:00:10",Interface:"wgc2"}})
  q,e:=PrepareIntent(p,integrationBoot,prior,s,c,prior.LAN,1900)
  if e!=nil||q.Action!="reconcile_policy"||q.After==nil||len(q.After.Projection.IPv4Overrides)!=0||q.After.Preferred["192.0.2.10"]!="wgc2"||!reflect.DeepEqual(q.After.Kernel.Assignments,prior.Kernel.Assignments){t.Fatalf("%+v %v",q,e)}
+ fw,e:=firewall.Build(prior.Projection,q.After.Projection,prior.LAN,q.After.Kernel.Slot)
+ if e!=nil||len(fw.AffectedMACs)!=1||fw.AffectedMACs[0]!="02:00:00:00:00:10"{t.Fatalf("overlay scope %+v %v",fw,e)}
 }
 func TestIntentRemovalReturnsNativeAndRebindingBlocks(t *testing.T){
  p,prior:=intentFixture(t)

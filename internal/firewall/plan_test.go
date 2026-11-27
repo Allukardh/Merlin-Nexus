@@ -35,3 +35,13 @@ func TestRejectInvalidScopeAndUnpairedEgress(t *testing.T){
 	p.IPv4ExpectedEgress["192.0.2.12"]="wan"
 	if _,err:=Build(routing.KernelProjection{},p,LAN{Interface:"br0"},"A");err==nil{t.Fatal("accepted unpaired IPv4")}
 }
+
+func TestOverlayOnlyChangeGuardsExactlyOneMAC(t *testing.T){
+ old,next:=projection(t,"wgc2"),projection(t,"wgc2")
+ old.IPv4Overrides=map[string]string{"192.0.2.10":"wgc2"}
+ p,e:=Build(old,next,LAN{Interface:"br0"},"B")
+ if e!=nil||len(p.AffectedMACs)!=1||p.AffectedMACs[0]!="02:00:00:00:00:10"{t.Fatalf("%+v %v",p,e)}
+ for _,c:=range p.Temporary{if strings.Contains(joined(c),"02:00:00:00:00:11"){t.Fatal("unaffected MAC guarded")}}
+ old.IPv4Overrides["192.0.2.99"]="wgc1"
+ if _,e=Build(old,next,LAN{Interface:"br0"},"B");e==nil{t.Fatal("orphan override accepted")}
+}

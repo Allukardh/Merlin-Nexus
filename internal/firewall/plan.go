@@ -37,7 +37,7 @@ type LAN struct {
 	Local6 []string
 }
 
-type policy struct{ IP,MAC,V4,V6,Destination string; Mark int }
+type policy struct{ IP,MAC,V4,V6,Destination,Override string; Mark int }
 
 var ifacePattern=regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,15}$`)
 func parseProjection(p routing.KernelProjection)(map[string]policy,error){
@@ -58,9 +58,13 @@ func parseProjection(p routing.KernelProjection)(map[string]policy,error){
 		if n==0 || t.Priority!=12100+n || t.Mark!=n*0x10000 || (n!=6 && (v4!=t.Destination || t.Egress!=t.Destination)) || (n==6 && (strings.HasPrefix(v4,"wgc") || strings.HasPrefix(t.Egress,"wgc") || strings.HasPrefix(v4,"tun") || strings.HasPrefix(t.Egress,"tun") || v4=="br0" || t.Egress=="br0")){
 			return nil,fmt.Errorf("invalid effective destination for %s",t.IPv4)
 		}
+		override,hasOverride:=p.IPv4Overrides[t.IPv4]
+		want:=t.Destination;if want=="wan"{want="main"}
+		if hasOverride&&override!=want{return nil,fmt.Errorf("inconsistent IPv4 override for %s",t.IPv4)}
 		ips[t.IPv4]=true
-		out[m]=policy{IP:t.IPv4,MAC:m,V4:v4,V6:t.Egress,Destination:t.Destination,Mark:t.Mark}
+		out[m]=policy{IP:t.IPv4,MAC:m,V4:v4,V6:t.Egress,Destination:t.Destination,Override:override,Mark:t.Mark}
 	}
+	for ip:=range p.IPv4Overrides{if !ips[ip]{return nil,fmt.Errorf("orphan IPv4 override %s",ip)}}
 	if len(ips)!=len(p.IPv4ExpectedEgress){return nil,fmt.Errorf("unpaired IPv4 egress")}
 	return out,nil
 }
