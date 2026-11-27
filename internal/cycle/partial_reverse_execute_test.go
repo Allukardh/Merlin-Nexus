@@ -151,3 +151,29 @@ func TestPartialReverseStopsDuringCleanupAndCancellation(t *testing.T){
   assertPartialReverseDone(t,f,prior,*a.Plan)
  }
 }
+
+func TestPartialReverseRefusesForwardOnlyAndPersist(t *testing.T){
+ ctx:=context.Background()
+ for _,overlay:=range []bool{false,true}{
+  f,_,g,p,prior:=partialProofFixture(t,overlay)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil{t.Fatal(a,e)}
+  x,e:=control.RecordFingerprint(*a.Record);if e!=nil{t.Fatal(e)}
+  gate:=&partialPersistInterrupt{&partialRemovalGate{g:g,c:f.ctl,p:p,expected:a.Record},false}
+  func(){defer func(){if recover()!="partial persist interruption"{t.Fatal("expected persist interruption")}}();_,_=f.ctl.PartialRemovalObserved(ctx,g.Runner,gate,x,false)}()
+  origin,x:=expandedPending(t,f,"partial_persist")
+  n:=f.k.writes
+  if v,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);e==nil||v.Plan!=nil||v.EvidenceComplete{t.Fatal(v,e)}
+  if out,e:=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  // At the equivalent earlier verify boundary the forward-only origin
+  // remains ineligible even though the prior record is committed.
+  if !overlay{
+   origin.Phase="partial_verify"
+   if e=f.ctl.Journal.Save(origin);e!=nil{t.Fatal(e)}
+   saved,e:=f.ctl.Journal.Load();if e!=nil||saved==nil{t.Fatal(saved,e)}
+   x,e=control.RecordFingerprint(*saved);if e!=nil{t.Fatal(e)}
+   if v,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);e==nil||v.Plan!=nil||v.EvidenceComplete{t.Fatal(v,e)}
+   if out,e:=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  }
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ }
+}
