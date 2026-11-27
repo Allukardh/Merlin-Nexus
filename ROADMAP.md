@@ -14,3 +14,5 @@ Expanded retirement route-proof and read-only initial/pending inspection impleme
 Expanded retirement lifecycle/adapter/worker integration implemented with distinct bound actions, no-sample recovery and mailbox/idle/reactivation tests (CI in STATUS). After full CI, complete this offline feature and proceed to guarded initial-policy abort contract and expanded partial removal. Production gates unchanged.
 
 Expanded retirement lifecycle complete offline (all five integration CIs SUCCESS). Guarded initial abort planning, journal/receipts, original/pending read-only native proof and structural inspection implemented (CI in STATUS). Next explicit guarded abort executor and failure/recovery tests; preserve absent/idle prior until separate idle reconciliation. See docs/INITIAL_ABORT.md. Production gates unchanged.
+
+Guarded initial abort explicit internal executor implemented with durable receipts, all-host route proof, full audit per individual rule deletion and simulator interruption tests (CI in STATUS). Next verify CI, decide dedicated lifecycle/worker policy, expose read-only receipts and validate event/idle/reselection boundaries. Production gates unchanged.
