@@ -17,9 +17,10 @@ import (
 
 // The fixture performs only simulated operations. In particular, the
 // binding must not restore the entire family when two rules are absent.
-func TestPartialReverseMultiRuleBinding(t *testing.T){exercisePartialReverseMultiRule(t,false)}
-func TestPartialReverseMultiRuleExecution(t *testing.T){exercisePartialReverseMultiRule(t,true)}
-func exercisePartialReverseMultiRule(t *testing.T,execute bool){
+func TestPartialReverseMultiRuleBinding(t *testing.T){exercisePartialReverseMultiRule(t,false,false)}
+func TestPartialReverseMultiRuleExecution(t *testing.T){exercisePartialReverseMultiRule(t,true,false)}
+func TestManualPartialReverseMultiRuleExecution(t *testing.T){exercisePartialReverseMultiRule(t,true,true)}
+func exercisePartialReverseMultiRule(t *testing.T,execute,manual bool){
  t.Helper()
  ctx:=context.Background()
  const third="<1>Third>192.0.2.12>>WGC1"
@@ -78,8 +79,27 @@ func exercisePartialReverseMultiRule(t *testing.T,execute bool){
      if !f.k.guarded(){t.Fatal("guards released during restoration")}
     }
     g.Runner=r
-    out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,advisory)
-    if e!=nil||!out.Complete||!out.Restored||adds!=len(del.IPv4)||files.raw!=raw{t.Fatal(out,e,adds)}
+    if manual{
+     obs,wire:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseStart)
+     if !reflect.DeepEqual(wire.Pending.Reverse,&advisory){t.Fatal("wire changed multi-rule proof")}
+     // Interrupt after exactly the first restore; preserve the callback
+     // that checks incremental restoration across the subsequent resume.
+     check:=r.after
+     r.after=func(cmd string,args []string){
+      check(cmd,args)
+      if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="add"&&adds==1{panic("manual first restore")}
+     }
+     func(){defer func(){if recover()!="manual first restore"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint)}()
+     r.after=check
+     n:=f.k.writes
+     if out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,obs.Evidence,obs.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+     obs,_=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
+     out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+     if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||adds!=len(del.IPv4)||files.raw!=raw{t.Fatal(out,e,adds)}
+    }else{
+     out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,advisory)
+     if e!=nil||!out.Complete||!out.Restored||adds!=len(del.IPv4)||files.raw!=raw{t.Fatal(out,e,adds)}
+    }
     assertPartialReverseDone(t,f,*prior,*a.Plan)
     return
    }
