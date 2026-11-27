@@ -149,3 +149,6 @@ Three corrective/complementary workflows SUCCESS, cumulative ARM64 artifact meta
 
 ## 2026-11-27 — lifecycle CI timeout/import correction
 Two initial lifecycle workflows green; three timed out at the default 10m race package limit in different active tests, ordinary tests passed, no reported data race. Last workflow failed vet on unused test import. Remove import, increase race package timeout to 25m and job ceiling to 40m, no skipped checks. Add test-only worker fixtures and no-dispatch/no-event-acknowledgment assertions for both partial journal modes. New cumulative CI pending. Production unchanged; no local or hardware test.
+
+## 2026-11-27 — worker isolation green; explicit specialist inspection
+All three corrective workflows passed including full race suite and cumulative artifact metadata. Added structural stage to lifecycle diagnostics; extracted locked lifecycle helper without changing public lock ownership. Typed explicit specialist selection binds complete lifecycle before/after selected proof under same control lock; failure clears output, never switches specialist. Test explicit choice and refusal cases. New CI pending; no local testing, no automatic execution, router action or worker mutation.
