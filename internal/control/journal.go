@@ -33,6 +33,7 @@ type Record struct {
 	After kernelrules.Ledger `json:"after"`
 	Firewall *FirewallRecord `json:"firewall,omitempty"`
 	Identity *RecoveryIdentity `json:"identity,omitempty"`
+	Repair *RepairEvidence `json:"repair,omitempty"`
 	Forward *ForwardPayload `json:"forward,omitempty"`
 	Stages []StageEvidence `json:"stages,omitempty"`
 	Result *routing.TransactionResult `json:"result,omitempty"`
@@ -52,6 +53,7 @@ func (r Record) Validate()error{
 	if err:=r.After.Validate();err!=nil{return err}
 	if r.Identity!=nil {if err:=r.Identity.Validate();err!=nil{return err}}
 	if err:=r.validateForward();err!=nil{return err}
+	if err:=r.validateRepairEvidence();err!=nil{return err}
 	return r.validateStages()
 }
 

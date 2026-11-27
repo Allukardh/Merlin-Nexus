@@ -18,6 +18,11 @@ func validateGuardedRepair(rec Record,s RepairSpec,a repairObservation)error{
  for i,f:=range s.Final{
   o:=a.Chains[f.Name]
   if !o.Complete{return fmt.Errorf("missing or partial final chain %s",f.Name)}
+  if rec.Repair!=nil{
+   initial:=initiallyAttached(rec,f.Name)
+   if initial&&!o.Attached{return fmt.Errorf("initial final jump disappeared")}
+   if rec.Phase=="repair_rules"&&initial!=o.Attached{return fmt.Errorf("unexpected final jump during rule repair")}
+  }
   if i==2{
    if o.Attached&&!o.First{return fmt.Errorf("mark chain reordered")}
    if rec.Phase=="repair_verify"&&!o.First{return fmt.Errorf("mark chain disappeared after attach")}

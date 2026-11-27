@@ -88,33 +88,18 @@ func(c Controller) Repair(ctx context.Context,runner systemio.Runner,gate Repair
  intact:=len(missing)==0&&len(expect.Ledger.IPv4)==len(s.Ledger.IPv4)&&len(expect.Ledger.IPv6)==len(s.Ledger.IPv6)
  for _,v:=range s.Final{intact=intact&&expect.Chains[v.Name].First}
  if intact{out.Complete=true;return out,nil}
- rec:=Record{Schema:Schema,Phase:"repair_prepare",Transition:routing.Transition{IntentFingerprint:s.Intent,Previous:s.Assignments,Desired:s.Assignments},Before:expect.Ledger,After:s.Ledger,Identity:&s.Identity,Firewall:&FirewallRecord{Before:existing,After:firewall.Plan{Final:missing,Temporary:s.Temporary}}}
+ evidence:=&RepairEvidence{}
+ for _,v:=range existing{if expect.Chains[v.Name].Attached{evidence.InitialAttached=append(evidence.InitialAttached,v.Name)}}
+ rec:=Record{Repair:evidence,Schema:Schema,Phase:"repair_prepare",Transition:routing.Transition{IntentFingerprint:s.Intent,Previous:s.Assignments,Desired:s.Assignments},Before:expect.Ledger,After:s.Ledger,Identity:&s.Identity,Firewall:&FirewallRecord{Before:existing,After:firewall.Plan{Final:missing,Temporary:s.Temporary}}}
  if e=c.Journal.Save(rec);e!=nil{return out,e}
  out.Changed=true
- fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
- d:=firewall.Driver{Runner:runner}
- // Create only missing objects. Existing exact objects are never replaced.
- stages,e:=rec.plannedChains();if e!=nil{return fail(e)}
- for _,v:=range stages{
-  if e=check();e!=nil{return fail(e)}
-  if e=rec.updateStage(v,"started");e!=nil{return fail(e)}
-  if e=c.Journal.Save(rec);e!=nil{return fail(e)}
-  created,stageErr:=d.StageTracked(ctx,v)
-  status:="uncertain";if created{status="created_partial";if stageErr==nil{status="created_complete"}}
-  if e=rec.updateStage(v,status);e!=nil{return fail(e)}
-  if e=c.Journal.Save(rec);e!=nil{return fail(e)}
-  if stageErr!=nil{return fail(stageErr)}
-  if !created{return fail(fmt.Errorf("creation not confirmed"))}
-  expect.Chains[v.Name]=firewall.Observation{Exists:true,Complete:true,PrefixLength:len(v.Rules)}
-  out.CreatedChains=append(out.CreatedChains,v.Name)
- }
- return c.finishRepair(ctx,runner,gate,s,&rec,expect,out,false)
+ return c.prepareRepair(ctx,runner,gate,s,&rec,expect,out)
 }
 
 // finishRepair runs under the existing control lock, with staged objects
 // and either no attached temporary guards (fresh repair) or both confirmed
 // guards intact (resumed guarded repair).
-func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate RepairGate,s RepairSpec,rec *Record,expect repairObservation,out RepairResult,resuming bool)(RepairResult,error){
+func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate RepairGate,s RepairSpec,rec *Record,expect repairObservation,out RepairResult)(RepairResult,error){
  var e error
  all:=append(append([]firewall.Chain{},s.Final...),s.Temporary...)
  fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
@@ -145,9 +130,19 @@ func(c Controller) finishRepair(ctx context.Context,runner systemio.Runner,gate 
   if e:=d.AttachFirst(ctx,v);e!=nil{return e}
   setPosition(v,1);return check()
  }
- if !resuming{
-  if e=phase("repair_guard");e!=nil{return fail(e)}
-  for _,v:=range s.Temporary{if e=attach(v);e!=nil{return fail(e)}}
+ if rec.Phase=="repair_guard"{
+  for i,v:=range s.Temporary{
+   if e=check();e!=nil{return fail(e)}
+   if i<len(rec.Repair.Guards)&&rec.Repair.Guards[i].Status=="attached"{continue}
+   if i==len(rec.Repair.Guards){
+    rec.Repair.Guards=append(rec.Repair.Guards,StageEvidence{Name:v.Name,Status:"started"})
+    if e=c.Journal.Save(*rec);e!=nil{return fail(e)}
+   }
+   if !expect.Chains[v.Name].Attached{if e=attach(v);e!=nil{return fail(e)}}
+   rec.Repair.Guards[i].Status="attached"
+   if e=c.Journal.Save(*rec);e!=nil{return fail(e)}
+  }
+  if e=check();e!=nil{return fail(e)}
  }
  if rec.Phase!="repair_attach"&&rec.Phase!="repair_verify"{
  if e=phase("repair_rules");e!=nil{return fail(e)}
