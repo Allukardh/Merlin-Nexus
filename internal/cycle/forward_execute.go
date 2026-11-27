@@ -83,3 +83,8 @@ func(t forwardGate)Persist(ctx context.Context,r control.Record)error{
  if e=t.Verify(ctx,r);e!=nil{return e}
  return t.g.Store.Save(b,b.BootID)
 }
+
+func(g IntentGate)ResumeForwardObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,s health.Sample,digest string)(control.ForwardResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""{return control.ForwardResult{},fmt.Errorf("incomplete forward adapters")}
+ return c.ResumeForwardObserved(ctx,g.Runner,forwardGate{g,p,s},digest)
+}

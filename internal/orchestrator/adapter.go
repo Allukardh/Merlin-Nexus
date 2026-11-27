@@ -4,6 +4,7 @@ import(
  "context"
  "fmt"
  "reflect"
+ "strings"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
@@ -38,6 +39,7 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "plan_activation","recover_activation","recover_forward","plan_profile","plan_intent","plan_cycle","plan_bootstrap","recover_bootstrap":needsSample=true
  default:return out,fmt.Errorf("specialist dispatch not wired: %s",w.Action)
  }
+ if strings.HasPrefix(w.Action,"recover_")&&(expected.PendingPhase==""||expected.PendingDigest==""){return out,fmt.Errorf("pending recovery observation required")}
  if w.NeedsSample!=needsSample{return out,fmt.Errorf("invalid dispatch sample requirement")}
  if err=check();err!=nil{return out,err}
  var sample health.Sample
@@ -55,15 +57,16 @@ func(a Adapter)Dispatch(ctx context.Context,w Work)(out Outcome,err error){
  case "check_active":err=g.CheckActive(ctx,c,p,expected);done=err==nil
  case "enter_idle":var v cycle.IdleResult;v,err=g.MetadataGate.EnterIdle(ctx,c,p);done=v.Action=="idle_committed"||v.Action=="idle_unchanged"
  case "repair":var v control.RepairResult;v,err=r.Repair(ctx,c);done=v.Complete
- case "recover_repair":var v control.RepairResult;v,err=r.Resume(ctx,c);done=v.Complete
- case "plan_retirement","recover_retirement":var v control.ForwardResult;v,err=g.Retire(ctx,c,p,w.Action=="recover_retirement");done=v.Complete&&v.Committed
- case "recover_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackRetirement(ctx,c,p);done=v.Complete&&v.Restored
+ case "recover_repair":var v control.RepairResult;v,err=r.ResumeObserved(ctx,c,expected.PendingDigest);done=v.Complete
+ case "plan_retirement":var v control.ForwardResult;v,err=g.Retire(ctx,c,p,false);done=v.Complete&&v.Committed
+ case "recover_retirement":var v control.ForwardResult;v,err=g.ResumeRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Committed
+ case "recover_retirement_rollback":var v control.RetirementRollbackResult;v,err=g.RollbackRetirementObserved(ctx,c,p,expected.PendingDigest);done=v.Complete&&v.Restored
  case "plan_bootstrap","recover_bootstrap":var v control.ForwardResult;v,err=g.Bootstrap(ctx,c,p,sample,w.Action=="recover_bootstrap",expected);done=v.Complete&&v.Committed
  case "plan_activation","recover_activation":var v control.ForwardResult;v,err=g.ActivateObserved(ctx,c,p,sample,w.Action=="recover_activation",expected);done=v.Complete&&v.Committed
- case "recover_forward":var v control.ForwardResult;v,err=g.ExecuteForward(ctx,c,p,sample,true);done=v.Complete&&v.Committed
+ case "recover_forward":var v control.ForwardResult;v,err=g.ResumeForwardObserved(ctx,c,p,sample,expected.PendingDigest);done=v.Complete&&v.Committed
  case "plan_profile","plan_intent":var v cycle.IntentDispatchResult;v,err=g.ExecuteIntent(ctx,c,p,sample,expected);done=v.Complete
- case "recover_intent":var v control.RecoveryResult;v,err=g.Recover(ctx,c);done=v.Cleared
- case "recover_cycle":var v control.RecoveryResult;v,err=rec.Recover(ctx,c);done=v.Cleared
+ case "recover_intent":var v control.RecoveryResult;v,err=g.RecoverObserved(ctx,c,expected.PendingDigest);done=v.Cleared
+ case "recover_cycle":var v control.RecoveryResult;v,err=rec.RecoverObserved(ctx,c,expected.PendingDigest);done=v.Cleared
  }
  if err!=nil{return out,err}
  if done{return Outcome{Complete:true,Reconciled:true,Probed:needsSample},nil}

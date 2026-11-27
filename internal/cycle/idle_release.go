@@ -120,3 +120,12 @@ func(t retirementGate)VerifyPrior(ctx context.Context,r control.Record)error{
  if e!=nil||!ev.Complete{return fmt.Errorf("restored prior route not verified: %v",e)}
  return nil
 }
+
+func(g IntentGate)ResumeRetirementObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(control.ForwardResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.ForwardResult{},fmt.Errorf("incomplete retirement adapters")}
+ return c.ResumeRetirementObserved(ctx,g.Runner,retirementGate{g,p},digest)
+}
+func(g IntentGate)RollbackRetirementObserved(ctx context.Context,c control.Controller,p config.AdaptiveProfile,digest string)(control.RetirementRollbackResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""{return control.RetirementRollbackResult{},fmt.Errorf("incomplete retirement rollback adapters")}
+ return c.RollbackRetirementObserved(ctx,g.Runner,retirementGate{g,p},digest)
+}

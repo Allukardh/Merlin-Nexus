@@ -52,3 +52,5 @@ func(g Gate)VerifyNative(ctx context.Context,r control.Record,p control.Detached
 func(g Gate)Recover(ctx context.Context,c control.Controller)(control.RecoveryResult,error){
  return c.RecoverCommitted(ctx,g.Runner,g)
 }
+
+func(g Gate)RecoverObserved(ctx context.Context,c control.Controller,digest string)(control.RecoveryResult,error){return c.RecoverCommittedObserved(ctx,g.Runner,g,digest)}

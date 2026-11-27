@@ -146,3 +146,8 @@ func(t intentRecovery)VerifyNative(ctx context.Context,r control.Record,p contro
  if side!=p.Side{return fmt.Errorf("committed recovery side changed")}
  return nil
 }
+
+func(g IntentGate)RecoverObserved(ctx context.Context,c control.Controller,digest string)(control.RecoveryResult,error){
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""{return control.RecoveryResult{},fmt.Errorf("incomplete intent recovery adapters")}
+ return c.RecoverIntentObserved(ctx,g.Runner,intentRecovery{g},digest)
+}
