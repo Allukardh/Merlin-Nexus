@@ -144,3 +144,34 @@ func TestManualPartialReverseDurableBoundaries(t *testing.T){
   assertPartialReverseDone(t,f,prior,*a.Plan)
  })}
 }
+
+func TestManualPartialForwardOnlyCannotSelectReverse(t *testing.T){
+ ctx:=context.Background()
+ f,files,g,p,prior:=partialProofFixture(t,false)
+ initial,v:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialInitial)
+ if v.Initial.Removal.Plan.Scope.Mode!=RetirementForwardOnly{t.Fatal(v)}
+ rec:=*v.Initial.Removal.Record
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ r.after=func(cmd string,args []string){
+  if cmd=="iptables"&&len(args)>4&&args[2]=="-I"&&args[len(args)-1]==rec.Firewall.After.Final[0].Name{panic("forward-only swap")}
+ }
+ func(){defer func(){if recover()!="forward-only swap"{t.Fatal("expected interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+ r.after=nil
+ j,x:=expandedPending(t,f,"partial_swap")
+ n:=f.k.writes;raw:=files.raw
+ life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil||life.PendingDigest!=x||!reflect.DeepEqual(life.Partial.Inspections,[]string{"inspect_forward"}){t.Fatal(life,e)}
+ for _,selection:=range []ManualPartialSelection{SelectManualPartialReverseStart,SelectManualPartialReverseResume,SelectManualPartialInitial}{
+  obs,e:=g.InspectManualPartial(ctx,f.ctl,p,life,selection)
+  if e==nil||len(obs.Evidence)!=0||obs.Fingerprint!=""||f.k.writes!=n{t.Fatal(obs,e)}
+ }
+ obs,_:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialForward)
+ for _,operation:=range []ManualPartialOperation{ManualPartialReverseStart,ManualPartialReverseResume}{
+  out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,operation,obs.Evidence,obs.Fingerprint)
+  if e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+ }
+ if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,&j){t.Fatal(saved,e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardResume,obs.Evidence,obs.Fingerprint)
+ if e!=nil||!out.Complete||out.Forward==nil||!out.Forward.Committed||out.Reverse!=nil||files.raw!=raw{t.Fatal(out,e)}
+ assertPartialDone(t,f,*v.Initial.Removal.Plan)
+}
