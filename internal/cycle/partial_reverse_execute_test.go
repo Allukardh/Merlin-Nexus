@@ -91,3 +91,63 @@ func TestPartialReverseResumeAfterSuccessfulMutation(t *testing.T){
   assertPartialReverseDone(t,f,prior,*a.Plan)
  })}
 }
+
+func TestPartialReverseStopsOnRestoredProofFailure(t *testing.T){
+ ctx:=context.Background();f,files,g,p,prior:=partialProofFixture(t,true)
+ a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+ r:=&abortMutationRunner{k:f.k};g.Runner=r
+ r.after=func(cmd string,args []string){if cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="del"{r.after=nil;f.k.nativeReturnWrong6=true}}
+ result,e:=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)
+ if !errors.Is(e,control.ErrRecoveryRequired)||result.Committed||result.Complete{t.Fatal(result,e)}
+ origin,x:=expandedPending(t,f,"partial_verify")
+ observed,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||observed.Plan==nil{t.Fatal(observed,e)}
+ f.k.priorRouteWrong6=true
+ out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
+ if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||!f.k.guarded(){t.Fatal(out,e)}
+ j,x:=expandedPending(t,f,"partial_reverse_verify")
+ if j.PartialRemoval.Reverse==nil||len(j.PartialRemoval.Reverse.Receipts)!=7{t.Fatal(j)}
+ n:=f.k.writes
+ if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+ got,e:=j.PartialReverseOrigin();if e!=nil||!reflect.DeepEqual(got,origin){t.Fatal(got,e)}
+ // Repair simulated route evidence only; failed native target stays bad.
+ f.k.priorRouteWrong6=false;raw:=files.raw
+ if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);e!=nil||!out.Complete||!out.Restored||files.raw!=raw{t.Fatal(out,e)}
+ assertPartialReverseDone(t,f,prior,*a.Plan)
+}
+
+func TestPartialReverseStopsDuringCleanupAndCancellation(t *testing.T){
+ for _,cancelled:=range []bool{false,true}{
+  ctx,cancel:=context.WithCancel(context.Background())
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{cancel();t.Fatal(a,e)}
+  g.Runner=reverseOriginRunner{f.k,true}
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+  g.Runner=f.k
+  origin,x:=expandedPending(t,f,"partial_rules")
+  observed,e:=g.InspectPartialReverse(ctx,f.ctl,p,x);if e!=nil||observed.Plan==nil{cancel();t.Fatal(observed,e)}
+  next:=origin.Firewall.After.Final[0];raw:=files.raw
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  r.after=func(cmd string,args []string){
+   if cmd==next.Binary&&len(args)>4&&args[2]=="-D"&&args[3]==next.Name{
+    r.after=nil
+    if cancelled{cancel()}else{files.raw=raw+"<0>Other>192.0.2.99>>WGC3"}
+   }
+  }
+  out,e:=g.ExecutePartialReverseObserved(ctx,f.ctl,p,observed)
+  cancel()
+  if !errors.Is(e,control.ErrRecoveryRequired)||out.Complete||cancelled&&!errors.Is(e,context.Canceled){t.Fatal(out,e)}
+  j,x:=expandedPending(t,f,"partial_reverse_cleanup")
+  rows:=j.PartialRemoval.Reverse.Receipts;if rows[len(rows)-1].Status!="started"{t.Fatal(rows)}
+  ctx=context.Background()
+  o,e:=(firewall.Driver{Runner:f.k}).Inspect(ctx,next)
+  if e!=nil||!o.Exists||o.Attached||o.PrefixLength!=len(next.Rules)-1{t.Fatal(o,e)}
+  n:=f.k.writes
+  if !cancelled{
+   if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);!errors.Is(e,control.ErrRecoveryRequired)||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  }
+  files.raw=raw
+  if out,e=g.ResumePartialReverseObserved(ctx,f.ctl,p,x);e!=nil||!out.Restored||!out.Complete{t.Fatal(out,e)}
+  assertPartialReverseDone(t,f,prior,*a.Plan)
+ }
+}
