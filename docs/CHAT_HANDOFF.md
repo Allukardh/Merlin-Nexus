@@ -168,3 +168,12 @@ Latest cumulative code 6a7125e76fbbd436693ee99d46b939505f0337d3. First incomplet
 
 ## PREPARED — initial entry verified; exclusive intent routing
 All four workflows 46060047737, 46060062329, 46060085061, 46060103758 SUCCESS. Cumulative 6a7125e76fbbd436693ee99d46b939505f0337d3 all checks passed; artifact 15228874014, 1340701 bytes, GitHub archive sha256:c1bbd1d86dacce42192ff3a0b299b2db4528ab291fdfc734627c977995062844. Next conservative initial routing ownership, strict subsets versus mixed membership/preference/profile, fail closed even when specialist proof fails, no fallback. No live dispatch or production.
+
+## Latest PREPARED — exclusive initial lifecycle routing
+Previous four initial entry workflows all SUCCESS, cumulative 6a7125e76fbbd436693ee99d46b939505f0337d3, artifact 15228874014 metadata verified above. New commits:
+- 29a61a1989d349db9988a51e9fde15a332d1df66 / 46063291644: atomic exclusive lifecycle routing and worker block; in_progress/pending.
+- 7efa90192c836553e8865f0f11352d6556375432 / 46063303899: generic dispatch independent removal refusal; in_progress/pending.
+- c5c0661e0746d228554b00ccf1312f690d0d86f7 / 46063344729: scope and proof-failure routing tests; in_progress/pending.
+- 0b16f1dea51be7f0f81193f25135928b35ecf426 / 46063357677: initial worker fixture; in_progress/pending.
+- fbf5c1eae1f1f06846c82d397e3e3ec2fd8c8264 / 46063373921: worker refusal and explicit completion tests; in_progress/pending.
+Latest cumulative code fbf5c1eae1f1f06846c82d397e3e3ec2fd8c8264. First incomplete gate: verify five new CI runs, correct failures and confirm cumulative artifact. Strict partial removal now routes to plan_partial_removal only, mixed removals blocked, generic ExecuteIntent independently refuses removals; worker stops without probe/dispatch/event acknowledgment. Direct historical IntentGate.Execute still supports legacy removal starts for compatibility/recovery fixtures; next audit all direct writer entrypoints, close new legacy removal starts while preserving historical journal recovery (adapt test-only fixtures as needed), then operational policy design. Do not claim full low-level exclusivity yet. No automatic rollback, live CLI/worker activation, local test or router action. Production gate closed.
