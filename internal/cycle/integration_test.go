@@ -41,6 +41,8 @@ type fullKernel struct{
  tables map[string]*fixtureTable
  rules map[string]map[int][]string
  writes int
+ crashChain string
+ crashOperation string
 }
 func newFull(t *testing.T)*fullKernel{
  k:=&fullKernel{t:t,tables:map[string]*fixtureTable{},rules:map[string]map[int][]string{"-4":{},"-6":{}}}
@@ -70,6 +72,7 @@ func (k *fullKernel)firewall(bin string,a []string)(string,error){
  k.writes++
  if len(a)<2{return "",errors.New("missing chain")}
  n:=a[1];rows,exists:=f.chains[n]
+ if k.crashChain==n&&k.crashOperation==a[0]{k.crashChain="";panic("simulated interruption")}
  switch a[0]{
  case "-N":
   if exists{return "",errors.New("chain exists")};f.chains[n]=nil
