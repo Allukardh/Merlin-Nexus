@@ -5,6 +5,8 @@ import (
  "reflect"
  "testing"
 
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
+
 )
 
 func TestPartialSpecialistBoundExecutionChoices(t *testing.T){
@@ -101,3 +103,33 @@ func TestPartialSpecialistBoundExecutionRejectsChangedStage(t *testing.T){
  assertPartialReverseDone(t,f,prior,*a.Plan)
 }
 
+
+func TestPartialSpecialistBoundExecutionRejectsChangedPersistSide(t *testing.T){
+ ctx:=context.Background()
+ for _,after:=range []bool{false,true}{
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+  x,e:=control.RecordFingerprint(*a.Record);if e!=nil{t.Fatal(e)}
+  gate:=&partialPersistInterrupt{&partialRemovalGate{g:g,c:f.ctl,p:p,expected:a.Record},after}
+  func(){defer func(){if recover()!="partial persist interruption"{t.Fatal("expected persist interruption")}}();_,_=f.ctl.PartialRemovalObserved(ctx,g.Runner,gate,x,false)}()
+  origin,x:=expandedPending(t,f,"partial_persist")
+  life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+  selected,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,InspectPartialForward);if e!=nil{t.Fatal(e)}
+  // Both persisted sides are legal at this phase. The explicit selection
+  // must not silently substitute one for the other.
+  want:=a.Plan.After;if after{want=prior}
+  if e=f.store.Save(want,integrationBoot);e!=nil{t.Fatal(e)}
+  n:=f.k.writes
+  out,e:=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,ExecutePartialForwardResume)
+  if e==nil||out.Complete||f.k.writes!=n||!f.k.guarded(){t.Fatal(out,e)}
+  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&want){t.Fatal(st,e)}
+  fresh,e:=g.InspectLifecycle(ctx,f.ctl,p)
+  if e!=nil||fresh.Partial==nil||fresh.PendingDigest!=x||fresh.Partial.CommittedSide==life.Partial.CommittedSide{t.Fatal(fresh,e)}
+  selected,e=g.InspectPartialSpecialist(ctx,f.ctl,p,fresh,InspectPartialForward);if e!=nil{t.Fatal(e)}
+  raw:=files.raw
+  out,e=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,ExecutePartialForwardResume)
+  if e!=nil||!out.Complete||out.Forward==nil||!out.Forward.Committed||files.raw!=raw{t.Fatal(out,e)}
+  assertPartialDone(t,f,*a.Plan)
+ }
+}
