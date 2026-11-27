@@ -109,7 +109,13 @@ func Run(ctx context.Context,c control.Controller,runner systemio.Runner,driver 
 	if err!=nil{return routing.TransactionResult{},err}
 	ledger,err:=kernelrules.Build(req.NewProjection,old)
 	if err!=nil{return routing.TransactionResult{},err}
-	if sameAssignments(req.Transition.Previous,req.Transition.Desired){
+	if req.Transition.PreviousIntentFingerprint!=""{
+  gate,ok:=observer.(interface{ValidateIntentTransition(routing.Transition)error})
+  if !ok{return routing.TransactionResult{},fmt.Errorf("dedicated intent observer required")}
+  if e:=gate.ValidateIntentTransition(req.Transition);e!=nil{return routing.TransactionResult{},e}
+  if len(p.AffectedMACs)==0{return routing.TransactionResult{},fmt.Errorf("intent transaction has no affected policy")}
+  if sameAssignments(req.Transition.Previous,req.Transition.Desired)&&sameLedger(old,ledger){return routing.TransactionResult{},fmt.Errorf("equal-assignment transaction must change rule ledger")}
+ }else if sameAssignments(req.Transition.Previous,req.Transition.Desired){
 		if !sameLedger(old,ledger)||len(p.AffectedMACs)!=0{return routing.TransactionResult{},fmt.Errorf("policy drift requires explicit repair")}
 	}else if len(p.AffectedMACs)==0{return routing.TransactionResult{},fmt.Errorf("changed transition without affected guard")}
 	b:=&Backend{runner:runner,driver:driver,observer:observer,before:req.Prior,

@@ -162,3 +162,14 @@ func Verify(ctx context.Context,r systemio.Runner,p routing.KernelProjection,lan
 	if ctx.Err()!=nil{return out,ctx.Err()}
 	return out,nil
 }
+
+// VerifyNativeIPv4 checks the effective forwarded path of a device whose
+// native exact source rule is expected to be authoritative. The caller
+// must separately inspect the ledger; this does not prove IPv6 or packets.
+func VerifyNativeIPv4(ctx context.Context,r systemio.Runner,lan,src,target,base string)error{
+ a,e:=netip.ParseAddr(src);b,e2:=netip.ParseAddr(target)
+ if r==nil||!iface.MatchString(lan)||e!=nil||e2!=nil||!a.Is4()||!b.Is4()||!b.IsGlobalUnicast()||b.IsPrivate()||len(base)!=4||!strings.HasPrefix(base,"wgc")||base[3]<'1'||base[3]>'5'{return fmt.Errorf("invalid native IPv4 verification scope")}
+ v:=check(ctx,r,"-4",lan,a.String(),b.String(),base,base,0)
+ if !v.Verified{return fmt.Errorf("native IPv4 path not verified for %s: %s",src,v.Issue)}
+ return nil
+}

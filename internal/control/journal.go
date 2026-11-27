@@ -46,6 +46,7 @@ func validPhase(s string)bool{
 
 func (r Record) Validate()error{
 	if r.Schema!=Schema || !validPhase(r.Phase) || r.UpdatedUnix<=0 || r.Transition.IntentFingerprint==""{return fmt.Errorf("invalid journal header")}
+	if r.Transition.PreviousIntentFingerprint!=""&&(r.Transition.PreviousIntentFingerprint==r.Transition.IntentFingerprint||r.Identity==nil||r.Identity.BeforeAbsent){return fmt.Errorf("invalid changed-intent journal")}
 	if err:=r.Before.Validate();err!=nil{return err}
 	if err:=r.After.Validate();err!=nil{return err}
 	if r.Identity!=nil {if err:=r.Identity.Validate();err!=nil{return err}}

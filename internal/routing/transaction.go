@@ -15,6 +15,7 @@ import (
 // for the final recheck through guard release. No network waits inside Guard.
 type Transition struct {
 	IntentFingerprint string
+	PreviousIntentFingerprint string // nonempty only for explicit changed-intent transactions
 	Previous          []Assignment
 	Desired           []Assignment
 }
@@ -95,7 +96,8 @@ func Execute(ctx context.Context, b Backend, t Transition) (TransactionResult, e
 	if err := validateAssignments(t.Desired); err != nil { return out, err }
 	// No desired change must never cause a new outage. Native drift repair
 	// is a distinct backend operation, not an excuse to run this transition.
-	if equalAssignments(t.Previous, t.Desired) {
+	if t.PreviousIntentFingerprint==t.IntentFingerprint{return out,fmt.Errorf("explicit intent must differ")}
+	if equalAssignments(t.Previous, t.Desired) && t.PreviousIntentFingerprint=="" {
 		out.Phase = "no_change"
 		return out, nil
 	}
