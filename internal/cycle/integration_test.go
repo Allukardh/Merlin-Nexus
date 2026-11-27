@@ -40,6 +40,7 @@ type fullKernel struct{
  lost,offline,fail6 bool
  thirdTunnel bool
  extraHosts bool
+ allTunnelsLost bool
  nativeReturnWrong6 bool
  tables map[string]*fixtureTable
  rules map[string]map[int][]string
@@ -143,7 +144,7 @@ func(k *fullKernel)ip(a []string)(string,error){
    local:="192.0.2.0/24";if family=="-6"{local="2001:db8::/64"}
    return "default dev ppp0\n"+local+" dev br0 proto kernel",nil
   }
-  if table=="wgc1"&&k.lost{return "",errors.New("missing tunnel table")}
+  if k.allTunnelsLost||table=="wgc1"&&k.lost{return "",errors.New("missing tunnel table")}
   if table=="wgc1"||table=="wgc2"||(k.thirdTunnel&&table=="wgc3"){return "default dev "+table,nil}
  }
  if a[1]=="route"&&a[2]=="get"{
@@ -160,7 +161,7 @@ func(k *fullKernel)ip(a []string)(string,error){
    if a[9]=="0x0"&&k.nativeReturnWrong6{return a[3]+" dev wgc1 table wgc1",nil}
    for _,row:=range rules{if len(row)==6&&strings.HasPrefix(row[3],a[9]+"/"){table=row[len(row)-1]}}
   }
-  if table=="wgc1"&&k.lost{table="main"}
+  if (k.allTunnelsLost&&strings.HasPrefix(table,"wgc"))||table=="wgc1"&&k.lost{table="main"}
   if table=="main"{return a[3]+" dev ppp0",nil}
   return a[3]+" dev "+table+" table "+table,nil
  }
@@ -170,14 +171,14 @@ func(k *fullKernel)Run(_ context.Context,bin string,a ...string)(string,error){
  switch bin{
  case "ip":
   if strings.Join(a," ")=="link show"{
-   out:="1: lo: <LOOPBACK,UP> mtu 65536\n2: br0: <BROADCAST,UP> mtu 1500\n3: wgc2: <UP> mtu 1420\n"
+   out:="1: lo: <LOOPBACK,UP> mtu 65536\n2: br0: <BROADCAST,UP> mtu 1500\n";if k.allTunnelsLost{return out,nil};out+="3: wgc2: <UP> mtu 1420\n"
    if !k.lost{out+="4: wgc1: <UP> mtu 1420\n"};if k.thirdTunnel{out+="5: wgc3: <UP> mtu 1420\n"};return out,nil
   };return k.ip(a)
  case "iptables","ip6tables":return k.firewall(bin,a)
  case "cru":if len(a)==1&&a[0]=="l"{return "",nil}
  case "nvram":if strings.Join(a," ")=="get dhcp_staticlist"{out:="<02:00:00:00:00:10>192.0.2.10>Online<02:00:00:00:00:11>192.0.2.11>Other";if k.extraHosts{out+="<02:00:00:00:00:12>192.0.2.12>Third<02:00:00:00:00:13>192.0.2.13>Fourth"};return out,nil}
  case "wg":
-  if strings.Join(a," ")=="show interfaces"{out:="wgc2";if !k.lost{out="wgc1 "+out};if k.thirdTunnel{out+=" wgc3"};return out,nil}
+  if strings.Join(a," ")=="show interfaces"{if k.allTunnelsLost{return "",nil};out:="wgc2";if !k.lost{out="wgc1 "+out};if k.thirdTunnel{out+=" wgc3"};return out,nil}
   if len(a)==3&&a[2]=="latest-handshakes"{return fmt.Sprintf("peer %d",k.now-30),nil}
  case "ping","ping6":
   if len(a)>1&&a[0]=="-I"{
