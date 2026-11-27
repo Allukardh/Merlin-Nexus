@@ -40,6 +40,13 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete lifecycle adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Partial=nil}}()
+ return g.inspectLifecycleLocked(ctx,c,p,target4,target6)
+}
+
+// Caller holds the common control lock; this variant permits a single
+// explicit specialist observation to bind lifecycle and route evidence.
+func(g MetadataGate)inspectLifecycleLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,target4,target6 string)(out LifecycleInspection,err error){
+ out.Proposal=lifecycle("blocked","inspection incomplete",false)
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e};out.BootID=boot
  prior,e:=g.Store.Load(boot);if e!=nil{return out,e}
  j,e:=c.Journal.Load();if e!=nil{return out,e}
