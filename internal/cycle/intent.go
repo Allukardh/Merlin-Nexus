@@ -55,6 +55,7 @@ func copyState(s decision.AdaptiveState)decision.AdaptiveState{
 func PrepareIntent(p config.AdaptiveProfile,boot string,prior runtime.Record,sample health.Sample,current discovery.Snapshot,lan firewall.LAN,now int64)(IntentPlan,error){
  out:=IntentPlan{Action:"blocked",Before:prior}
  if e:=prior.Validate();e!=nil{return out,e}
+ if prior.Idle{return out,fmt.Errorf("idle state requires explicit activation or idle metadata update")}
  if prior.BootID!=boot{return out,runtime.ErrDifferentBoot}
  if prior.CommittedUnix>now||!freshIntent(current,now){return out,fmt.Errorf("stale intent or clock")}
  if prior.ProfileFingerprint==""||len(prior.Preferred)!=len(prior.Kernel.Assignments){return out,fmt.Errorf("original intent metadata unavailable")}

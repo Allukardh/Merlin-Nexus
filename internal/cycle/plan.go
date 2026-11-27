@@ -12,6 +12,7 @@ import (
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/inventory"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelbackend"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
  "github.com/Allukardh/Merlin-Nexus/internal/routing"
@@ -32,6 +33,7 @@ func byIP(a []routing.Assignment)map[string]routing.Assignment{
 // Intent/profile changes are separate operations, not implicit switches.
 func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample health.Sample,current discovery.Snapshot,lan firewall.LAN,now int64)(Prepared,error){
  out:=Prepared{Action:"blocked",Decisions:routing.Plan{Profile:p.Name,Simulation:true}}
+ if current.Inventory.IntentStatus==inventory.IntentZero{return out,fmt.Errorf("explicit zero selection requires idle lifecycle")}
  before:=runtime.Record{Schema:runtime.Schema,BootID:boot,IntentFingerprint:current.IntentFingerprint,CommittedUnix:now,Profile:p.Name,LAN:lan}
  fingerprint,e:=p.Fingerprint();if e!=nil{return out,e}
  if prior!=nil{
