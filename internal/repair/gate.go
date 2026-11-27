@@ -46,6 +46,7 @@ func(g Gate)Audit(ctx context.Context,want control.RepairSpec,live kernelrules.L
  st,e:=g.load();if e!=nil{return e}
  s:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
  if !s.ObservationComplete||s.IntentFingerprint!=want.Intent{return fmt.Errorf("current intent or discovery changed")}
+ for _,t:=range st.Projection.IPv6Targets{if t.Destination=="wan"&&(t.Egress!=s.WAN6.Interface||st.Projection.IPv4ExpectedEgress[t.IPv4]!=s.WAN4.Interface){return fmt.Errorf("committed WAN interface changed; explicit reconciliation required")}}
  a:=preflight.Audit(ctx,g.Runner,s,live,chains)
  if !a.Ready||!reflect.DeepEqual(st.LAN,a.LAN){return fmt.Errorf("native repair audit: %v",a.Issues)}
  if v:=doctor.LegacyHooks(g.Files,g.Hooks);len(v)!=0{return fmt.Errorf("legacy hooks: %v",v)}
