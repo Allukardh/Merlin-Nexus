@@ -161,3 +161,6 @@ Six preceding bound execution workflows SUCCESS; cumulative artifact metadata ve
 
 ## 2026-11-27 — initial entry green; exclusive lifecycle routing
 Four preceding workflows SUCCESS, cumulative ARM64 artifact metadata verified. Atomic multi-file commit introduces explicit plan_partial_removal, pure membership partition, strict native scope and worker blocked branch; generic ExecuteIntent independently refuses removal. New tests for mixed scope, proof failure and worker event retention. Direct legacy Execute path unchanged pending separate compatibility/recovery review. Five new CI runs pending; no local/hardware operation.
+
+## 2026-11-27 — exclusive routing green; historical new-start closure
+Five previous workflows SUCCESS, cumulative artifact metadata verified. Ordinary direct Execute and intentObserver admission refuse new removals, including forged labels; metadata check refuses removal under lock. Retain pure historical planning and existing journal recovery; historical simulator adapter in _test.go only, no production compatibility switch. Add independent refusal and historical recovery-to-dedicated-entry tests. Four new CI runs pending; no local or hardware execution.
