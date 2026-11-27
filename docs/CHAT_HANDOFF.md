@@ -1,12 +1,12 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED / code committed — 2026-11-27.** Production gate CLOSED. All prior forward executor and combined CIs SUCCESS. Early preparation/guard recovery implemented; updated fixtures vet/unit PASS; doctor diagnostics added, latest CI below. No ASUS actions. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
+**PREPARED — early native rebuild repair recovery, 2026-11-27.** Starting main 78d9e1d; runs 45932502775 and 45932571028 SUCCESS. Record initial final-chain attachment evidence and ordered guard receipts; resume confirmed detached stage prefix only, under same committed identity and shared lock. No live CLI. Production gate CLOSED. All prior forward executor and combined CIs SUCCESS. Early preparation/guard recovery implemented; updated fixtures vet/unit PASS; doctor diagnostics added, latest CI below. No ASUS actions. Operator authorizes offline development and later controlled legacy removal. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
 Starting main da48e78a5716b3bda792c401fb8fa44cb4443a08. Prior forward runs 45931975972, 45932049890, 45932120498 all SUCCESS. Latest code b3d698e25d6474ff36d73838bac15d06ee760dfa.
 - b06b45f5c9b6508b897bbe3dc796c7b988bd7e41 / [45932467808](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932467808) — FAILURE: early prepare/guard resume with ordered receipts; old fixture expected all partial guards blocked.
-- 5ceeaa811d42784c364856c0b9b8229b09a21942 / [45932502775](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932502775) — vet/unit PASS; full CI pending: updated tests for repeated interruption, absent started stage, matching unconfirmed object, lost confirmed guard and legacy refusal.
-- b3d698e25d6474ff36d73838bac15d06ee760dfa / [45932571028](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932571028) — pending at checkpoint: read-only doctor guard receipt diagnostics.
+- 5ceeaa811d42784c364856c0b9b8229b09a21942 / [45932502775](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932502775) — SUCCESS: updated tests for repeated interruption, absent started stage, matching unconfirmed object, lost confirmed guard and legacy refusal.
+- b3d698e25d6474ff36d73838bac15d06ee760dfa / [45932571028](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45932571028) — SUCCESS: read-only doctor guard receipt diagnostics.
 Previous CI history in STATUS; frozen refs and succession notices in docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
