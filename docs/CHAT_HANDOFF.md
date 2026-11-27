@@ -59,3 +59,9 @@ First incomplete gate: verify six new CIs and cumulative artifact, fix failures 
 
 ## PREPARED — independent reverse operation binding
 At main 75951246b3599fd6c64e5c6593fcb94d3fe8a148 all six durable reverse journal runs have passed vet and ordinary tests; race/build/artifact remain pending. Do not promote this batch. While pending, implement pure next-operation binding to exact started receipt and observed shape, one-rule restoration target and postcondition tests. No mutation entry or execution before cumulative validation. No production changes.
+
+## Latest PREPARED — reverse operation binding
+- ad935c400fdb2d12977d6a03b022b0b16236b507 / 46031416153: pure exact operation binding; in_progress/pending.
+- f3cccf30a085170ae550facc8e2ae1f15ad6fe4a / 46031436182: fixture tests across every reverse operation; in_progress/pending.
+- 4b77c5f09d5561d9a981c2f6da02fd8a1f25fbd8 / 46031463642: no-op versus one addition on both interrupted deletion sides; in_progress/pending.
+Previous six durable reverse journal runs 46030734828, 46030790532, 46030820529, 46030862295, 46030910671, 46030949353 passed vet and ordinary go tests, but full CI/artifact still pending at last check. New pure BindPartialReverseOperation requires a validated started receipt and a fresh independently inspected stage, derives exactly one missing rule or an already-applied no-op, exact chain target and postcondition, and flags proof steps/guard release/cleanup for restored proof; no mutation or authorization. Simulator tests bind before/after every step and both interrupted forward deletion sides. First incomplete gate: verify all nine full CI runs and latest cumulative artifact; fix failures if any, then implement explicit observed entry and receipt-bound executor under common lock. No local tests, production or router action.
