@@ -29,6 +29,7 @@ type RecoveryResult struct{
  Released []string `json:"released,omitempty"`
  Removed []string `json:"removed,omitempty"`
  Cleared bool `json:"cleared"`
+ RolledBack bool `json:"rolled_back,omitempty"`
 }
 // RecoveryGate independently binds the journal to current boot, committed
 // state and native intent. Both methods run under the shared control lock.
@@ -44,7 +45,7 @@ func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side Reco
  if err:=r.Validate();err!=nil{return p,err}
  if r.Identity==nil||r.Firewall==nil||runner==nil{return p,fmt.Errorf("recovery identity and firewall record required")}
  if release{
-  if side!=AfterSide||!r.canResumeRelease(){return p,fmt.Errorf("guard release requires exact committed after-state")}
+  if !r.canResumeRelease()||side!=r.releaseSide(){return p,fmt.Errorf("guard release requires exact committed after-state")}
  }else{switch r.Phase{
  case "begin","prepare","recheck":
   if side!=BeforeSide{return p,fmt.Errorf("pre-cutover phase requires prior state")}
@@ -63,7 +64,7 @@ func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side Reco
  raw6,e:=runner.Run(ctx,"ip","-6","rule","show");if e!=nil{return p,e}
  if e=p.Ledger.Verify(raw4,raw6);e!=nil{return p,e}
  d:=firewall.Driver{Runner:runner}
- if release&&(len(r.Firewall.After.Final)!=3||len(r.Firewall.After.Temporary)!=2||len(r.Stages)!=len(all)){return p,fmt.Errorf("incomplete guard release evidence")}
+ if release&&(len(p.Active)!=3||len(r.Firewall.After.Final)!=3||len(r.Firewall.After.Temporary)!=2||len(r.Stages)!=len(all)){return p,fmt.Errorf("incomplete guard release evidence")}
  temporary:=map[string]bool{}
  for _,c:=range r.Firewall.After.Temporary{temporary[c.Name]=true}
  active:=map[string]bool{}
@@ -101,6 +102,7 @@ func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side Reco
    if !confirmed||r.Stages[i].Status!="created_complete"{return p,fmt.Errorf("active new chain creation unconfirmed")}
    continue
   }
+  if release{o,e:=d.Inspect(ctx,c);if e!=nil{return p,e};if !o.Complete||o.Attached{return p,fmt.Errorf("inactive chain changed before cleanup: %s",c.Name)}}
   if e=detached(c,confirmed);e!=nil{return p,e}
  }
  for _,c:=range r.Firewall.Before{
@@ -124,8 +126,9 @@ func(c Controller) RecoverCommitted(ctx context.Context,runner systemio.Runner,g
  return c.recover(ctx,runner,gate,true)
 }
 func(r Record)canResumeRelease()bool{
- return r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
+ return r.Phase=="rollback_unguard"||r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
 }
+func(r Record)releaseSide()RecoverySide{if r.Phase=="rollback_unguard"{return BeforeSide};return AfterSide}
 func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease bool)(out RecoveryResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("recovery adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
@@ -135,6 +138,10 @@ func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate Recov
  fail:=func(e error)(RecoveryResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  side,err:=gate.Identify(ctx,*rec);if err!=nil{return fail(err)}
  out.Side=side
+ if allowRelease&&rec.canRollback()&&side==BeforeSide{
+  if e:=c.rollbackGuarded(ctx,runner,gate,rec);e!=nil{return fail(e)}
+  out.RolledBack=true
+ }
  release:=allowRelease&&rec.canResumeRelease()
  inspect:=func()(DetachedPlan,error){
   fresh,e:=gate.Identify(ctx,*rec);if e!=nil{return DetachedPlan{},e}

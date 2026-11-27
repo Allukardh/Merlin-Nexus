@@ -44,6 +44,7 @@ type fullKernel struct{
  crashChain string
  crashOperation string
  crashBinary string
+ crashRule6 bool
 }
 func newFull(t *testing.T)*fullKernel{
  k:=&fullKernel{t:t,tables:map[string]*fixtureTable{},rules:map[string]map[int][]string{"-4":{},"-6":{}}}
@@ -108,6 +109,7 @@ func(k *fullKernel)ip(a []string)(string,error){
   n,e:=strconv.Atoi(a[4]);if e!=nil{return "",e}
   switch a[2]{
   case "add":
+   if family=="-6"&&k.crashRule6{k.crashRule6=false;panic("simulated interruption")}
    if family=="-6"&&k.fail6{k.fail6=false;return "",errors.New("injected IPv6 write failure")}
    if _,ok:=rules[n];ok{return "",errors.New("priority occupied")};rules[n]=append([]string(nil),a[5:]...)
   case "del":
