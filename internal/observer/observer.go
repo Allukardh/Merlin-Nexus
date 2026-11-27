@@ -14,6 +14,7 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/ipv6"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelbackend"
  "github.com/Allukardh/Merlin-Nexus/internal/preflight"
  "github.com/Allukardh/Merlin-Nexus/internal/routeverify"
@@ -59,8 +60,8 @@ func hostsMatch(s discovery.Snapshot,st runtime.Record)bool{
  for _,a:=range st.Kernel.Assignments{if byIP[a.IP]!=a.MAC{return false}}
  return true
 }
-func required(st runtime.Record)[]string{
- m:=map[string]bool{};for _,a:=range st.Kernel.Assignments{m[a.Destination]=true}
+func required(st runtime.Record,affected map[string]bool)[]string{
+ m:=map[string]bool{};for _,a:=range st.Kernel.Assignments{if affected[a.IP]{m[a.Destination]=true}}
  var out []string;for n:=range m{out=append(out,n)};sort.Strings(out);return out
 }
 func(o *Observer) staged()([]firewall.Chain,error){
@@ -95,14 +96,15 @@ func(o *Observer) preflight(ctx context.Context,t routing.Transition,unchanged b
   for _,c:=range allowed{obs,err:=d.Inspect(ctx,c);if err!=nil||!obs.Complete||!obs.Attached||!obs.First{return fmt.Errorf("unchanged policy chain drift: %s",c.Name)}}
  }
  if issues:=doctor.LegacyHooks(o.Files,o.Hooks);len(issues)!=0{return fmt.Errorf("legacy hook audit: %v",issues)}
- if _,e=health.FreshRanking(o.Profile,o.Sample,s,o.now(),o.Before.LastSampleUnix,health.DefaultMaxAgeSec,required(o.After));e!=nil{return e}
- // No network probes here. Verify existing effective paths before changing
- // them. A strict missing neighbor is currently a blocker, not a WAN guess.
- if len(o.Before.Kernel.Assignments)>0{
-  ev,e:=routeverify.Verify(ctx,o.Runner,o.Before.Projection,o.Before.LAN.Interface,o.Target4,o.Target6)
-  if e!=nil||!ev.Complete{return fmt.Errorf("prior effective-route simulation incomplete: %v",e)}
- }
- return nil
+ affected:=affectedIPs(o.Before.Projection,o.After.Projection)
+ if _,e=health.FreshRanking(o.Profile,o.Sample,s,o.now(),o.Before.LastSampleUnix,health.DefaultMaxAgeSec,required(o.After,affected));e!=nil{return e}
+ // For changed devices, require a current usable neighbor before entering
+ // the critical section. The unchanged policy remains under exact ledger
+ // and chain checks without asserting its path is reachable.
+ visible:=map[string]bool{}
+ if s.NeighborsRead{for _,n:=range s.Neighbors{visible[n.MAC]=true}}
+ for _,a:=range o.After.Kernel.Assignments{if affected[a.IP]&&!visible[a.MAC]{return fmt.Errorf("affected device currently unobserved: %s",a.IP)}}
+ return o.verifyAffected(ctx,o.Before,s,true)
 }
 func(o *Observer) record(st kernelbackend.State)(runtime.Record,error){
  if reflect.DeepEqual(st,o.After.Kernel){return o.After,nil}
@@ -114,9 +116,7 @@ func(o *Observer) Verify(ctx context.Context,st kernelbackend.State)error{
  if e=o.boot();e!=nil{return e}
  s,e:=o.snapshot(ctx);if e!=nil{return e}
  if e=rec.Kernel.Ledger.Verify(s.Rules4,s.Rules6);e!=nil{return e}
- ev,e:=routeverify.Verify(ctx,o.Runner,rec.Projection,rec.LAN.Interface,o.Target4,o.Target6)
- if e!=nil||!ev.Complete{return fmt.Errorf("effective-route simulation incomplete: %v",e)}
- return nil
+ return o.verifyAffected(ctx,rec,s,reflect.DeepEqual(st,o.Before.Kernel)&&!reflect.DeepEqual(st,o.After.Kernel))
 }
 func(o *Observer) Persist(ctx context.Context,st kernelbackend.State)error{
  if e:=ctx.Err();e!=nil{return e}
@@ -125,4 +125,43 @@ func(o *Observer) Persist(ctx context.Context,st kernelbackend.State)error{
  // Preserve exact prior counters/timestamp on rollback; use the previously
  // prepared record for commit. The backend holds the shared control lock.
  return o.Store.Save(rec,rec.BootID)
+}
+
+type pathSpec struct{
+ Target ipv6.Target
+ IPv4Egress string
+ Override string
+}
+func specs(p routing.KernelProjection)map[string]pathSpec{
+ out:=map[string]pathSpec{}
+ for _,t:=range p.IPv6Targets{out[t.IPv4]=pathSpec{t,p.IPv4ExpectedEgress[t.IPv4],p.IPv4Overrides[t.IPv4]}}
+ return out
+}
+func affectedIPs(old,next routing.KernelProjection)map[string]bool{
+ a,b:=specs(old),specs(next);out:=map[string]bool{}
+ for ip,s:=range a{if v,ok:=b[ip];!ok||v!=s{out[ip]=true}}
+ for ip,s:=range b{if v,ok:=a[ip];!ok||v!=s{out[ip]=true}}
+ return out
+}
+func scopeProjection(p routing.KernelProjection,affected map[string]bool,skip func(ipv6.Target)bool)routing.KernelProjection{
+ out:=routing.KernelProjection{IPv4ExpectedEgress:map[string]string{},IPv4Overrides:map[string]string{}}
+ for _,t:=range p.IPv6Targets{
+  if !affected[t.IPv4]||(skip!=nil&&skip(t)){continue}
+  out.IPv6Targets=append(out.IPv6Targets,t)
+  out.IPv4ExpectedEgress[t.IPv4]=p.IPv4ExpectedEgress[t.IPv4]
+  if v,ok:=p.IPv4Overrides[t.IPv4];ok{out.IPv4Overrides[t.IPv4]=v}
+ }
+ return out
+}
+func(o *Observer) verifyAffected(ctx context.Context,rec runtime.Record,s discovery.Snapshot,allowStructuralDown bool)error{
+ affected:=affectedIPs(o.Before.Projection,o.After.Projection)
+ p:=scopeProjection(rec.Projection,affected,func(t ipv6.Target)bool{
+  // This exception restores policy ownership, not connectivity. Never
+  // waive verification of the new destination, or accept mere ICMP loss.
+  return allowStructuralDown&&health.StructuralDown(o.Sample.Snapshot,s,t.Destination)
+ })
+ if len(p.IPv6Targets)==0{return nil}
+ ev,e:=routeverify.Verify(ctx,o.Runner,p,rec.LAN.Interface,o.Target4,o.Target6)
+ if e!=nil||!ev.Complete{return fmt.Errorf("affected effective-route simulation incomplete: %v",e)}
+ return nil
 }
