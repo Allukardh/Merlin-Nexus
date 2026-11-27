@@ -77,7 +77,7 @@ func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g Forward
  if resume{
   if pending==nil{return out,nil}
   rec=*pending
-  if rec.Activation==nil{return fail(fmt.Errorf("not a activation journal"))}
+  if rec.Activation==nil{return fail(fmt.Errorf("not an activation journal"))}
   if rec.Phase=="activate_prepare"{
    for _,v:=range rec.Stages{if v.Status!="created_complete"&&v.Status!="started"{return fail(fmt.Errorf("ambiguous or partial stage requires explicit recovery"))}}
   }
@@ -86,7 +86,7 @@ func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g Forward
   rec,e=g.Prepare(ctx);if e!=nil{return out,e}
   if rec.Phase!="activate_prepare"||len(rec.Stages)!=0{return out,fmt.Errorf("invalid new activation proposal")}
  }
- check:=func()(activationObservation,error){
+ check:=func()(forwardObservation,error){
   o,e:=observeActivation(ctx,runner,rec);if e!=nil{return o,e}
   return o,g.Audit(ctx,rec,o.plan)
  }
@@ -138,7 +138,7 @@ func(c Controller) Activate(ctx context.Context,runner systemio.Runner,g Forward
  if rec.Phase=="activate_rules"{
   o,e:=check();if e!=nil{return fail(e)}
   // Exact observed subset, not the original ledger; Reconcile rechecks
-  // before each write, so missing shared rules cannot be silently adopted.
+  // before each write, so foreign rules cannot be silently adopted.
   if e=kernelrules.Reconcile(ctx,runner,kernelrules.V6,o.plan.Ledger.IPv6,rec.After.IPv6);e!=nil{return fail(e)}
   if _,e=check();e!=nil{return fail(e)}
   if e=phase("activate_attach");e!=nil{return fail(e)}
