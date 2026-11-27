@@ -101,3 +101,37 @@ func TestWorkerObservedIntentRecoveryRetainsEvent(t *testing.T){
  f.Advance(1320);v,e=w.RunOnce(ctx)
  if e!=nil||v.Action!="plan_intent"||!v.CadenceRecorded||*probes!=2||mailbox(t,w,f).Pending.Reasons!=0||len(f.State().Kernel.Assignments)!=2{t.Fatal(v,e)}
 }
+
+func TestWorkerExpandedRetirementRecoveryIdleAndReselection(t *testing.T){
+ ctx:=context.Background()
+ for _,mode:=range []string{"native","mixed","overlay"}{t.Run(mode,func(t *testing.T){
+  f:=cycle.NewExpandedRetirementWorkerFixture(t,mode);f.FailExpandedNativeReturnAfterCutover()
+  w,probes:=worker(t,f)
+  f.Advance(1900);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f);prior:=f.State()
+  v,e:=w.RunOnce(ctx)
+  if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="plan_expanded_retirement"||v.CadenceRecorded||*probes!=0||!f.Guarded()||!reflect.DeepEqual(prior,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  j:=f.Journal();if j==nil||j.Phase!="retire_verify"{t.Fatal(j)}
+  _,want,e:=cycle.DecodeExpandedRetirement(*j);if e!=nil{t.Fatal(e)}
+  f.Advance(1910);n:=f.Writes()
+  v,e=w.RunOnce(ctx);if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="recover_expanded_retirement"||v.CadenceRecorded||f.Writes()!=n||*probes!=0||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  f.ClearExpandedNativeReturnFailure();f.Advance(1920)
+  v,e=w.RunOnce(ctx)
+  if e!=nil||v.Action!="recover_expanded_retirement"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.Journal()!=nil||!reflect.DeepEqual(want,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+  f.Advance(1930);n=f.Writes();v,e=w.RunOnce(ctx)
+  if e!=nil||v.Action!="enter_idle"||!v.CadenceRecorded||*probes!=0||f.Writes()!=n||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+  f.Advance(2200);f.SelectBoth();enqueue(t,w,f,schedule.Director)
+  v,e=w.RunOnce(ctx);if e!=nil||v.Action!="plan_activation"||!v.CadenceRecorded||*probes!=1||f.State().Idle||len(f.State().Kernel.Assignments)!=2||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+ })}
+}
+func TestWorkerExpandedRollbackRecoveryRetainsEvent(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewExpandedRetirementWorkerFixture(t,"overlay")
+ f.FailExpandedNativeReturnAfterCutover();w,probes:=worker(t,f)
+ f.Advance(1900);enqueue(t,w,f,schedule.Director);before:=mailbox(t,w,f);prior:=f.State()
+ v,e:=w.RunOnce(ctx);if !errors.Is(e,control.ErrRecoveryRequired)||v.Action!="plan_expanded_retirement"||v.CadenceRecorded||*probes!=0||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.ClearExpandedNativeReturnFailure();f.NativeReturnMismatch(true);f.BeginExpandedRollbackInterrupted()
+ j:=f.Journal();if j==nil||j.Phase!="retire_rollback"||!f.Guarded(){t.Fatal(j)}
+ f.Advance(1910);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="recover_expanded_retirement_rollback"||v.Status!="recovered_recheck_required"||v.CadenceRecorded||*probes!=0||f.Journal()!=nil||!reflect.DeepEqual(prior,f.State())||mailbox(t,w,f)!=before{t.Fatal(v,e)}
+ f.NativeReturnMismatch(false);f.Advance(1920);v,e=w.RunOnce(ctx)
+ if e!=nil||v.Action!="plan_expanded_retirement"||!v.CadenceRecorded||*probes!=0||!f.State().Idle||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal(v,e)}
+}

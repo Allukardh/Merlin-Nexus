@@ -2,6 +2,8 @@ package cycle
 
 import(
  "testing"
+ "context"
+ "errors"
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/health"
@@ -68,3 +70,28 @@ func NewCancellationWorkerFixture(t *testing.T)*WorkerFixture{
 
 func(f *WorkerFixture)NativeReturnMismatch(v bool){f.f.k.nativeReturnWrong6=v}
 func(f *WorkerFixture)InterruptNextRule6(){f.f.k.crashRule6=true}
+
+func NewExpandedRetirementWorkerFixture(t *testing.T,mode string)*WorkerFixture{
+ t.Helper()
+ f,files,g,p,_:=expandedExecutionFixture(t,mode)
+ return &WorkerFixture{t,f,files,g,p,f.ctl}
+}
+func(f *WorkerFixture)InterruptNextRetirementDelete6(){f.f.k.crashDelete6=true}
+func(f *WorkerFixture)FailExpandedNativeReturnAfterCutover(){
+ r:=&retirementProofRunner{k:f.f.k}
+ r.onRoute=func(args []string)(string,bool){
+  if len(f.f.k.rules["-6"])==0&&args[0]=="-6"&&args[5]=="2001:db8::11"{return "2606:4700:4700::1111 dev wgc2 table wgc2",true}
+  return "",false
+ }
+ f.Gate.Runner=r
+}
+func(f *WorkerFixture)ClearExpandedNativeReturnFailure(){if r,ok:=f.Gate.Runner.(*retirementProofRunner);ok{r.onRoute=nil}}
+func(f *WorkerFixture)BeginExpandedRollbackInterrupted(){
+ f.t.Helper()
+ j:=f.Journal();if j==nil{f.t.Fatal("missing journal")}
+ x,e:=control.RecordFingerprint(*j);if e!=nil{f.t.Fatal(e)}
+ f.f.k.crashRule6=true
+ defer func(){if recover()!="simulated interruption"{f.t.Fatal("expected rollback interruption")}}()
+ _,e=f.Gate.RollbackExpandedRetirementObserved(context.Background(),f.Controller,f.Profile,x)
+ if e!=nil&&!errors.Is(e,control.ErrRecoveryRequired){f.t.Fatal(e)}
+}
