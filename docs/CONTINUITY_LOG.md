@@ -170,3 +170,6 @@ Four previous workflows SUCCESS; cumulative artifact metadata verified. Added un
 
 ## 2026-11-27 — manual contract green; wire boundary matrix
 One intermediate formatted JSON test failed and was superseded by four passing corrected workflows. Cumulative artifact metadata verified. Expanded simulator tests only: forward/reverse durable phases, final receipt no-write resume, four-host/shared mark and WAN matrices, incremental multi-rule interrupted reverse, forward-only refusal. Six new CI runs pending; no production or local/hardware operation.
+
+## 2026-11-27 — boundary matrix green; offline operator presentation
+All six previous runs SUCCESS, cumulative artifact metadata verified. CI 27m51s; cycle test ordinary 226.560s, race 1341.995s. User asked about runtime difference: test suite and race detector are not firmware operation; physical measurements pending. Added pure availability, saved evidence review and explicit confirmation validation. Reuse existing boundary/multi-host matrix for bounded summary tests without new duplicate setup. No production or live CLI; three new CI runs pending.
