@@ -28,6 +28,7 @@ type Report struct{
  Journal string `json:"journal"`
  JournalEvidence string `json:"journal_evidence,omitempty"`
  JournalFingerprint string `json:"journal_fingerprint,omitempty"`
+ RetirementMode control.RetirementMode `json:"retirement_mode,omitempty"`
  CancellationReceipts []control.StageEvidence `json:"cancellation_receipts,omitempty"`
  RepairInitialAttached []string `json:"repair_initial_attached,omitempty"`
  JournalGuards []control.GuardEvidence `json:"journal_guards,omitempty"`
@@ -75,6 +76,7 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
  if e!=nil{issue("journal invalid: "+e.Error())}else if j==nil{out.Journal="absent"}else{
   out.Journal=j.Phase
   out.JournalFingerprint,e=control.RecordFingerprint(*j);if e!=nil{issue("journal fingerprint unavailable: "+e.Error())}
+  if j.RetirementMode!=""{out.RetirementMode=j.RetirementMode;issue("expanded retirement evidence present; execution not enabled")}
   if j.Phase=="activate_cancel"{out.CancellationReceipts=append([]control.StageEvidence(nil),j.Cancellation...);issue("explicit initial cancellation pending; automatic recovery not authorized")}
   out.JournalEvidence=j.Assess(out.Discovery.Rules4,out.Discovery.Rules6)
   out.JournalChains=j.AssessChains(ctx,firewall.Driver{Runner:r})

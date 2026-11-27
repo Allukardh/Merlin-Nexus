@@ -12,6 +12,7 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/doctor"
  "github.com/Allukardh/Merlin-Nexus/internal/drift"
  "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
 )
@@ -157,4 +158,22 @@ func TestExpandedRetirementSingleNativeJournal(t *testing.T){
  // A noncanonical idle record is not a valid target.
  b:=q.After;b.CommittedUnix=q.Before.CommittedUnix-1
  if _,e=ExpandedRetirementRecord(q.Before,b);e==nil{t.Fatal("clock regression accepted")}
+}
+
+func TestDoctorExpandedRetirementModeIsReadOnly(t *testing.T){
+ ctx:=context.Background();f,files,_,p,a:=removalFixture(t)
+ files.raw="<0>Online>192.0.2.10>>WGC1<0>Other>192.0.2.11>>WGC2"
+ delete(f.k.nativeBase,"192.0.2.11");f.k.now=1900
+ s:=discovery.Read(ctx,f.k,files,1900)
+ q,e:=PrepareExpandedIdleRelease(p,integrationBoot,a,s,a.LAN,1900);if e!=nil{t.Fatal(e)}
+ r,e:=ExpandedRetirementRecord(q.Before,q.After);if e!=nil{t.Fatal(e)}
+ if e=f.ctl.Journal.Save(r);e!=nil{t.Fatal(e)}
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil{t.Fatal(e)}
+ digest,e:=control.RecordFingerprint(*j);if e!=nil{t.Fatal(e)}
+ raw,e:=os.ReadFile(f.ctl.Journal.Path);if e!=nil{t.Fatal(e)}
+ n:=f.k.writes
+ v:=doctor.Read(ctx,f.k,files,doctor.Paths{State:f.store.Path,Journal:f.ctl.Journal.Path,Hooks:f.gate.Hooks},f.k.now)
+ if v.ChecksPassed||v.ApplyEnabled||v.RetirementMode!=control.RetirementForwardOnly||v.JournalFingerprint!=digest||!strings.Contains(strings.Join(v.Issues,";"),"expanded retirement evidence present")||f.k.writes!=n{t.Fatal(v)}
+ if got,e:=os.ReadFile(f.ctl.Journal.Path);e!=nil||!bytes.Equal(got,raw){t.Fatal("doctor changed journal",e)}
+ if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&a){t.Fatal("doctor changed state",e)}
 }
