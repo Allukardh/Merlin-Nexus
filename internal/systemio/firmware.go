@@ -15,7 +15,13 @@ type FirmwareRunner struct{}
 
 func (FirmwareRunner) Run(ctx context.Context, name string, args ...string) (string, error) {
 	switch name {
-	case "ip", "wg", "nvram", "ping", "ping6":
+	case "ip":
+		if !readOnlyIP(args){return "",fmt.Errorf("preview ip runner permits only inspection")}
+	case "wg":
+		if len(args)<2 || args[0]!="show" || (args[1]!="interfaces" && (len(args)!=3 || args[2]!="latest-handshakes")){return "",fmt.Errorf("preview wg runner permits only interface/handshake inspection")}
+	case "nvram":
+		if len(args)!=2 || args[0]!="get"{return "",fmt.Errorf("preview nvram runner permits only get")}
+	case "ping", "ping6":
 	case "iptables", "ip6tables":
 		if len(args)!=3 || args[0]!="-t" || (args[1]!="filter" && args[1]!="mangle") || args[2]!="-S" { return "",fmt.Errorf("preview firewall runner permits only table inspection") }
 	case "cru":
@@ -31,4 +37,15 @@ func (FirmwareRunner) Run(ctx context.Context, name string, args ...string) (str
 		}
 	}
 	return "", fmt.Errorf("native firmware command unavailable: %s", name)
+}
+
+func readOnlyIP(args []string)bool{
+ if len(args)==0{return false}
+ if args[0]=="-4"||args[0]=="-6"{args=args[1:]}
+ if len(args)<2{return false}
+ switch args[0]{
+ case "rule","neigh","link","addr":return args[1]=="show"||args[1]=="list"
+ case "route":return args[1]=="show"||args[1]=="get"||args[1]=="list"
+ default:return false
+ }
 }

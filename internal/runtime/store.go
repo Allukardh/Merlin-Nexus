@@ -57,7 +57,11 @@ func (r Record) Validate()error{
  if !sameRules(rebuilt.IPv4,r.Kernel.Ledger.IPv4)||!sameRules(rebuilt.IPv6,r.Kernel.Ledger.IPv6){return fmt.Errorf("projection/ledger mismatch")}
  byIP:=map[string]routing.Assignment{}
  for _,a:=range r.Kernel.Assignments{if _,ok:=byIP[a.IP];ok{return fmt.Errorf("duplicate assignment")};byIP[a.IP]=a}
- if len(byIP)!=len(r.Projection.IPv6Targets)||len(r.Decisions)!=len(byIP){return fmt.Errorf("assignment/decision coverage mismatch")}
+ if len(byIP)!=len(r.Projection.IPv6Targets)||len(r.Decisions)!=len(byIP)||len(r.Projection.IPv4ExpectedEgress)!=len(byIP){return fmt.Errorf("assignment/decision coverage mismatch")}
+ for ip,table:=range r.Projection.IPv4Overrides{
+  a,ok:=byIP[ip];want:=a.Destination;if want=="wan"{want="main"}
+  if !ok||table!=want{return fmt.Errorf("orphaned or inconsistent IPv4 override")}
+ }
  for _,t:=range r.Projection.IPv6Targets{
   a,ok:=byIP[t.IPv4];if !ok||a.MAC!=t.MAC||a.Destination!=t.Destination{return fmt.Errorf("assignment differs from projection")}
   d,ok:=r.Decisions[t.IPv4];if !ok||d.PendingRuns<0||d.LastSwitchUnix<0||d.LastSwitchUnix>r.CommittedUnix{return fmt.Errorf("invalid decision state")}

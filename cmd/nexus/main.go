@@ -13,6 +13,7 @@ import (
 	"github.com/Allukardh/Merlin-Nexus/internal/config"
 	"github.com/Allukardh/Merlin-Nexus/internal/discovery"
 	"github.com/Allukardh/Merlin-Nexus/internal/health"
+	"github.com/Allukardh/Merlin-Nexus/internal/doctor"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
@@ -41,7 +42,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
+		return errors.New("usage: nexus version | inspect | doctor | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE]; offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -62,6 +63,14 @@ func run(args []string) error {
 		if !snap.ObservationComplete {
 			return errors.New("incomplete read-only discovery; inspect issues")
 		}
+		return nil
+	case "doctor":
+		if len(args)!=1{return errors.New("usage: nexus doctor")}
+		ctx,cancel:=context.WithTimeout(context.Background(),30*time.Second)
+		defer cancel()
+		out:=doctor.Read(ctx,systemio.FirmwareRunner{},systemio.OSFileReader{},doctor.DefaultPaths(),time.Now().Unix())
+		if err:=emit(out);err!=nil{return err}
+		if !out.ChecksPassed{return errors.New("diagnostic checks incomplete or blocked; inspect issues")}
 		return nil
 	case "rank":
 		f := flag.NewFlagSet("rank", flag.ContinueOnError)
