@@ -1,0 +1,86 @@
+package cycle
+
+import(
+ "context"
+ "errors"
+ "fmt"
+ "reflect"
+
+ "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/discovery"
+ "github.com/Allukardh/Merlin-Nexus/internal/doctor"
+ "github.com/Allukardh/Merlin-Nexus/internal/drift"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
+ "github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+ "github.com/Allukardh/Merlin-Nexus/internal/preflight"
+ "github.com/Allukardh/Merlin-Nexus/internal/runlock"
+ "github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+type LifecycleInspection struct{
+ BootID string `json:"boot_id"`
+ PendingPhase string `json:"pending_phase,omitempty"`
+ CommittedDigest string `json:"committed_digest,omitempty"`
+ IntentFingerprint string `json:"intent_fingerprint,omitempty"`
+ IntentStatus string `json:"intent_status"`
+ Drift drift.Report `json:"drift"`
+ Proposal LifecycleProposal `json:"proposal"`
+ Issues []string `json:"issues,omitempty"`
+}
+// InspectLifecycle serializes observation with Nexus writers, not native
+// firmware. Only lock metadata may be written. No health probe under lock.
+func(g MetadataGate)InspectLifecycle(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(out LifecycleInspection,err error){
+ out.Proposal=lifecycle("blocked","inspection incomplete",false)
+ if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete lifecycle adapters")}
+ lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
+ defer func(){err=errors.Join(err,lock.Release())}()
+ boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e};out.BootID=boot
+ prior,e:=g.Store.Load(boot);if e!=nil{return out,e}
+ j,e:=c.Journal.Load();if e!=nil{return out,e}
+ var ledger kernelrules.Ledger
+ var specs []firewall.Chain
+ if prior!=nil{
+  out.CommittedDigest,e=runtime.Digest(*prior);if e!=nil{return out,e}
+  ledger=prior.Kernel.Ledger;specs=prior.Kernel.Chains
+ }
+ if j!=nil{out.PendingPhase=j.Phase}
+ s:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
+ out.IntentFingerprint=s.IntentFingerprint;out.IntentStatus=s.Inventory.IntentStatus
+ out.Drift=drift.Read(ctx,g.Runner,ledger,specs)
+ block:=func(reason string)(LifecycleInspection,error){out.Proposal=lifecycle("blocked",reason,false);out.Issues=append(out.Issues,reason);return out,nil}
+ live:=kernelrules.Ledger{}
+ live.IPv4,e=kernelrules.ParseReserved(kernelrules.V4,s.Rules4);if e!=nil{return block(e.Error())}
+ live.IPv6,e=kernelrules.ParseReserved(kernelrules.V6,s.Rules6);if e!=nil{return block(e.Error())}
+ allowed:=ledger
+ if j!=nil{
+  allowed=kernelrules.Ledger{IPv4:append(append([]kernelrules.Rule{},j.Before.IPv4...),j.After.IPv4...),IPv6:append(append([]kernelrules.Rule{},j.Before.IPv6...),j.After.IPv6...)}
+  if j.Firewall!=nil{specs=append(append(append([]firewall.Chain{},j.Firewall.Before...),j.Firewall.After.Final...),j.Firewall.After.Temporary...)}
+ }
+ contains:=func(got,want []kernelrules.Rule)bool{m:=map[kernelrules.Rule]bool{};for _,v:=range want{m[v]=true};for _,v:=range got{if !m[v]{return false}};return true}
+ if !contains(live.IPv4,allowed.IPv4)||!contains(live.IPv6,allowed.IPv6){return block("unknown reserved rule")}
+ // Only diagnostic evidence, not adoption or recovery authorization.
+ d:=firewall.Driver{Runner:g.Runner}
+ var observed []firewall.Chain
+ for _,v:=range specs{
+  o,e:=d.Inspect(ctx,v);if e!=nil{return block(e.Error())}
+  if !o.Exists{continue}
+  if !o.Complete&&j==nil{return block("partial committed chain")}
+  v.Rules=v.Rules[:o.PrefixLength];observed=append(observed,v)
+ }
+ audit:=preflight.Audit(ctx,g.Runner,s,live,observed)
+ out.Issues=append(out.Issues,audit.Issues...)
+ out.Issues=append(out.Issues,doctor.LegacyHooks(g.Files,g.Hooks)...)
+ if !audit.Ready||len(out.Issues)!=0{return block("native audit not ready")}
+ now:=g.Clock().Unix()
+ next:=discovery.Read(ctx,g.Runner,g.Files,now)
+ if !freshIntent(next,now)||s.IntentFingerprint!=next.IntentFingerprint||s.Rules4!=next.Rules4||s.Rules6!=next.Rules6||s.WAN4.Raw!=next.WAN4.Raw||s.WAN6.Raw!=next.WAN6.Raw{return block("native evidence changed during inspection")}
+ // Detect visible firewall changes on the non-journal side as well.
+ if j==nil&&!reflect.DeepEqual(out.Drift,drift.Read(ctx,g.Runner,ledger,specs)){return block("firewall evidence changed during inspection")}
+ b,e:=runtime.BootID(g.Files);if e!=nil{return out,e};if b!=boot{return out,runtime.ErrDifferentBoot}
+ saved,e:=g.Store.Load(boot);if e!=nil{return out,e}
+ pending,e:=c.Journal.Load();if e!=nil{return out,e}
+ if !reflect.DeepEqual(saved,prior)||!reflect.DeepEqual(pending,j){return block("committed state or journal changed during inspection")}
+ if e=ctx.Err();e!=nil{return out,e}
+ out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
+ return out,nil
+}
