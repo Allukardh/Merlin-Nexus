@@ -61,3 +61,19 @@ func TestControlledBootstrapRefusesExistingIdleAndForeignObjects(t *testing.T){
  if e=f.store.Save(idle,integrationBoot);e!=nil{t.Fatal(e)}
  if _,e=g.Bootstrap(ctx,f.ctl,p,s,false,i);e==nil||f.k.writes!=n{t.Fatal("existing idle adopted",e)}
 }
+
+func TestControlledBootstrapPersistBoundaryAndGuardRefusal(t *testing.T){
+ ctx:=context.Background();f,_,g,p:=cleanBootstrapFixture(t)
+ s:=intentSample(t,f,p,1000);i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+ bad:=i;bad.LAN.Interface="wrong";n:=f.k.writes
+ if _,e=g.Bootstrap(ctx,f.ctl,p,s,false,bad);e==nil||f.k.writes!=n{t.Fatal("changed LAN accepted",e)}
+ f.k.crashBinary="iptables";f.k.crashOperation="-D";f.k.crashChain="FORWARD";f.k.crashJump="NX4TX"
+ func(){defer func(){if recover()!="simulated interruption"{t.Fatal("expected interruption")}}();_,_=g.Bootstrap(ctx,f.ctl,p,s,false,i)}()
+ j,e:=f.ctl.Journal.Load();if e!=nil||j==nil||j.Phase!="activate_release"{t.Fatal(j,e)}
+ want,e:=DecodeBootstrap(*j);if e!=nil{t.Fatal(e)}
+ st,e:=f.store.Load(integrationBoot);if e!=nil||st==nil||!reflect.DeepEqual(*st,want){t.Fatal("active commit missing",e)}
+ j.Phase="activate_persist";if e=f.ctl.Journal.Save(*j);e!=nil{t.Fatal(e)}
+ s=intentSample(t,f,p,1010);i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||i.Proposal.Action!="recover_bootstrap"{t.Fatal(i,e)}
+ out,e:=g.Bootstrap(ctx,f.ctl,p,s,true,i);if e!=nil||!out.Complete||!out.Committed{t.Fatal(out,e)}
+ assertForwardCommit(t,f,want)
+}

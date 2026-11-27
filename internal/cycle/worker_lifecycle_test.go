@@ -8,6 +8,8 @@ import(
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/cycle"
+ "github.com/Allukardh/Merlin-Nexus/internal/health"
+ "github.com/Allukardh/Merlin-Nexus/internal/orchestrator"
  "github.com/Allukardh/Merlin-Nexus/internal/schedule"
 )
 func TestWorkerControlledBootstrapRecovery(t *testing.T){
@@ -31,4 +33,17 @@ func TestWorkerRetirementIdleAndReselection(t *testing.T){
  f.Advance(1900);f.SelectBoth();enqueue(t,w,f,schedule.Director)
  v,e=w.RunOnce(ctx);if e!=nil||v.Action!="plan_activation"||!v.CadenceRecorded||*probes!=1{t.Fatal(v,e)}
  st:=f.State();if st.Idle||len(st.Kernel.Assignments)!=2||st.Preferred["192.0.2.10"]!="wgc1"||st.Preferred["192.0.2.11"]!="wgc2"||f.Journal()!=nil||mailbox(t,w,f).Pending.Reasons!=0{t.Fatal("reselection incomplete")}
+}
+
+func TestWorkerEventArrivingDuringRealAdapterSample(t *testing.T){
+ ctx:=context.Background();f:=cycle.NewCleanWorkerFixture(t);w,_:=worker(t,f)
+ f.Advance(1000);enqueue(t,w,f,schedule.Startup)
+ boot,_:=f.Boot()
+ a:=orchestrator.Adapter{Gate:f.Gate,Controller:f.Controller,Profile:f.Profile,Sample:func(context.Context)(health.Sample,error){
+  if _,e:=w.Mailbox.Enqueue(boot,schedule.Tunnel,f.Now());e!=nil{t.Fatal(e)}
+  return f.Sample(),nil
+ }}
+ w.Dispatch=a.Dispatch;w.Inspect=a.Inspect
+ v,e:=w.RunOnce(ctx);if e!=nil||!v.CadenceRecorded||!f.HasState(){t.Fatal(v,e)}
+ m:=mailbox(t,w,f);if m.Pending.Generation!=2||m.Pending.Reasons!=schedule.Startup|schedule.Tunnel{t.Fatal("event lost",m)}
 }

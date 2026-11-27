@@ -2,6 +2,7 @@ package cycle
 import(
  "context"
  "fmt"
+ "reflect"
  "github.com/Allukardh/Merlin-Nexus/internal/config"
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
@@ -34,6 +35,7 @@ func(g IntentGate)InspectBootstrap(ctx context.Context,p config.AdaptiveProfile,
  if expected!=nil&&(expected.BootID!=boot||expected.IntentFingerprint!=s.IntentFingerprint||expected.CommittedDigest!=""||expected.PendingPhase!=""||expected.Proposal.Action!="plan_bootstrap"||expected.Proposal.ApplyEnabled){return out,fmt.Errorf("bootstrap observation changed")}
  audit:=preflight.Audit(ctx,g.Runner,s,kernelrules.Ledger{},nil)
  if !audit.Ready{return out,fmt.Errorf("bootstrap native audit: %v",audit.Issues)}
+ if expected!=nil&&!reflect.DeepEqual(expected.LAN,audit.LAN){return out,fmt.Errorf("bootstrap LAN changed after observation")}
  if v:=doctor.LegacyHooks(g.Files,g.Hooks);len(v)!=0{return out,fmt.Errorf("legacy hooks: %v",v)}
  out,e=PrepareBootstrap(p,boot,sample,s,audit.LAN,now);if e!=nil{return out,e}
  b,e:=DecodeBootstrap(out);if e!=nil{return out,e}
@@ -42,6 +44,7 @@ func(g IntentGate)InspectBootstrap(ctx context.Context,p config.AdaptiveProfile,
 }
 func(g IntentGate)Bootstrap(ctx context.Context,c control.Controller,p config.AdaptiveProfile,s health.Sample,resume bool,expected LifecycleInspection)(control.ForwardResult,error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||g.Target4==""||g.Target6==""{return control.ForwardResult{},fmt.Errorf("incomplete bootstrap adapters")}
+ if expected.BootID==""||expected.IntentFingerprint==""||expected.Proposal.ApplyEnabled{return control.ForwardResult{},fmt.Errorf("bootstrap observation required")}
  if (!resume&&expected.Proposal.Action!="plan_bootstrap")||(resume&&expected.Proposal.Action!="recover_bootstrap"){return control.ForwardResult{},fmt.Errorf("bootstrap action mismatch")}
  return c.Activate(ctx,g.Runner,activationGate{g:g,p:p,sample:s,bootstrap:true,expected:&expected},resume)
 }

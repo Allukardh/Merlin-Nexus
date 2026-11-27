@@ -25,6 +25,7 @@ type LifecycleInspection struct{
  CommittedDigest string `json:"committed_digest,omitempty"`
  IntentFingerprint string `json:"intent_fingerprint,omitempty"`
  IntentStatus string `json:"intent_status"`
+ LAN firewall.LAN `json:"lan"`
  Drift drift.Report `json:"drift"`
  Proposal LifecycleProposal `json:"proposal"`
  Issues []string `json:"issues,omitempty"`
@@ -72,6 +73,7 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
   v.Rules=v.Rules[:o.PrefixLength];observed=append(observed,v)
  }
  audit:=preflight.Audit(ctx,g.Runner,s,live,observed)
+ out.LAN=audit.LAN
  out.Issues=append(out.Issues,audit.Issues...)
  out.Issues=append(out.Issues,doctor.LegacyHooks(g.Files,g.Hooks)...)
  if !audit.Ready||len(out.Issues)!=0{return block("native audit not ready")}
