@@ -46,3 +46,7 @@
 - Preserve intact policy with zero kernel writes; guard all managed MACs conservatively during repairs. Refuse foreign or reordered/partial objects, changed intent/boot/LAN and changed WAN egress.
 - Combined command-adapter tests for full rebuild, detached chain, no-op, conflict refusal and interrupted repair.
 - Resume verified final guard release/cleanup without rule changes. Early interrupted repair remains gated. Latest CI tracked in STATUS.
+
+### Guarded repair and TCP corroboration
+- Resume confirmed guarded repairs and preserve monotonic phases; repeated interruption CI PASS.
+- Optional native bound TCP corroboration after complete ICMP loss with independent successful comparison path. Initial syntax failure corrected; CI evidence in STATUS.

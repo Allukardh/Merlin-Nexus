@@ -1,18 +1,18 @@
 # Merlin Nexus — canonical chat handoff
 
-**PREPARED — early repair recovery, 2026-11-26.** Critical recovery prior runs all SUCCESS. Missing-only native rebuild repair and post-verification repair resume added. Production gate CLOSED. Operator authorized independent offline development and later controlled legacy removal. No router actions. Single adaptive dual-stack destination, availability-first intentional WAN, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if needed after replacement validation.
+**PREPARED — 2026-11-26.** Production gate CLOSED. Prior repair CI all SUCCESS; guarded repair resume and phase monotonicity CI SUCCESS. TCP correction vet/unit PASS; full result below. Operator authorizes offline development, later controlled legacy removal; no router action. Single adaptive dual-stack destination, intentional WAN performance-first, modern profiles, gaming-aware staging, DNS resolved per operator. Native kill switch only if necessary after replacement validation.
 
 ## Exact refs
-Starting main 85c013fc04e45a4fc50854506fde8ac54133ff56; prior run 45926242092 SUCCESS. Latest implementation before docs checkpoint 9f88dc335117175468c21f668c3ed66441accb72; verify actual main and [45926880391](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45926880391).
-- eb54c7c392a6795fc3881c4d7a5a21a205bd8b1e / [45926791325](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45926791325) — SUCCESS: missing-only guarded repair with dedicated journal, exact native state rechecks and no committed-state writes.
-- 39ad45a2e6ab39bfc60d4d0467107dd82074bf5e / [45926826480](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45926826480) — SUCCESS: combined full rebuild, detached final, intact no-op, foreign object and interrupted repair refusal; WAN egress drift gate.
-- 9f88dc335117175468c21f668c3ed66441accb72 / [45926880391](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45926880391) — SUCCESS: resume post-verification repair release and cleanup, interruption/foreign rule tests.
-Previous exact references in STATUS.md. Original frozen refs AVP-Legacy 10fd662b2a2af6467e951f9cf177eba5a9320561; AVP-vNext 0c00a4d5c5c8496425b1ce16c56e94f83e10515e; MWG6 7361daee97d24065c0d75cd2ae8f8aafd6bbe1b3. Succession notices 85fdaa6b05413ad701d80c0e6540a49a7e174ac3 / 7d7ea83b4b8c71f3b6f0a0b055a2da5818f7269e / 914ce3c29c62e351eacda3a60b43248bca438b9f; no archive/deletion.
+Starting main 8adeb3503936a04b7b6fe1d32191b58b71d664df. Prior runs 45926791325, 45926826480, 45926880391 SUCCESS. Latest code 574cff2f258618dc7dc9410bf992e28cd4421a51.
+- b214ccd5da27da80431226de8ef5a0fe600f260a / 45927509881 SUCCESS: guarded repair resume.
+- f0f4faaaa08459042bdb3a6aff99732b8c34efbf / 45927544571 SUCCESS: monotonic repair phases.
+- 458230ae739c7b23c9e270ba673ceaf54d28b467 / 45927625104 FAILURE: extra closing brace in TCP endpoint list.
+- e2e5822cb8df27b8cc9f7a53d7b83da7e910b5d2 / 45927660114 FAILURE: inherited syntax error; adds independent TCP fixtures.
+- 574cff2f258618dc7dc9410bf992e28cd4421a51 / [45927715329](https://github.com/Allukardh/Merlin-Nexus/actions/runs/45927715329) — pending full CI; vet and unit PASS: syntax corrected; corroboration tests.
+Original frozen refs and succession notices in STATUS previous history and docs/PROVENANCE.md. No archive/deletion.
 
 ## Next atomic action
-1. Verified main 8adeb35 and all three repair runs SUCCESS. Resume interrupted repair only from confirmed complete stages and known exact subsets under guards; test repeat interruption and refuse ambiguous ownership. No live CLI.
-2. Provider-side blackhole corroboration independent of ICMP, explicit changed Director/profile/LAN reconciliation and controlled bootstrap/canary. Finish special recovery cases and native conflict checks; preserve original performance-first policy. Then lifecycle, event coalescing, scheduler, production release and installer/migration.
-3. Physical preflight, backups and controlled removal of existing MWG6/AVP with operator; no reset. Actual forwarding, DNS, NAT66, kill switch, WGC1–5, gaming delay and session continuity require physical evidence. No ASUS changes to date.
+Verify latest TCP CI before promotion. Then implement explicit VPN Director/profile/LAN reconciliation with stable device identity, preserve valid assignments/counters, controlled bootstrap/canary. Prepare/guard repair interruption, ambiguous creation, lost guards, bootstrap rollback and native conflicts remain gated. Then lifecycle/coalescing/scheduler, installer/migration and physical tests. No live CLI, no ASUS changes. TCP is optional diagnostic, not automatic scheduler; corroborates sampled path-specific failure, not provider cause. Real binding/targets, DNS, NAT66, native kill switch and gaming delay require physical evidence.
 
 ## Recovery
-README → STATUS → CONTINUITY_LOG → this file → ROADMAP and ARCHITECTURE. Compare actual HEAD/runs/artifacts, resume first incomplete gate. No secrets/backups in Git. Preserve known-good original bundles. Preview CLI read-only; do not install/enable as controller. No physical acceptance claimed.
+README → STATUS → CONTINUITY_LOG → this file → ROADMAP and ARCHITECTURE. Compare actual HEAD/runs/artifacts; resume first incomplete gate. No secrets/backups in Git. Preserve original known-good bundles. Preview CLI read-only; do not install/enable as controller.
