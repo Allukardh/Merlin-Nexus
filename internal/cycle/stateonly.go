@@ -29,7 +29,8 @@ func commitStateOnly(ctx context.Context,c control.Controller,o unchangedGate,p 
  if e:=p.Before.Validate();e!=nil{return e};if e:=p.After.Validate();e!=nil{return e}
  if !reflect.DeepEqual(p.Before.Kernel,p.After.Kernel)||!reflect.DeepEqual(p.Before.Projection,p.After.Projection)||
  !reflect.DeepEqual(p.Before.LAN,p.After.LAN)||p.Before.BootID!=p.After.BootID||p.Before.IntentFingerprint!=p.After.IntentFingerprint||
- p.Before.Profile!=p.After.Profile||p.After.LastSampleUnix<=p.Before.LastSampleUnix{return fmt.Errorf("state-only policy differs or sample was replayed")}
+ p.Before.Profile!=p.After.Profile||(p.Before.ProfileFingerprint!=""&&p.Before.ProfileFingerprint!=p.After.ProfileFingerprint)||
+ (p.Before.Preferred!=nil&&!reflect.DeepEqual(p.Before.Preferred,p.After.Preferred))||p.After.LastSampleUnix<=p.Before.LastSampleUnix{return fmt.Errorf("state-only policy differs or sample was replayed")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return e}
  defer func(){err=errors.Join(err,lock.Release())}()
  j,e:=c.Journal.Load();if e!=nil{return errors.Join(control.ErrRecoveryRequired,e)}

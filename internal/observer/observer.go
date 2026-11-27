@@ -40,6 +40,8 @@ func(o *Observer) validate()error{
  if o.Runner==nil||o.Files==nil||o.Clock==nil||o.Hooks==""||o.Store.Path==""{return fmt.Errorf("incomplete observation adapters")}
  if e:=o.Before.Validate();e!=nil{return fmt.Errorf("before: %w",e)}
  if e:=o.After.Validate();e!=nil{return fmt.Errorf("after: %w",e)}
+ fp,e:=o.Profile.Fingerprint();if e!=nil{return e}
+ if (o.After.ProfileFingerprint!=""&&o.After.ProfileFingerprint!=fp)||(o.Before.ProfileFingerprint!=""&&o.Before.ProfileFingerprint!=fp){return fmt.Errorf("profile fingerprint mismatch")}
  if o.Before.BootID!=o.After.BootID||o.Before.IntentFingerprint!=o.After.IntentFingerprint||
  o.After.LastSampleUnix!=o.Sample.Result.FinishedAt||o.After.LastSampleUnix<=o.Before.LastSampleUnix||
  o.After.Profile!=o.Profile.Name||!reflect.DeepEqual(o.Before.LAN,o.After.LAN){return fmt.Errorf("incompatible state transition")}
