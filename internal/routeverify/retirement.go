@@ -62,13 +62,25 @@ func retirementNeighbors(ns []Neighbor,macs map[string]bool)(map[string][]string
 // and mark zero. After removal only native main is required. A fresh
 // neighbor read on both sides must match the caller's observed scope.
 // No packet probes, policy changes or inference of firewall acceptance.
-func VerifyRetirement(ctx context.Context,r systemio.Runner,lan,target4,target6,wan4,wan6 string,devices []RetirementDevice,expected []Neighbor,before bool)(out RetirementResult,err error){
+func VerifyRetirement(ctx context.Context,r systemio.Runner,lan,target4,target6,wan4,wan6 string,devices []RetirementDevice,expected []Neighbor,before bool)(RetirementResult,error){
+ return verifyRetirement(ctx,r,lan,target4,target6,wan4,wan6,devices,expected,before,false)
+}
+
+// VerifyRestoredRetirement independently proves the old effective policy
+// after guarded rollback. No native-main mark-zero route is required:
+// failed desired native forwarding must not prevent a proven restoration.
+// Every host must have an independently owned IPv4 overlay.
+func VerifyRestoredRetirement(ctx context.Context,r systemio.Runner,lan,target4,target6,wan4,wan6 string,devices []RetirementDevice,expected []Neighbor)(RetirementResult,error){
+ return verifyRetirement(ctx,r,lan,target4,target6,wan4,wan6,devices,expected,true,true)
+}
+func verifyRetirement(ctx context.Context,r systemio.Runner,lan,target4,target6,wan4,wan6 string,devices []RetirementDevice,expected []Neighbor,before,restored bool)(out RetirementResult,err error){
  if r==nil||!iface.MatchString(lan)||len(devices)==0{return out,fmt.Errorf("invalid retirement route scope")}
  a,e:=netip.ParseAddr(target4);z,ze:=netip.ParseAddr(target6)
  if e!=nil||ze!=nil||!a.Is4()||!a.IsGlobalUnicast()||a.IsPrivate()||!global6.Contains(z)||z.Zone()!=""{return out,fmt.Errorf("literal external retirement targets required")}
  for _,v:=range []string{wan4,wan6}{if !iface.MatchString(v)||v==lan||strings.HasPrefix(v,"wgc")||strings.HasPrefix(v,"tun"){return out,fmt.Errorf("invalid native retirement egress")}}
  macs,ips:=map[string]bool{},map[string]bool{}
  for _,d:=range devices{
+  if restored&&!d.OwnedIPv4Overlay{return out,fmt.Errorf("native-dependent retirement cannot restore prior policy")}
   m,e:=normalizedMAC(d.MAC);ip,ie:=netip.ParseAddr(d.IP)
   if e!=nil||ie!=nil||!ip.Is4()||ip.String()!=d.IP||macs[m]||ips[d.IP]{return out,fmt.Errorf("invalid or duplicate retirement device")}
   macs[m],ips[d.IP]=true,true
@@ -108,8 +120,10 @@ func VerifyRetirement(ctx context.Context,r systemio.Runner,lan,target4,target6,
     x:=check(ctx,r,"-6",lan,src,z.String(),d.PriorIPv6Egress,d.PriorDestination,d.PriorMark)
     v.PriorMarkedIPv6=append(v.PriorMarkedIPv6,x);v.Complete=v.Complete&&x.Verified
    }
-   x:=check(ctx,r,"-6",lan,src,z.String(),wan6,"wan",0)
-   v.NativeIPv6=append(v.NativeIPv6,x);v.Complete=v.Complete&&x.Verified
+   if !restored{
+    x:=check(ctx,r,"-6",lan,src,z.String(),wan6,"wan",0)
+    v.NativeIPv6=append(v.NativeIPv6,x);v.Complete=v.Complete&&x.Verified
+   }
   }
   out.Devices=append(out.Devices,v);complete=complete&&v.Complete
  }

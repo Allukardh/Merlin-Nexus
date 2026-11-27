@@ -64,7 +64,22 @@ func affectedNeighborKeys(s discovery.Snapshot,a runtime.Record)[]string{
 // lock and independently verifies the committed side and chain ownership.
 // It binds the all-host simulations to fresh native observations on both
 // sides. The firmware is not locked, so this is bounded evidence only.
-func(g IntentGate)proveExpandedRetirementRoutes(ctx context.Context,r control.Record,before bool)(out routeverify.RetirementResult,err error){
+func(g IntentGate)proveExpandedRetirementRoutes(ctx context.Context,r control.Record,before bool)(routeverify.RetirementResult,error){
+ return g.verifyExpandedRetirementRoutes(ctx,r,before,false)
+}
+
+// proveExpandedRestoredRoutes is for the restored rollback boundary only.
+// Committed side, guards and chain order are independently proven by the
+// eventual typed controller gate. No forward-only rollback is admitted.
+func(g IntentGate)proveExpandedRestoredRoutes(ctx context.Context,r control.Record)(routeverify.RetirementResult,error){
+ if r.RetirementMode!=control.RetirementRestorable{return routeverify.RetirementResult{},fmt.Errorf("restorable retirement mode required")}
+ switch r.Phase{
+ case "retire_rollback","retire_rollback_release","retire_rollback_cleanup":
+ default:return routeverify.RetirementResult{},fmt.Errorf("restored route proof requires rollback phase")
+ }
+ return g.verifyExpandedRetirementRoutes(ctx,r,true,true)
+}
+func(g IntentGate)verifyExpandedRetirementRoutes(ctx context.Context,r control.Record,before,restored bool)(out routeverify.RetirementResult,err error){
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Target4==""||g.Target6==""{return out,fmt.Errorf("incomplete retirement route adapters")}
  a,b,e:=DecodeExpandedRetirement(r);if e!=nil{return out,e}
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e};if boot!=a.BootID{return out,runtime.ErrDifferentBoot}
@@ -78,7 +93,11 @@ func(g IntentGate)proveExpandedRetirementRoutes(ctx context.Context,r control.Re
   for _,v:=range a.Projection.IPv6Targets{if v.IPv4==d.IP{d.PriorIPv6Egress=v.Egress;d.PriorMark=v.Mark;break}}
   ds=append(ds,d)
  }
- out,e=routeverify.VerifyRetirement(ctx,g.Runner,a.LAN.Interface,g.Target4,g.Target6,s.WAN4.Interface,s.WAN6.Interface,ds,s.Neighbors,before)
+ if restored{
+  out,e=routeverify.VerifyRestoredRetirement(ctx,g.Runner,a.LAN.Interface,g.Target4,g.Target6,s.WAN4.Interface,s.WAN6.Interface,ds,s.Neighbors)
+ }else{
+  out,e=routeverify.VerifyRetirement(ctx,g.Runner,a.LAN.Interface,g.Target4,g.Target6,s.WAN4.Interface,s.WAN6.Interface,ds,s.Neighbors,before)
+ }
  if e!=nil{return out,e}
  if !out.Complete{return out,fmt.Errorf("all-host retirement route proof incomplete")}
  // Never retain a complete flag when subsequent evidence fails.
