@@ -73,6 +73,18 @@ func RecordFingerprint(r Record)(string,error){
  return fmt.Sprintf("%x",sha256.Sum256(data)),nil
 }
 
+// checkObservedJournal is called only under the control lock, immediately
+// after loading the journal. nil is reserved for legacy internal callers;
+// an explicit empty fingerprint is never treated as unbound.
+func checkObservedJournal(r *Record,digest *string)error{
+ if digest==nil{return nil}
+ if *digest==""{return fmt.Errorf("observed journal fingerprint required")}
+ if r==nil{return fmt.Errorf("observed journal disappeared")}
+ got,e:=RecordFingerprint(*r);if e!=nil{return e}
+ if got!=*digest{return fmt.Errorf("observed journal changed")}
+ return nil
+}
+
 type FirewallRecord struct {
 	Before []firewall.Chain `json:"before"`
 	After firewall.Plan `json:"after"`

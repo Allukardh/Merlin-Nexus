@@ -68,7 +68,13 @@ func observeRetirement(ctx context.Context,runner systemio.Runner,r Record)(forw
 // Retire converges to explicit idle, never performs ordinary rollback.
 // A failure leaves durable evidence and may retain temporary protection.
 // Rollback is a separate entry; no native Director writes.
-func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(out ForwardResult,err error){
+func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(ForwardResult,error){
+ return c.retire(ctx,runner,g,resume,nil)
+}
+func(c Controller)ResumeRetirementObserved(ctx context.Context,runner systemio.Runner,g ForwardGate,digest string)(ForwardResult,error){
+ return c.retire(ctx,runner,g,true,&digest)
+}
+func(c Controller)retire(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool,digest *string)(out ForwardResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("retirement adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -76,6 +82,7 @@ func(c Controller)Retire(ctx context.Context,runner systemio.Runner,g ForwardGat
  j,e:=c.Journal.Load();if e!=nil{return fail(e)}
  var r Record
  if resume{
+  if e=checkObservedJournal(j,digest);e!=nil{return fail(e)}
   if j==nil{return out,nil};r=*j
   if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
   if r.Phase=="retire_rollback"||r.Phase=="retire_rollback_release"||r.Phase=="retire_rollback_cleanup"{return fail(fmt.Errorf("retirement rollback requires dedicated entry"))}

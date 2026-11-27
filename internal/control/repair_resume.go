@@ -13,11 +13,18 @@ import (
 
 // ResumeRepair resumes a confirmed guarded repair or its verified cleanup.
 // It may add missing committed rules; it never selects a destination.
-func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate RepairGate)(out RepairResult,err error){
+func(c Controller) ResumeRepair(ctx context.Context,runner systemio.Runner,gate RepairGate)(RepairResult,error){
+ return c.resumeRepair(ctx,runner,gate,nil)
+}
+func(c Controller) ResumeRepairObserved(ctx context.Context,runner systemio.Runner,gate RepairGate,digest string)(RepairResult,error){
+ return c.resumeRepair(ctx,runner,gate,&digest)
+}
+func(c Controller) resumeRepair(ctx context.Context,runner systemio.Runner,gate RepairGate,digest *string)(out RepairResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("repair adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
  defer func(){err=errors.Join(err,lock.Release())}()
  rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
+ if e:=checkObservedJournal(rec,digest);e!=nil{return out,errors.Join(ErrRecoveryRequired,e)}
  if rec==nil{return out,nil}
  fail:=func(e error)(RepairResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  guarded:=rec.Phase=="repair_rules"||rec.Phase=="repair_attach"||rec.Phase=="repair_verify"

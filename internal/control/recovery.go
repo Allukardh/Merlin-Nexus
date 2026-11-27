@@ -117,13 +117,13 @@ func(r Record) recoveryPlan(ctx context.Context,runner systemio.Runner,side Reco
 // coherent. It never changes a policy rule, attaches/detaches a jump, or
 // releases a guard. Any uncertainty leaves the journal in place.
 func(c Controller) RecoverDetached(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(out RecoveryResult,err error){
- return c.recover(ctx,runner,gate,false,false)
+ return c.recover(ctx,runner,gate,false,false,nil)
 }
 
 // RecoverCommitted resumes release of a verified committed policy or
 // rolls back a known mixed policy under both temporary guards.
 func(c Controller) RecoverCommitted(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
- return c.recover(ctx,runner,gate,true,false)
+ return c.recover(ctx,runner,gate,true,false,nil)
 }
 func(r Record)canResumeRelease()bool{
  return r.Phase=="persist"||r.Phase=="rollback_unguard"||r.Phase=="unguard"||(r.Phase=="recovery_required"&&r.Result!=nil&&r.Result.Phase=="unguard"&&r.Result.StatePersisted&&!r.Result.RolledBack)
@@ -132,13 +132,20 @@ func(r Record)releaseSide()RecoverySide{if r.Phase=="rollback_unguard"{return Be
 // RecoverIntent uses a dedicated gate for changed native intent; ordinary
 // recovery never consumes these journals.
 func(c Controller) RecoverIntent(ctx context.Context,runner systemio.Runner,gate RecoveryGate)(RecoveryResult,error){
- return c.recover(ctx,runner,gate,true,true)
+ return c.recover(ctx,runner,gate,true,true,nil)
 }
-func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease,intentOnly bool)(out RecoveryResult,err error){
+func(c Controller) RecoverCommittedObserved(ctx context.Context,runner systemio.Runner,gate RecoveryGate,digest string)(RecoveryResult,error){
+ return c.recover(ctx,runner,gate,true,false,&digest)
+}
+func(c Controller) RecoverIntentObserved(ctx context.Context,runner systemio.Runner,gate RecoveryGate,digest string)(RecoveryResult,error){
+ return c.recover(ctx,runner,gate,true,true,&digest)
+}
+func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate RecoveryGate,allowRelease,intentOnly bool,digest *string)(out RecoveryResult,err error){
  if runner==nil||gate==nil{return out,fmt.Errorf("recovery adapters required")}
  lock,err:=runlock.Acquire(c.LockPath);if err!=nil{return out,err}
  defer func(){err=errors.Join(err,lock.Release())}()
  rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
+ if e:=checkObservedJournal(rec,digest);e!=nil{return out,errors.Join(ErrRecoveryRequired,e)}
  if rec==nil{return out,nil}
  fail:=func(e error)(RecoveryResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  if rec.Activation!=nil{return fail(fmt.Errorf("activation requires dedicated recovery"))}

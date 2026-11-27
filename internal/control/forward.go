@@ -93,7 +93,13 @@ func observeForward(ctx context.Context,runner systemio.Runner,r Record)(forward
  }
  return o,nil
 }
-func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(out ForwardResult,err error){
+func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool)(ForwardResult,error){
+ return c.forward(ctx,runner,g,resume,nil)
+}
+func(c Controller) ResumeForwardObserved(ctx context.Context,runner systemio.Runner,g ForwardGate,digest string)(ForwardResult,error){
+ return c.forward(ctx,runner,g,true,&digest)
+}
+func(c Controller) forward(ctx context.Context,runner systemio.Runner,g ForwardGate,resume bool,digest *string)(out ForwardResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("forward adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
@@ -101,6 +107,7 @@ func(c Controller) Forward(ctx context.Context,runner systemio.Runner,g ForwardG
  fail:=func(e error)(ForwardResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  var rec Record
  if resume{
+  if e=checkObservedJournal(pending,digest);e!=nil{return fail(e)}
   if pending==nil{return out,nil}
   rec=*pending
   if rec.Forward==nil{return fail(fmt.Errorf("not a forward journal"))}

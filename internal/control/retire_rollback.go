@@ -21,12 +21,19 @@ type RetirementRollbackResult struct{
 // RollbackRetirement restores only a still-committed prior policy.
 // It does not reverse the operator's native zero selection. A later
 // cycle must reconcile it again. No rollback after idle persistence.
-func(c Controller)RollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate)(out RetirementRollbackResult,err error){
+func(c Controller)RollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate)(RetirementRollbackResult,error){
+ return c.rollbackRetirement(ctx,runner,g,nil)
+}
+func(c Controller)RollbackRetirementObserved(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest string)(RetirementRollbackResult,error){
+ return c.rollbackRetirement(ctx,runner,g,&digest)
+}
+func(c Controller)rollbackRetirement(ctx context.Context,runner systemio.Runner,g RetirementRollbackGate,digest *string)(out RetirementRollbackResult,err error){
  if runner==nil||g==nil{return out,fmt.Errorf("retirement rollback adapters required")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release())}()
  fail:=func(e error)(RetirementRollbackResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
  j,e:=c.Journal.Load();if e!=nil{return fail(e)}
+ if e=checkObservedJournal(j,digest);e!=nil{return fail(e)}
  if j==nil{return out,nil}
  r:=*j
  if r.Retirement==nil{return fail(fmt.Errorf("not retirement journal"))}
