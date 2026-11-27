@@ -121,6 +121,12 @@ func(g IntentGate)InspectExpandedRetirement(ctx context.Context,c control.Contro
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Target4==""||g.Target6==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete expanded retirement adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
  defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Record=nil;out.Routes.Complete=false}}()
+ return g.inspectExpandedRetirementLocked(ctx,c,p)
+}
+
+// Only call while the common control lock is held.
+func(g IntentGate)inspectExpandedRetirementLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile)(out ExpandedRetirementInspection,err error){
+ defer func(){if err!=nil{out.Record=nil;out.Routes.Complete=false}}()
  j,e:=c.Journal.Load();if e!=nil||j!=nil{return out,errors.Join(control.ErrRecoveryRequired,e)}
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e}
  a,e:=g.Store.Load(boot);if e!=nil{return out,e};if a==nil{return out,fmt.Errorf("committed prior missing")}
