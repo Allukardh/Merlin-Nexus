@@ -29,6 +29,7 @@ type LifecycleInspection struct{
  LAN firewall.LAN `json:"lan"`
  Drift drift.Report `json:"drift"`
  Proposal LifecycleProposal `json:"proposal"`
+ Partial *PartialLifecycleDiagnostic `json:"partial,omitempty"`
  Issues []string `json:"issues,omitempty"`
 }
 // InspectLifecycle serializes observation with Nexus writers, not native
@@ -38,7 +39,7 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  out.Proposal=lifecycle("blocked","inspection incomplete",false)
  if g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||g.Store.Path==""||c.Journal.Path==""{return out,fmt.Errorf("incomplete lifecycle adapters")}
  lock,e:=runlock.Acquire(c.LockPath);if e!=nil{return out,e}
- defer func(){err=errors.Join(err,lock.Release())}()
+ defer func(){err=errors.Join(err,lock.Release());if err!=nil{out.Partial=nil}}()
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e};out.BootID=boot
  prior,e:=g.Store.Load(boot);if e!=nil{return out,e}
  j,e:=c.Journal.Load();if e!=nil{return out,e}
@@ -53,7 +54,7 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  s:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
  out.IntentFingerprint=s.IntentFingerprint;out.IntentStatus=s.Inventory.IntentStatus
  out.Drift=drift.Read(ctx,g.Runner,ledger,specs)
- block:=func(reason string)(LifecycleInspection,error){out.Proposal=lifecycle("blocked",reason,false);out.Issues=append(out.Issues,reason);return out,nil}
+ block:=func(reason string)(LifecycleInspection,error){out.Partial=nil;out.Proposal=lifecycle("blocked",reason,false);out.Issues=append(out.Issues,reason);return out,nil}
  live:=kernelrules.Ledger{}
  live.IPv4,e=kernelrules.ParseReserved(kernelrules.V4,s.Rules4);if e!=nil{return block(e.Error())}
  live.IPv6,e=kernelrules.ParseReserved(kernelrules.V6,s.Rules6);if e!=nil{return block(e.Error())}
@@ -94,6 +95,19 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
  if !reflect.DeepEqual(saved,prior)||!reflect.DeepEqual(pending,j){return block("committed state or journal changed during inspection")}
  if e=ctx.Err();e!=nil{return out,e}
  out.Proposal=ClassifyLifecycle(p,boot,prior,j,next,out.Drift,audit.LAN,now)
+ if j!=nil&&j.PartialRemoval!=nil{
+  diagnostic,e:=inspectPartialLifecycle(ctx,g.Runner,p,boot,prior,*j,next,audit.LAN,now,live,observed);if e!=nil{return block(e.Error())}
+  // A final identity check follows the additional structural reads.
+  b,e:=runtime.BootID(g.Files);if e!=nil{return out,e};if b!=boot{return out,runtime.ErrDifferentBoot}
+  st,e:=g.Store.Load(boot);if e!=nil{return out,e}
+  saved,e:=c.Journal.Load();if e!=nil{return out,e}
+  if !reflect.DeepEqual(st,prior)||!reflect.DeepEqual(saved,j){return block("partial lifecycle identity changed")}
+  latest:=discovery.Read(ctx,g.Runner,g.Files,g.Clock().Unix())
+  if !samePartialNative(next,latest,*prior)||latest.ObservedAt<next.ObservedAt{return block("partial lifecycle native evidence changed")}
+  if e=ctx.Err();e!=nil{return out,e}
+  out.Partial=diagnostic
+  return out,nil
+ }
  if j!=nil{
   switch out.Proposal.Action{
   case "recover_initial_abort_start":
