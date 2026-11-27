@@ -55,3 +55,8 @@
 - Record original Director preference and complete profile SHA-256; detect same-name policy changes.
 - Pure reconciliation plan preserves unchanged identity/destination/history, resets profile-dependent counters, proposes new base, and returns removed clients to native ownership. Ambiguous identity/LAN changes blocked.
 - Internal metadata-only executor with shared lock and repeated native checks, no kernel writes. Include IPv4 overlay-only changes in affected MAC scope. Actual changed-intent transactions still gated. CI evidence in STATUS.
+
+### Narrow intent execution
+- Separate intent observer and two-fingerprint journal; add verified device or remove redundant IPv4 overlay without changing effective destination.
+- Verify native source rule coverage, identity and affected routes under shared lock. Rollback restores Nexus policy only; ordinary recovery refuses changed-intent journals.
+- Combined interruption, native-rule refusal, rollback/retry and overlay tests; initial unused import fixed. CI evidence in STATUS.

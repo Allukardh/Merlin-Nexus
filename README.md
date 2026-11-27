@@ -25,4 +25,6 @@ Native rebuild repair: [DRIFT_REPAIR.md](docs/DRIFT_REPAIR.md).
 
 Optional active-path failure diagnostic: [ACTIVE_PATH_FAILURE.md](docs/ACTIVE_PATH_FAILURE.md), `rank --corroborate`. Check latest CI in STATUS before promotion.
 
-Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATION.md](docs/INTENT_RECONCILIATION.md). Changed-intent kernel application remains gated; latest CI in STATUS.
+Explicit intent planning and profile metadata-only commit: [INTENT_RECONCILIATION.md](docs/INTENT_RECONCILIATION.md). Narrow internal changed-intent execution (addition/redundant overlay) implemented; other changes and interrupted-intent recovery remain gated. Latest CI in STATUS.
+
+[Explicit intent execution](docs/INTENT_EXECUTION.md) — internal only; no live command.
