@@ -54,35 +54,12 @@ type Snapshot struct {
 // readInventory reads a single strict VPN Director snapshot. Hash the exact
 // source bytes and DHCP reservations for future before-commit validation.
 func readInventory(ctx context.Context, runner systemio.Runner, files systemio.FileReader) (inventory.Sources, string, error) {
-	var s inventory.Sources
-	var raw []byte
-	for _, path := range []string{inventory.VPNDirectorPrimary, inventory.VPNDirectorFallback} {
-		b, err := files.ReadFile(path)
-		if err == nil {
-			s.VPNDirectorPath, raw = path, b
-			break
-		}
-	}
-	if s.VPNDirectorPath == "" {
-		return s, "", fmt.Errorf("VPN Director source unavailable")
-	}
-	rules, err := inventory.ParseVPNDirector(string(raw))
-	if err != nil {
-		return s, "", err
-	}
-	s.VPNRules = rules
-	res, err := runner.Run(ctx, "nvram", "get", "dhcp_staticlist")
-	if err != nil {
-		return s, "", fmt.Errorf("DHCP reservation read failed: %w", err)
-	}
-	s.Reservations, err = inventory.ParseDHCPReservations(res)
-	if err != nil {
-		return s, "", err
-	}
-	s.Hosts, err = inventory.BuildHosts(s.VPNRules, s.Reservations)
-	if err != nil {
-		return s, "", err
-	}
+ s,raw,err:=inventory.ReadDirector(files.ReadFile)
+ if err!=nil{return s,"",err}
+ res,err:=runner.Run(ctx,"nvram","get","dhcp_staticlist")
+ if err!=nil{return s,"",fmt.Errorf("DHCP reservation read failed: %w",err)}
+ if err=s.Resolve(res);err!=nil{return s,"",err}
+
 	h := sha256.New()
 	fmt.Fprintf(h, "%d:", len(s.VPNDirectorPath))
 	h.Write([]byte(s.VPNDirectorPath))

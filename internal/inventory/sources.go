@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"context"
+ "errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -33,6 +34,7 @@ type Host struct {
 	Interface string
 }
 type Sources struct {
+ IntentStatus string `json:"intent_status"`
 	VPNDirectorPath string
 	VPNRules        []VPNRule
 	Reservations    []Reservation
@@ -153,31 +155,44 @@ func BuildHosts(rules []VPNRule, reservations []Reservation) ([]Host, error) {
 	return hosts, nil
 }
 
+const (
+ IntentSelected="selected"
+ IntentZero="zero_selection"
+ IntentEmptyUnconfirmed="empty_unconfirmed"
+ IntentUnavailable="unavailable"
+ IntentInvalid="invalid"
+)
+// ReadDirector never falls back from a readable but invalid primary, or
+// from a primary read error other than explicit not-exist.
+func ReadDirector(read func(string)([]byte,error))(s Sources,raw []byte,err error){
+ s.IntentStatus=IntentUnavailable
+ for _,p:=range []string{VPNDirectorPrimary,VPNDirectorFallback}{
+  b,e:=read(p)
+  if errors.Is(e,os.ErrNotExist){continue}
+  if e!=nil{return s,nil,fmt.Errorf("VPN Director source read failed: %w",e)}
+  s.VPNDirectorPath=p
+  if strings.TrimSpace(string(b))==""{s.IntentStatus=IntentEmptyUnconfirmed;return s,nil,fmt.Errorf("empty VPN Director source lacks explicit zero-selection evidence")}
+  s.VPNRules,e=ParseVPNDirector(string(b))
+  if e!=nil{s.IntentStatus=IntentInvalid;return s,nil,e}
+  return s,b,nil
+ }
+ return s,nil,fmt.Errorf("VPN Director source unavailable")
+}
+// Resolve completes the inventory only after DHCP was successfully read.
+// A parsed, nonempty list with no managed hosts is explicit zero intent.
+func(s *Sources)Resolve(raw string)error{
+ s.IntentStatus=IntentInvalid
+ var e error
+ s.Reservations,e=ParseDHCPReservations(raw);if e!=nil{return e}
+ s.Hosts,e=BuildHosts(s.VPNRules,s.Reservations);if e!=nil{return e}
+ if len(s.VPNRules)==0{return fmt.Errorf("no parsed Director records")}
+ s.IntentStatus=IntentSelected;if len(s.Hosts)==0{s.IntentStatus=IntentZero}
+ return nil
+}
 func ReadSources(ctx context.Context) (Sources, error) {
-	var out Sources
-	for _, p := range []string{VPNDirectorPrimary, VPNDirectorFallback} {
-		b, err := os.ReadFile(p)
-		if err == nil {
-			out.VPNDirectorPath = p
-			rules, parseErr := ParseVPNDirector(string(b))
-			if parseErr != nil {
-				return out, parseErr
-			}
-			out.VPNRules = rules
-			break
-		}
-	}
-	if out.VPNDirectorPath == "" {
-		return out, fmt.Errorf("VPN Director file not found in Merlin paths")
-	}
-	raw, err := exec.CommandContext(ctx, "nvram", "get", "dhcp_staticlist").CombinedOutput()
-	if err != nil {
-		return out, fmt.Errorf("nvram get dhcp_staticlist: %w", err)
-	}
-	out.Reservations, err = ParseDHCPReservations(string(raw))
-	if err != nil {
-		return out, err
-	}
-	out.Hosts, err = BuildHosts(out.VPNRules, out.Reservations)
-	return out, err
+ out,_,err:=ReadDirector(os.ReadFile)
+ if err!=nil{return out,err}
+ raw,err:=exec.CommandContext(ctx,"nvram","get","dhcp_staticlist").CombinedOutput()
+ if err!=nil{return out,fmt.Errorf("nvram get dhcp_staticlist: %w",err)}
+ return out,out.Resolve(string(raw))
 }

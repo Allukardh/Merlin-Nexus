@@ -63,6 +63,7 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
   committed,e=(runtime.Store{Path:paths.State}).Load(id)
   if e!=nil{issue("committed state invalid: "+e.Error())}else if committed==nil{out.State="absent"}else{
    out.State="verified_file_shape"
+   if committed.Idle{out.State="idle"}
    ledger,chains=committed.Kernel.Ledger,committed.Kernel.Chains
    if committed.IntentFingerprint!=out.Discovery.IntentFingerprint{issue("committed intent differs from current VPN Director")}
    if committed.CommittedUnix>now{issue("committed state timestamp in future")}
@@ -89,9 +90,11 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
    o,e:=d.Inspect(ctx,c)
    if e!=nil||!o.Complete||!o.Attached||!o.First{issue(fmt.Sprintf("committed chain missing, changed or not first: %s",c.Name))}
   }
+  if !committed.Idle{
   ev,e:=routeverify.Verify(ctx,r,committed.Projection,committed.LAN.Interface,"1.1.1.1","2606:4700:4700::1111")
   out.Forwarding=&ev
   if e!=nil||!ev.Complete{issue("forwarded route simulation incomplete")}
+  }
  }
  if ctx.Err()!=nil{issue(ctx.Err().Error())}
  out.ChecksPassed=len(out.Issues)==0&&out.Native.Ready

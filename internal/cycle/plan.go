@@ -36,6 +36,7 @@ func Prepare(p config.AdaptiveProfile,boot string,prior *runtime.Record,sample h
  fingerprint,e:=p.Fingerprint();if e!=nil{return out,e}
  if prior!=nil{
   before=*prior
+  if before.Idle{return out,fmt.Errorf("idle state requires explicit activation")}
   if before.BootID!=boot{return out,runtime.ErrDifferentBoot}
   if before.IntentFingerprint!=current.IntentFingerprint||before.Profile!=p.Name||(before.ProfileFingerprint!=""&&before.ProfileFingerprint!=fingerprint)||!reflect.DeepEqual(before.LAN,lan){return out,fmt.Errorf("inventory/profile/LAN change requires explicit reconciliation")}
   if before.CommittedUnix>now{return out,fmt.Errorf("runtime timestamp in future")}

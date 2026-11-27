@@ -39,6 +39,7 @@ type Record struct {
  Profile string `json:"profile"`
  ProfileFingerprint string `json:"profile_fingerprint,omitempty"`
  Preferred map[string]string `json:"preferred,omitempty"`
+ Idle bool `json:"idle,omitempty"`
  Kernel kernelbackend.State `json:"kernel"`
  Projection routing.KernelProjection `json:"projection"`
  LAN firewall.LAN `json:"lan"`
@@ -82,6 +83,7 @@ func (r Record) Validate()error{
   a,ok:=byIP[t.IPv4];if !ok||a.MAC!=t.MAC||a.Destination!=t.Destination{return fmt.Errorf("assignment differs from projection")}
   d,ok:=r.Decisions[t.IPv4];if !ok||d.PendingRuns<0||d.LastSwitchUnix<0||d.LastSwitchUnix>r.CommittedUnix{return fmt.Errorf("invalid decision state")}
  }
+ if r.Idle&&(r.Kernel.Slot!=""||len(byIP)!=0||r.ProfileFingerprint==""||r.LastSampleUnix!=0){return fmt.Errorf("invalid idle record")}
  if r.Kernel.Slot==""{
   if len(byIP)!=0||len(r.Kernel.Chains)!=0||len(r.Kernel.Ledger.IPv4)+len(r.Kernel.Ledger.IPv6)!=0||len(r.Projection.IPv4ExpectedEgress)!=0{return fmt.Errorf("nonempty state without slot")}
  }else{
