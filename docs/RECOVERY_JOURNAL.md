@@ -20,3 +20,5 @@ Repair journals may now carry repair.initial_attached and ordered repair.guards 
 Retire_* phases use a dedicated retirement payload holding complete immutable prior and idle records, digest checks, ordered stage and guard receipts, no desired final chains. Generic recovery refuses retirement. Internal forward completion and resume require verified explicit zero intent and native return; explicit rollback remains pending. See IDLE_LIFECYCLE.md.
 
 Retire rollback has distinct retire_rollback, retire_rollback_release and retire_rollback_cleanup phases. Exact prior digest must remain committed; ordinary and forward retirement recovery refuse this branch. Old final chains remain owned; cleanup deletes only temporary guards after coherent prior route proof. No rollback at or after retire_persist.
+
+Activate_* phases hold dedicated immutable idle/active runtime payloads, exact hashes and canonical stage/guard evidence. Ordinary recovery refuses activation records. The activation proposal/inspection is read-only; execution and recovery are not yet implemented. See IDLE_LIFECYCLE.md.

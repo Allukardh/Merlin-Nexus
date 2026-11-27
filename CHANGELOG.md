@@ -106,3 +106,7 @@
 ### Retirement rollback
 - Dedicated guarded restoration of prior ledger and finals, unchanged prior digest, exact prior dual-family route proof before guard release and temporary cleanup.
 - Separate rollback phases with interruption recovery; no native edit reversal or rollback after persist. New failure/refusal fixtures and CI in STATUS.
+
+### Explicit activation foundation
+- Read-only activation proposal from actual clean idle with fresh per-host preferred path, observed identities and exact native source rules; no inherited history or IPv4 overlays.
+- Dedicated immutable activate_* journal and typed canonical validation; ordinary recovery refuses. Combined retirement-to-two-host proposal and refusal fixtures. Executor/resume pending. CI in STATUS.
