@@ -20,11 +20,24 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 func retirementRecord(a,b runtime.Record)(control.Record,error){
+ return canonicalRetirementRecord(a,b,"")
+}
+
+// ExpandedRetirementRecord derives the mode from the canonical prior.
+// This is evidence construction only; existing executors refuse it.
+func ExpandedRetirementRecord(a,b runtime.Record)(control.Record,error){
+ scope,e:=ClassifyRetirementPrior(a);if e!=nil{return control.Record{},e}
+ return canonicalRetirementRecord(a,b,scope.Mode)
+}
+
+func canonicalRetirementRecord(a,b runtime.Record,mode control.RetirementMode)(control.Record,error){
  var r control.Record
- if e:=a.Validate();e!=nil{return r,e};if e:=b.Validate();e!=nil{return r,e}
- if a.Idle||!b.Idle||a.Kernel.Slot==""||len(a.Kernel.Assignments)!=1||a.BootID!=b.BootID||a.IntentFingerprint==b.IntentFingerprint||a.ProfileFingerprint==""||a.ProfileFingerprint!=b.ProfileFingerprint||a.Profile!=b.Profile||!reflect.DeepEqual(a.LAN,b.LAN)||b.CommittedUnix<a.CommittedUnix{return r,fmt.Errorf("invalid retirement record pair")}
- host:=a.Kernel.Assignments[0]
- if !priorOverlay(host.Destination,a.Projection.IPv4Overrides[host.IP]){return r,fmt.Errorf("prior overlay not restorable")}
+ scope,e:=ClassifyRetirementPrior(a);if e!=nil{return r,e}
+ if e=b.Validate();e!=nil{return r,e}
+ if !b.Idle||a.BootID!=b.BootID||a.IntentFingerprint==b.IntentFingerprint||a.ProfileFingerprint!=b.ProfileFingerprint||a.Profile!=b.Profile||!reflect.DeepEqual(a.LAN,b.LAN)||b.CommittedUnix<a.CommittedUnix{return r,fmt.Errorf("invalid retirement record pair")}
+ if mode==""{
+  if len(scope.Hosts)!=1||scope.Mode!=RetirementRestorable{return r,fmt.Errorf("legacy retirement requires one restorable overlay")}
+ }else if mode!=scope.Mode{return r,fmt.Errorf("retirement mode does not match canonical prior")}
  // Require the unique canonical empty idle record. No hidden counters
  // or projection/assignment data can be retained after retirement.
  want:=runtime.Record{Schema:runtime.Schema,BootID:a.BootID,IntentFingerprint:b.IntentFingerprint,CommittedUnix:b.CommittedUnix,Profile:a.Profile,ProfileFingerprint:a.ProfileFingerprint,LAN:a.LAN,Idle:true}
@@ -33,10 +46,20 @@ func retirementRecord(a,b runtime.Record)(control.Record,error){
  fw.Final=nil
  x,e:=runtime.Digest(a);if e!=nil{return r,e};y,e:=runtime.Digest(b);if e!=nil{return r,e}
  rawA,e:=json.Marshal(a);if e!=nil{return r,e};rawB,e:=json.Marshal(b);if e!=nil{return r,e}
- r=control.Record{Schema:control.Schema,Phase:"retire_prepare",UpdatedUnix:b.CommittedUnix,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Previous:a.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:a.BootID,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{Before:a.Kernel.Chains,After:fw},Retirement:&control.ForwardPayload{Before:rawA,After:rawB,GuardProtocol:true}}
+ r=control.Record{Schema:control.Schema,Phase:"retire_prepare",UpdatedUnix:b.CommittedUnix,Transition:routing.Transition{IntentFingerprint:b.IntentFingerprint,PreviousIntentFingerprint:a.IntentFingerprint,Previous:a.Kernel.Assignments},Before:a.Kernel.Ledger,After:b.Kernel.Ledger,Identity:&control.RecoveryIdentity{BootID:a.BootID,BeforeDigest:x,AfterDigest:y},Firewall:&control.FirewallRecord{Before:a.Kernel.Chains,After:fw},Retirement:&control.ForwardPayload{Before:rawA,After:rawB,GuardProtocol:true},RetirementMode:mode}
  return r,r.Validate()
 }
 func DecodeRetirement(r control.Record)(runtime.Record,runtime.Record,error){
+ if r.RetirementMode!=""{return runtime.Record{},runtime.Record{},fmt.Errorf("expanded retirement execution not enabled")}
+ return decodeRetirementPair(r)
+}
+
+func DecodeExpandedRetirement(r control.Record)(runtime.Record,runtime.Record,error){
+ if r.RetirementMode==""{return runtime.Record{},runtime.Record{},fmt.Errorf("explicit retirement mode required")}
+ return decodeRetirementPair(r)
+}
+
+func decodeRetirementPair(r control.Record)(runtime.Record,runtime.Record,error){
  var a,b runtime.Record
  if e:=r.Validate();e!=nil{return a,b,e}
  if r.Retirement==nil{return a,b,fmt.Errorf("not retirement evidence")}
@@ -46,7 +69,7 @@ func DecodeRetirement(r control.Record)(runtime.Record,runtime.Record,error){
   return v.Validate()
  }
  if e:=decode(r.Retirement.Before,&a);e!=nil{return a,b,e};if e:=decode(r.Retirement.After,&b);e!=nil{return a,b,e}
- want,e:=retirementRecord(a,b);if e!=nil{return a,b,e}
+ want,e:=canonicalRetirementRecord(a,b,r.RetirementMode);if e!=nil{return a,b,e}
  if !reflect.DeepEqual(want.Identity,r.Identity)||!reflect.DeepEqual(want.Transition,r.Transition)||!reflect.DeepEqual(want.Before,r.Before)||!reflect.DeepEqual(want.After,r.After)||!reflect.DeepEqual(want.Firewall,r.Firewall){return a,b,fmt.Errorf("retirement canonical evidence mismatch")}
  return a,b,nil
 }

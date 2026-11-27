@@ -6,6 +6,7 @@ import (
  "sort"
 
  "github.com/Allukardh/Merlin-Nexus/internal/config"
+ "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/discovery"
  "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/inventory"
@@ -14,10 +15,10 @@ import (
  "github.com/Allukardh/Merlin-Nexus/internal/runtime"
 )
 
-type RetirementMode string
+type RetirementMode = control.RetirementMode
 const (
- RetirementRestorable RetirementMode = "restorable_overlay"
- RetirementForwardOnly RetirementMode = "forward_only"
+ RetirementRestorable = control.RetirementRestorable
+ RetirementForwardOnly = control.RetirementForwardOnly
 )
 
 type RetirementHost struct {
