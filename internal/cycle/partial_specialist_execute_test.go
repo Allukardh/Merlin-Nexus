@@ -6,6 +6,7 @@ import (
  "testing"
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/runlock"
 
 )
 
@@ -157,4 +158,64 @@ func TestPartialSpecialistBoundExecutionDoesNotFallbackOnProofFailure(t *testing
  out,e=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,ExecutePartialReverseStart)
  if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||files.raw!=raw{t.Fatal(out,e)}
  assertPartialReverseDone(t,f,prior,*a.Plan)
+}
+
+func TestPartialSpecialistBoundAdmissionRefusesExternalChange(t *testing.T){
+ ctx:=context.Background()
+ for _,reverse:=range []bool{false,true}{
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  a,e:=g.InspectPartialRemoval(ctx,f.ctl,p);if e!=nil||a.Record==nil||a.Plan==nil{t.Fatal(a,e)}
+  g.Runner=reverseOriginRunner{f.k,true}
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected interruption")}}();_,_=g.ExecutePartialRemovalObserved(ctx,f.ctl,p,*a.Record)}()
+  g.Runner=f.k
+  origin,_:=expandedPending(t,f,"partial_rules")
+  life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+  inspect,execute:=InspectPartialForward,ExecutePartialForwardResume
+  if reverse{inspect,execute=InspectPartialReverseStart,ExecutePartialReverseStart}
+  selected,e:=g.InspectPartialSpecialist(ctx,f.ctl,p,life,inspect);if e!=nil{t.Fatal(e)}
+  n:=f.k.writes;raw:=files.raw
+  refuse:=func(callCtx context.Context){
+   t.Helper();out,e:=g.ExecutePartialSpecialistObserved(callCtx,f.ctl,p,selected,execute)
+   if e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+   if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  }
+  l,e:=runlock.Acquire(f.ctl.LockPath);if e!=nil{t.Fatal(e)}
+  refuse(ctx);if e=l.Release();e!=nil{t.Fatal(e)}
+  cancelled,cancel:=context.WithCancel(ctx);cancel();refuse(cancelled)
+  r:=&retirementProofRunner{k:f.k};g.Runner=r
+  hits:=0
+  r.onRoute=func(args []string)(string,bool){hits++;files.raw=raw+"<0>Other>192.0.2.99>>WGC3";return "",false}
+  refuse(ctx)
+  if hits==0{t.Fatal("did not reach selected proof")}
+  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,&origin){t.Fatal(j,e)}
+  files.raw=raw
+  // Change valid journal identity during the proof, not before admission.
+  // Save may replace UpdatedUnix; retain the exact resulting record.
+  hits=0;var changed *control.Record
+  r.onRoute=func(args []string)(string,bool){
+   hits++
+   if hits==1{
+    candidate:=origin
+    // A started deletion has already occurred in the simulator.
+    // Confirming that receipt externally produces another valid journal.
+    ev:=*origin.PartialRemoval
+    ev.Rules=append([]control.StageEvidence(nil),ev.Rules...)
+    ev.Rules[len(ev.Rules)-1].Status="deleted"
+    candidate.PartialRemoval=&ev
+    if e:=f.ctl.Journal.Save(candidate);e!=nil{t.Fatal(e)}
+    var e error;changed,e=f.ctl.Journal.Load();if e!=nil||changed==nil{t.Fatal(changed,e)}
+   }
+   return "",false
+  }
+  refuse(ctx)
+  if hits==0||changed==nil||reflect.DeepEqual(changed,&origin){t.Fatal("journal change not exercised")}
+  if j,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(j,changed){t.Fatal(j,e)}
+  r.onRoute=nil
+  // Reinspect the new durable record; never restore old evidence.
+  life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+  selected,e=g.InspectPartialSpecialist(ctx,f.ctl,p,life,inspect);if e!=nil{t.Fatal(e)}
+  out,e:=g.ExecutePartialSpecialistObserved(ctx,f.ctl,p,selected,execute)
+  if e!=nil||!out.Complete||files.raw!=raw{t.Fatal(out,e)}
+  if reverse{assertPartialReverseDone(t,f,prior,*a.Plan)}else{assertPartialDone(t,f,*a.Plan)}
+ }
 }
