@@ -8,7 +8,7 @@ import(
  "github.com/Allukardh/Merlin-Nexus/internal/inventory"
 )
 func TestLastHostIdleReleasePlanOnly(t *testing.T){
- ctx:=context.Background();f,files,g,p:=overlayIntentFixture(t)
+ ctx:=context.Background();f,files,_,p:=overlayIntentFixture(t)
  prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(e)}
  files.raw="<0>Online>192.0.2.10>>WGC1";delete(f.k.nativeBase,"192.0.2.10")
  f.k.now=1600
@@ -22,7 +22,7 @@ func TestLastHostIdleReleasePlanOnly(t *testing.T){
  if _,e=PrepareIdleRelease(p,integrationBoot,*prior,s,prior.LAN,1600);e==nil{t.Fatal("unconfirmed empty source accepted")}
 }
 func TestLastHostNativeOnlyReleasePlanRefuses(t *testing.T){
- ctx:=context.Background();f,files,g,p:=intentExecutionFixture(t)
+ ctx:=context.Background();f,files,_,p:=intentExecutionFixture(t)
  prior,e:=f.store.Load(integrationBoot);if e!=nil||prior==nil{t.Fatal(e)}
  files.raw="<0>Online>192.0.2.10>>WGC1";delete(f.k.nativeBase,"192.0.2.10");f.k.now=1300
  s:=discovery.Read(ctx,f.k,files,1300)
