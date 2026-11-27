@@ -50,3 +50,8 @@
 ### Guarded repair and TCP corroboration
 - Resume confirmed guarded repairs and preserve monotonic phases; repeated interruption CI PASS.
 - Optional native bound TCP corroboration after complete ICMP loss with independent successful comparison path. Initial syntax failure corrected; CI evidence in STATUS.
+
+### Explicit intent reconciliation
+- Record original Director preference and complete profile SHA-256; detect same-name policy changes.
+- Pure reconciliation plan preserves unchanged identity/destination/history, resets profile-dependent counters, proposes new base, and returns removed clients to native ownership. Ambiguous identity/LAN changes blocked.
+- Internal metadata-only executor with shared lock and repeated native checks, no kernel writes. Include IPv4 overlay-only changes in affected MAC scope. Actual changed-intent transactions still gated. CI evidence in STATUS.
