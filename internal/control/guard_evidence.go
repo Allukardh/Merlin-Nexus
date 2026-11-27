@@ -15,11 +15,12 @@ type GuardEvidence struct{
 // AssessGuards is diagnostic only. Matching shape and receipt
 // cannot prove current ownership or authorize recovery.
 func(r Record)AssessGuards(ctx context.Context,d firewall.Driver)[]GuardEvidence{
- if r.Firewall==nil||(r.Forward==nil&&r.Retirement==nil&&!strings.HasPrefix(r.Phase,"repair_")){return nil}
+ if r.Firewall==nil||(r.Forward==nil&&r.Retirement==nil&&r.Activation==nil&&!strings.HasPrefix(r.Phase,"repair_")){return nil}
  if e:=r.Validate();e!=nil{return []GuardEvidence{{Assessment:"invalid_journal",Issue:e.Error()}}}
  var out []GuardEvidence
  protocol:=false;var receipts []StageEvidence
  if r.Forward!=nil{protocol=r.Forward.GuardProtocol;receipts=r.Forward.Guards}
+ if r.Activation!=nil{protocol=true;receipts=r.Activation.Guards}
  if r.Retirement!=nil{protocol=true;receipts=r.Retirement.Guards}
  if r.Repair!=nil{protocol=true;receipts=r.Repair.Guards}
  for i,c:=range r.Firewall.After.Temporary{

@@ -141,6 +141,7 @@ func(c Controller) recover(ctx context.Context,runner systemio.Runner,gate Recov
  rec,err:=c.Journal.Load();if err!=nil{return out,errors.Join(ErrRecoveryRequired,err)}
  if rec==nil{return out,nil}
  fail:=func(e error)(RecoveryResult,error){return out,errors.Join(ErrRecoveryRequired,e)}
+ if rec.Activation!=nil{return fail(fmt.Errorf("activation requires dedicated recovery"))}
  if rec.Retirement!=nil{return fail(fmt.Errorf("retirement requires dedicated recovery"))}
  if rec.Forward!=nil{return fail(fmt.Errorf("forward convergence requires dedicated recovery"))}
  if (rec.Transition.PreviousIntentFingerprint!="")!=intentOnly{return fail(fmt.Errorf("journal intent kind does not match recovery entry"))}
