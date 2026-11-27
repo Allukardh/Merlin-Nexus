@@ -25,7 +25,7 @@ func partialStatus(rows []StageEvidence,i int)string{
 // deleted rules; retained coverage must hold for every corresponding
 // parent, including the interval between new attach and old detach.
 func InspectPartialRemovalStage(ctx context.Context,runner systemio.Runner,r Record)(out PartialRemovalStageInspection,err error){
- if runner==nil||r.PartialRemoval==nil{return out,fmt.Errorf("partial removal stage required")}
+ if runner==nil||r.PartialRemoval==nil||r.PartialRemoval.Reverse!=nil{return out,fmt.Errorf("partial removal stage required")}
  if e:=r.Validate();e!=nil{return out,e}
  if e:=ctx.Err();e!=nil{return out,e}
  v:=r.PartialRemoval

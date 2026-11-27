@@ -13,6 +13,19 @@ import (
 // against the exact originating forward record. It is read-only and does
 // not establish native intent, committed state or route proof by itself.
 func InspectPartialReverseStage(ctx context.Context, runner systemio.Runner, origin Record, committedDigest string, plan PartialReversePlan, receipts []StageEvidence) (out PartialRemovalStageInspection, err error) {
+ return inspectPartialReverseStage(ctx,runner,origin,committedDigest,plan,receipts,nil)
+}
+
+// InspectPendingPartialReverseStage binds observation to the initial
+// rule set recorded at the durable reverse transition.
+func InspectPendingPartialReverseStage(ctx context.Context,runner systemio.Runner,r Record)(PartialRemovalStageInspection,error){
+ if e:=r.Validate();e!=nil{return PartialRemovalStageInspection{},e}
+ origin,e:=r.PartialReverseOrigin();if e!=nil{return PartialRemovalStageInspection{},e}
+ v:=r.PartialRemoval.Reverse
+ return inspectPartialReverseStage(ctx,runner,origin,r.Identity.BeforeDigest,v.Plan,v.Receipts,&v.InitialLedger)
+}
+
+func inspectPartialReverseStage(ctx context.Context, runner systemio.Runner, origin Record, committedDigest string, plan PartialReversePlan, receipts []StageEvidence,initial *kernelrules.Ledger) (out PartialRemovalStageInspection, err error) {
  if runner==nil{return out,fmt.Errorf("partial reverse runner required")}
  if e:=ctx.Err();e!=nil{return out,e}
  if e:=ValidatePartialReverseReceipts(origin,committedDigest,plan,receipts);e!=nil{return out,e}
@@ -38,7 +51,11 @@ func InspectPartialReverseStage(ctx context.Context, runner systemio.Runner, ori
    prior:=partialStatus(origin.PartialRemoval.Rules,index);index++
    reverse:=status("restore_rule",partialRuleName(v))
    // A reverse operation cannot delete a rule that was known present.
-   if (prior==""||reverse=="complete")&&!live[v]||prior=="deleted"&&reverse==""&&live[v]{
+   if initial!=nil{
+    initialRules:=initial.IPv4;if v.Family==kernelrules.V6{initialRules=initial.IPv6}
+    present:=false;for _,x:=range initialRules{if x==v{present=true;break}}
+    if (present||reverse=="complete")&&!live[v]||!present&&reverse==""&&live[v]{return out,fmt.Errorf("partial reverse rule differs from durable origin: %s",partialRuleName(v))}
+   }else if (prior==""||reverse=="complete")&&!live[v]||prior=="deleted"&&reverse==""&&live[v]{
     return out,fmt.Errorf("partial reverse rule differs from receipt: %s",partialRuleName(v))
    }
   }

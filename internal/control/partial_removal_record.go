@@ -16,12 +16,13 @@ import(
 
 // PartialRemovalEvidence is independent of existing intent/retirement
 // protocols. The typed adapter must reconstruct both canonical records.
-// Only forward phases are represented for now, even for a restorable
-// candidate. No writer is enabled by the journal.
+// Reverse evidence preserves the original forward receipts. No writer
+// is enabled by the journal.
 type PartialRemovalEvidence struct{
  Before json.RawMessage `json:"before"`
  After json.RawMessage `json:"after"`
  Mode RetirementMode `json:"mode"`
+ Reverse *PartialReverseEvidence `json:"reverse,omitempty"`
  Guards []StageEvidence `json:"guards,omitempty"`
  Swap []StageEvidence `json:"swap,omitempty"`
  Rules []StageEvidence `json:"rules,omitempty"`
@@ -89,6 +90,8 @@ func(r Record)validatePartialRemoval()error{
  x,e:=compactDigest(v.Before);if e!=nil{return e};y,e:=compactDigest(v.After);if e!=nil{return e}
  if x!=r.Identity.BeforeDigest||y!=r.Identity.AfterDigest{return fmt.Errorf("partial removal digest mismatch")}
  if e=r.validatePartialScope();e!=nil{return e}
+ if strings.HasPrefix(r.Phase,"partial_reverse_")!=(v.Reverse!=nil){return fmt.Errorf("partial reverse phase/payload mismatch")}
+ if v.Reverse!=nil{return r.validatePartialReverse()}
  return r.validatePartialReceipts()
 }
 func(r Record)validatePartialReceipts()error{
