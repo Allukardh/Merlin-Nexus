@@ -13,6 +13,7 @@ import (
 	"github.com/Allukardh/Merlin-Nexus/internal/config"
 	"github.com/Allukardh/Merlin-Nexus/internal/discovery"
 	"github.com/Allukardh/Merlin-Nexus/internal/health"
+	"github.com/Allukardh/Merlin-Nexus/internal/probe"
 	"github.com/Allukardh/Merlin-Nexus/internal/doctor"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
@@ -75,6 +76,7 @@ func run(args []string) error {
 	case "rank":
 		f := flag.NewFlagSet("rank", flag.ContinueOnError)
 		name := f.String("profile", "balanced", "built-in profile")
+		tcp := f.Bool("corroborate",false,"optional bound TCP comparison on ICMP loss")
 		if err := f.Parse(args[1:]); err != nil { return err }
 		if f.NArg() != 0 { return errors.New("unexpected rank argument") }
 		p, err := config.Adaptive(*name)
@@ -86,6 +88,12 @@ func run(args []string) error {
 		if !snap.ObservationComplete {
 			if err := emit(snap); err != nil { return err }
 			return errors.New("incomplete discovery; refusing live probes")
+		}
+		if *tcp {
+			out,err:=health.MeasureWithTCP(ctx,runner,probe.BoundTCP{},p,snap,time.Now);if err!=nil{return err}
+			cur:=discovery.Read(ctx,runner,systemio.OSFileReader{},time.Now().Unix())
+			out.Ranking,err=health.FreshRanking(p,health.Sample{Snapshot:snap,Result:out},cur,time.Now().Unix(),0,health.DefaultMaxAgeSec,nil)
+			if err!=nil{return err};return emit(out)
 		}
 		out, err := health.Measure(ctx, runner, p, snap, time.Now)
 		if err != nil { return err }

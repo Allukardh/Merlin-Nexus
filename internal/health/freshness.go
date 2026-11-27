@@ -79,6 +79,8 @@ func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,n
    measurements[i].IPv6.Health=decision.Unknown
    continue
   }
+  if measurements[i].IPv4.Health==decision.Unknown&&corroboratedLoss(p,s,current,m.Name,true){measurements[i].IPv4.Health=decision.Down}
+  if measurements[i].IPv6.Health==decision.Unknown&&corroboratedLoss(p,s,current,m.Name,false){measurements[i].IPv6.Health=decision.Down}
   if m.Name!="wan"{
    if hs<=0||hs>now{
     measurements[i].HandshakeAgeSec=nil

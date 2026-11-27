@@ -25,6 +25,7 @@ type FamilyEvidence struct {
 	Interface string `json:"interface"`
 	Metric routing.Family `json:"metric"`
 	AllICMPLost bool `json:"all_icmp_lost"`
+	TCP []TCPObservation `json:"tcp,omitempty"`
 	Targets []TargetEvidence `json:"targets"`
 	Issue string `json:"issue,omitempty"`
 }
