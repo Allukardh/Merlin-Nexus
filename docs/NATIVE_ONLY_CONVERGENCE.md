@@ -1,4 +1,4 @@
-# Native-only base changes: forward convergence design (not implemented)
+# Native-only base changes: forward convergence foundation (no executor)
 
 A Director edit can replace the native IPv4 base before Nexus observes it. If the previous committed destination used that base without a Nexus overlay, the old record is still valid ownership evidence but no longer describes an effective dual-stack policy. Restoring its ledger cannot restore the missing native rule. Never treat this as an ordinary adaptive rollback or rewrite the Director file.
 
@@ -22,4 +22,8 @@ On error before guard attachment, clean only confirmed detached objects with coh
 - Recovery cannot depend on another successful ranking; fresh destination evidence for release must be explicitly defined without network waits under guards.
 - Real forwarding, native kill switch, DNS/NAT66, conntrack behavior and gaming disruption require physical acceptance. A forward-only design can leave affected clients blocked on failure; bounded recovery time and operator-visible status are mandatory before production.
 
-This is a design decision, not implemented behavior. The existing explicit gate continues to refuse native-only prior preference changes. Compare a temporary independently owned bridging overlay only if it can be journaled before writes and proved not to fabricate a previous committed state; do not silently add it as a workaround.
+The mutation/recovery design remains unimplemented. The existing explicit gate continues to refuse native-only prior preference changes. Compare a temporary independently owned bridging overlay only if it can be journaled before writes and proved not to fabricate a previous committed state; do not silently add it as a workaround.
+
+## Implemented foundation
+
+PrepareForward creates a pure canonical proposal from fresh explicit intent planning; restricts to stable membership/profile/LAN, actual changes of native-only base, identical IPv4 overlay ledger, unchanged retained policies and counters. InspectForward additionally checks native rule coverage, native audit, old first chains and absent staging names, new native IPv4 lookup and old marked IPv6 lookup separately. No mutation or journal write. The shared journal supports forward_* phases with complete raw immutable before/after runtime records and SHA-256 checks. DecodeForward validates typed state, canonical ledger, transition and firewall plan; ordinary recovery refuses forward journals. Both records are stored to avoid inventing old metadata after a crash. Digests are integrity, not authorization. The executor, locked revalidation, guard-phase resume, forward-only persistence/release and interruption matrix remain unimplemented. Combined tests check read-only proposal, exact serialization round trip, tamper/mismatched phase refusal and invalid scope. CI in STATUS.
