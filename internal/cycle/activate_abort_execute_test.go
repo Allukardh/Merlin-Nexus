@@ -210,3 +210,39 @@ func TestInitialAbortObservedIdentityAndSpecialistIsolation(t *testing.T){
  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete{t.Fatal(v,e)}
  assertCancelled(t,f,prior)
 }
+
+func TestInitialAbortInterruptionAfterSuccessfulOperationBeforeReceipt(t *testing.T){
+ ctx:=context.Background()
+ for _,tc:=range []struct{phase,cmd,op,chain,jump string}{
+  {"activate_abort_detach","iptables","-D","FORWARD","NX4FA"},
+  {"activate_abort_release","iptables","-D","FORWARD","NX4TX"},
+  {"activate_abort_cleanup","iptables","-X","NX4FA",""},
+ }{t.Run(tc.phase,func(t *testing.T){
+  f,_,g,p,prior,_:=initialAbortFixture(t,false,"activate_verify")
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  matches:=func(cmd string,args []string)bool{
+   if cmd!=tc.cmd||len(args)<4||args[2]!=tc.op||args[3]!=tc.chain{return false}
+   return tc.jump==""||len(args)==6&&args[4]=="-j"&&args[5]==tc.jump
+  }
+  writes:=0
+  r.after=func(cmd string,args []string){if matches(cmd,args){writes++;panic("after successful operation")}}
+  i,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+  func(){defer func(){if recover()!="after successful operation"{t.Fatal("expected post-write interruption")}}();_,_=g.AbortInitialObserved(ctx,f.ctl,p,i,false)}()
+  j,_:=expandedPending(t,f,tc.phase)
+  var receipts []control.StageEvidence
+  name:=tc.jump;if name==""{name=tc.chain}
+  switch tc.phase{
+  case "activate_abort_detach":receipts=j.InitialAbort.Detached
+  case "activate_abort_release":receipts=j.InitialAbort.Released
+  case "activate_abort_cleanup":receipts=j.InitialAbort.Removed
+  }
+  if len(receipts)!=1||receipts[0].Status!="started"||receipts[0].Name!=name{t.Fatal(j)}
+  stage,e:=control.InspectPendingInitialAbortStage(ctx,f.k,j);if e!=nil{t.Fatal(e)}
+  obs:=stage.Chains[name]
+  if obs.Attached||tc.phase=="activate_abort_cleanup"&&obs.Exists{t.Fatal(obs)}
+  r.after=func(cmd string,args []string){if matches(cmd,args){writes++}}
+  i,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
+  if v,e:=g.AbortInitialObserved(ctx,f.ctl,p,i,true);e!=nil||!v.Complete||writes!=1{t.Fatal(v,e,writes)}
+  assertCancelled(t,f,prior)
+ })}
+}
