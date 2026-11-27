@@ -88,3 +88,59 @@ func TestManualPartialForwardDurableBoundaries(t *testing.T){
   assertPartialDone(t,f,*a.Plan)
  })}
 }
+
+func TestManualPartialReverseDurableBoundaries(t *testing.T){
+ ctx:=context.Background()
+ for _,kind:=range []string{"rule","attach","detach","verify","release","cleanup","remove"}{t.Run(kind,func(t *testing.T){
+  f,files,g,p,prior:=partialProofFixture(t,true)
+  initial,v:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialInitial)
+  a:=v.Initial.Removal
+  g.Runner=reverseOriginRunner{f.k,true}
+  func(){defer func(){if recover()!="reverse origin"{t.Fatal("expected forward interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialForwardStart,initial.Evidence,initial.Fingerprint)}()
+  g.Runner=f.k
+  origin,_:=expandedPending(t,f,"partial_rules")
+  selected,_:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseStart)
+  old,next,guard:=origin.Firewall.Before[0],origin.Firewall.After.Final[0],origin.Firewall.After.Temporary[0]
+  matches:=func(cmd string,args []string)bool{
+   if kind=="rule"{return cmd=="ip"&&len(args)>2&&args[0]=="-4"&&args[1]=="rule"&&args[2]=="add"}
+   if len(args)<4{return false}
+   switch kind{
+   case "attach":return cmd==old.Binary&&args[2]=="-I"&&args[len(args)-1]==old.Name
+   case "detach":return cmd==next.Binary&&args[2]=="-D"&&args[len(args)-1]==next.Name
+   case "release":return cmd==guard.Binary&&args[2]=="-D"&&args[len(args)-1]==guard.Name
+   case "cleanup":return cmd==next.Binary&&args[2]=="-D"&&args[3]==next.Name
+   case "remove":return cmd==next.Binary&&args[2]=="-X"&&args[3]==next.Name
+   };return false
+  }
+  r:=&abortMutationRunner{k:f.k};g.Runner=r
+  hits:=0
+  if kind=="verify"{
+   rr:=&retirementProofRunner{k:f.k};g.Runner=rr
+   rr.onRoute=func(args []string)(string,bool){if len(args)==10&&args[0]=="-6"&&args[5]=="2001:db8::10"&&args[9]!="0x0"{return args[3]+" dev ppp0",true};return "",false}
+   out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)
+   if e==nil||out.Complete||!f.k.guarded(){t.Fatal(out,e)}
+   life,e:=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil||life.Partial==nil{t.Fatal(life,e)}
+   if obs,e:=g.InspectManualPartial(ctx,f.ctl,p,life,SelectManualPartialReverseResume);e==nil||len(obs.Evidence)!=0{t.Fatal(obs,e)}
+   g.Runner=r
+  }else{
+   r.after=func(cmd string,args []string){if matches(cmd,args){hits++;panic("manual reverse boundary")}}
+   func(){defer func(){if recover()!="manual reverse boundary"{t.Fatal("expected reverse interruption")}}();_,_=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint)}()
+  }
+  r.after=nil
+  phase:="partial_reverse_rules";switch kind{case "attach","detach":phase="partial_reverse_swap";case "verify":phase="partial_reverse_verify";case "release":phase="partial_reverse_release";case "cleanup","remove":phase="partial_reverse_cleanup"}
+  j,x:=expandedPending(t,f,phase)
+  n:=f.k.writes;raw:=files.raw
+  obs,decoded:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
+  boundary:="restored";if phase=="partial_reverse_rules"||phase=="partial_reverse_swap"{boundary="retained_only"}
+  if decoded.Pending.Reverse.ProofBoundary!=boundary||decoded.Pending.Reverse.JournalFingerprint!=x||f.k.writes!=n{t.Fatal(decoded.Pending.Reverse)}
+  if out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseStart,selected.Evidence,selected.Fingerprint);e==nil||out.Complete||f.k.writes!=n{t.Fatal(out,e)}
+  if saved,e:=f.ctl.Journal.Load();e!=nil||!reflect.DeepEqual(saved,&j){t.Fatal(saved,e)}
+  if st,e:=f.store.Load(integrationBoot);e!=nil||!reflect.DeepEqual(st,&prior){t.Fatal(st,e)}
+  r.after=func(cmd string,args []string){if matches(cmd,args){hits++}}
+  out,e:=g.ExecuteManualPartial(ctx,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
+  if e!=nil||!out.Complete||out.Reverse==nil||!out.Reverse.Restored||out.Forward!=nil||files.raw!=raw{t.Fatal(out,e)}
+  want:=1;if kind=="cleanup"{want=len(next.Rules)};if kind=="verify"{want=0}
+  if hits!=want{t.Fatal("unexpected repeated command",hits,want)}
+  assertPartialReverseDone(t,f,prior,*a.Plan)
+ })}
+}
