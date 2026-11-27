@@ -68,6 +68,14 @@ func(v ManualPartialEvidence)validate()error{
  if v.Selection==SelectManualPartialInitial{
   i:=v.Initial
   if v.Pending!=nil||i==nil||i.Lifecycle==nil||!partialEntryAllowed(*i.Lifecycle)||!i.EvidenceComplete||i.ApplyEnabled||i.Removal==nil||i.Removal.Plan==nil||i.Removal.Record==nil||i.Removal.ApplyEnabled||!i.Removal.Routes.Complete||i.Removal.Routes.ApplyEnabled{return fmt.Errorf("complete initial partial evidence required")}
+  // The journal payload contains RawMessage fields. Validate against a
+  // rebuilt canonical record as well, so nested duplicate/unknown fields
+  // in an opaque payload cannot survive ordinary typed re-encoding.
+  q,e:=DecodePartialRemoval(*i.Removal.Record);if e!=nil{return e}
+  want,e:=PartialRemovalRecord(q);if e!=nil{return e}
+  a,e:=json.Marshal(want);if e!=nil{return e}
+  b,e:=json.Marshal(i.Removal.Record);if e!=nil{return e}
+  if !bytes.Equal(a,b){return fmt.Errorf("noncanonical initial manual partial record")}
   return nil
  }
  if v.Initial!=nil||v.Pending==nil||v.Pending.Choice!=PartialInspectionChoice(v.Selection)||!partialExecutionAllowed(*v.Pending,PartialExecutionChoice(op)){return fmt.Errorf("complete selected pending evidence required")}
