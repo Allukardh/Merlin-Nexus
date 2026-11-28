@@ -104,3 +104,52 @@ Operator actual M1/M2 log: AVP restore-base returned removed_rules=0, state_rese
 )
 ~~~
 No mutation. pidof exit 1 ordinarily means no match, 127 unavailable; review before purge. Do not assume no writer from pidof alone. Confirm external copies of both legacy roots/releases and shared hook backups; keep other addons and native settings intact. If legacy objects or unexpected contents remain, review; no automatic rm/flush. No need to repeat Nexus diagnostic until M4.
+
+
+## 2026-11-28 — M3-A PASS; M3-B + M4 prepared, not performed
+Actual M3-A operator log reviewed: /jffs/addons/avp contains only current/previous symlinks into its releases and releases directory; /jffs/addons/merlin-wg-ipv6 contains current symlink into its releases, releases and qa; /tmp/avp contains locks only; /tmp/.mwg6-control.lock is a regular file; /tmp/mwg6 absent. Top-level inventory matches known exclusive legacy components. pidof avpctl and mwg6 both exit=1, no matching process reported. reserved_ipv6_rules=0, filter_mwg6_references=0, mangle_mwg6_references=0, legacy_cron_references=0; M3-A complete. Combined with earlier successful scoped original removals and clean Nexus F3, no active legacy component found in performed checks. External backups and actual client stability still not separately confirmed; operator must have external backup before destructive purge. M3-B removes only the four explicitly inventoried legacy paths, with narrow no-symlink/physical directory and no nested mount guard; no glob deletion or shared hook editing. M4 same batch verifies path absence and runs existing Nexus doctor-summary. Do not rerun original uninstall or remove other addon/native paths. No active probes, new code/CI, Nexus apply or router mutation by assistant. After actual M4 and client stability evidence, prepare F4. Candidate f6837fc48594013ac6db5788474f4c499f35e749 unchanged.
+
+### M3-B + M4 — final scoped purge and audit (prepared, not performed)
+Only after external backups and stable client connectivity confirmed. Use local IPv4 SSH, no competing changes.
+~~~sh
+(
+    set -e
+
+    echo '=== M3-B: remove legacy files ==='
+
+    for p in /jffs/addons/avp /jffs/addons/merlin-wg-ipv6 /tmp/avp; do
+        [ -d "$p" ] && [ ! -L "$p" ] &&
+        [ "$(cd -P "$p" && pwd -P)" = "$p" ] || exit 1
+    done
+    [ -f /tmp/.mwg6-control.lock ] &&
+    [ ! -L /tmp/.mwg6-control.lock ] || exit 1
+
+    awk '
+        $5 ~ /^\/(jffs\/addons\/(avp|merlin-wg-ipv6)|tmp\/(avp|\.mwg6-control\.lock))(\/|$)/ {
+            bad=1
+        }
+        END {exit bad}
+    ' /proc/self/mountinfo || {
+        echo 'M3-B: unexpected mount or mountinfo error; stop'
+        exit 1
+    }
+
+    rm -rf /jffs/addons/avp \
+           /jffs/addons/merlin-wg-ipv6 \
+           /tmp/avp
+    rm -f /tmp/.mwg6-control.lock
+
+    for p in /jffs/addons/avp /jffs/addons/merlin-wg-ipv6 /tmp/avp /tmp/.mwg6-control.lock /tmp/mwg6; do
+        [ ! -e "$p" ] && [ ! -L "$p" ] || exit 1
+        printf 'absent: %s\n' "$p"
+    done
+
+    echo 'M3-B PASS'
+    echo '=== M4: final Nexus audit ==='
+    rc=0
+    /tmp/nexus-f1-f6837fc/nexus doctor-summary || rc=$?
+    printf 'doctor_summary_exit=%s\n' "$rc"
+    exit "$rc"
+)
+~~~
+Return output and network/Diversion operational status; do not interpret clean audit as packet-level or production proof. Stop on errors, no automatic rerun. No purge of shared paths.
