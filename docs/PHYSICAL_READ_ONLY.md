@@ -387,3 +387,100 @@ Operator performed normal reboot and supplied actual R0-E terminal log. Uptime a
 
 ## 2026-11-28 — R1 explicitly authorized; R1-A passive collision preflight prepared
 Operator explicitly confirms network, VPNs, Diversion and amtm OK after reboot and authorizes R1 within prior scope: temporary local-only IPv6 routing proof for WGC1 and one existing target, no active traffic, remove exact temporary rules afterwards. Authorization is sufficient for this bounded proof, not active packet probes, production installation, persistent hooks, broad route modifications or a daemon. First R1-A passive preflight collects current IPv4/IPv6 policy rules, mangle MARK/CONNMARK and mark-match statements, native WireGuard fwmarks, target-specific routing table shape and ip rule/route-get help to verify selector/action syntax. No addresses/keys from WireGuard configuration; do not upload full NVRAM or VPN config. Exact mark/mask and priority not chosen until actual output reviewed; no blind reservation or changes based on historical marks. If preflight cannot establish collision-free scope or firmware support, stop before insertion. Design: exact local-origin + destination + mark, terminal guard first and lookup second, exact removal in reverse order with rollback, prove baseline and marked route lookup; no packets. Existing RAM preview not invoked, checksum deferred to first actual binary execution. No repeat passive F0–F4, no code change, no new CI. Production gate closed.
+
+
+## 2026-11-28 — R1-A PASS for observed scope; R1-B/C reversible route simulation prepared
+Actual R1-A attachment read directly (5924 characters). IPv4 RPDB priorities 0,20 (table 8437),11210/11211 (two selected clients lookup wgc1), two 12215 prohibit rules,32766,32767; no mark selectors observed. IPv6 RPDB exactly local priority 0 and main 32766. Both mangle tables show five PREROUTING and five POSTROUTING WGC rules each setting only bit 0x1/0x1, built-in ACCEPT policies, no other mark operations in filtered output. All five WG fwmarks off. WGC1 table prefixes ::/3, 2000::/4, 3000::/4, fc00::/7 and one specific DNS host route, all wgc1. Native ip help advertises fwmark/mask, iif/oif, pref, lookup and route get mark/oif; prohibit action not explicitly in help but normal iproute2 action and observed IPv4 policy. Must physically prove. Chosen experimental full-mask mark 0x40000000/0xffffffff and priorities 10000 (lookup) /10001 (prohibit) absent in observed rules, distinct from bit 0x1; not permanent mark allocation or exhaustive collision proof. Restrict to iif lo, exact IPv6 target /128. No socket traffic. R1-B/C use one operator shell batch with exact baseline verification, guard first, verify marked blocked and unmarked WAN, lookup second, verify marked WGC1 both with and without oif, unmarked WAN; trap cleanup removes lookup before guard, verifies original rule list and WAN route. If lookup removal fails leave guard, report rather than widening removal; no flush, no broad deletes. SIGKILL/power failure not covered by shell trap; reboot clears temporary rules, never use persistent startup. No claim of actual socket binding/packet delivery or all possible mark producers. Check current rules/mark observations unchanged before addition; stop on unsupported syntax or changed evidence. No new code/CI, no binary invocation. Explicit R1 authorization already received, no repeat request. Next inspect actual result and cleanup, separately scope actual marked socket traffic.
+
+### R1-B/C — temporary local route proof (prepared)
+~~~sh
+(
+    target=2606:4700:4700::1111
+    mark=0x40000000
+    mask=$mark/0xffffffff
+    baseline=$(ip -6 rule show) || exit 1
+    normalized=$(printf '%s\n' "$baseline" | awk '{$1=$1; print}')
+    [ "$normalized" = "$(printf '0: from all lookup local\n32766: from all lookup main')" ] || {
+        echo 'STOP: IPv6 policy changed'; exit 1;
+    }
+    for fw in iptables ip6tables; do
+        raw=$("$fw" -t mangle -S) || exit 1
+        printf '%s\n' "$raw" | awk '
+            /MARK|CONNMARK|--mark/ {
+                if ($0 !~ /^-A (PREROUTING -i|POSTROUTING -o) wgc[1-5] -j MARK --set-xmark 0x1\/0x1$/) bad=1
+            }
+            END {exit bad}' || {
+            echo "STOP: $fw mark policy changed"; exit 1;
+        }
+    done
+    raw=$(wg show all fwmark) || exit 1
+    printf '%s\n' "$raw" | awk 'NF!=2 || $1 !~ /^wgc[1-5]$/ || $2!="off" || seen[$1]++ {bad=1} END{exit (bad||NR!=5)}' || exit 1
+
+    checkdev() {
+        want=$1; shift
+        raw=$(ip -6 route get "$target" "$@" 2>&1) || {
+            echo "lookup failed: $raw"; return 1;
+        }
+        printf '%s\n' "$raw" | awk -v want="$want" '
+            $1 ~ /^(unreachable|blackhole|prohibit|throw|local|multicast|anycast)$/ {bad=1}
+            {for(i=1;i<NF;i++) {
+                if($i=="dev"){n++; dev=$(i+1); if(dev!=want) bad=1}
+                if($i=="nexthop") bad=1
+            }}
+            END {print "selected_device=" dev, "expected=" want; exit !(n==1&&!bad)}'
+    }
+    blocked() {
+        raw=$(ip -6 route get "$target" mark "$mark" 2>&1)
+        rc=$?
+        printf 'guard_exit=%s\n' "$rc"
+        [ "$rc" -ne 0 ] && printf '%s\n' "$raw" | grep -Ei 'permission denied|operation not permitted|administratively prohibited'
+    }
+    guard=0
+    lookup=0
+    cleanup() {
+        rc=$?
+        trap - EXIT HUP INT TERM
+        echo '=== R1-C: rollback ==='
+        if [ "$lookup" -eq 1 ]; then
+            ip -6 rule del pref 10000 iif lo to "$target/128" fwmark "$mask" lookup wgc1 || {
+                echo 'STOP: lookup removal failed; guard retained'; ip -6 rule show; exit 1;
+            }
+        fi
+        if [ "$guard" -eq 1 ]; then
+            ip -6 rule del pref 10001 iif lo to "$target/128" fwmark "$mask" prohibit || {
+                echo 'STOP: guard removal failed'; ip -6 rule show; exit 1;
+            }
+        fi
+        current=$(ip -6 rule show) || exit 1
+        printf '%s\n' "$current"
+        [ "$current" = "$baseline" ] || { echo 'STOP: baseline differs'; exit 1; }
+        checkdev ppp0 mark 0 || exit 1
+        echo 'R1-C: baseline restored'
+        printf 'R1-B exit=%s\n' "$rc"
+        exit "$rc"
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'exit 129' HUP
+
+    echo '=== R1-B: baseline ==='
+    checkdev ppp0 mark 0 || exit 1
+    checkdev ppp0 mark "$mark" || exit 1
+
+    echo '=== guard only ==='
+    ip -6 rule add pref 10001 iif lo to "$target/128" fwmark "$mask" prohibit || exit 1
+    guard=1
+    blocked || exit 1
+    checkdev ppp0 mark 0 || exit 1
+
+    echo '=== guarded WGC1 lookup ==='
+    ip -6 rule add pref 10000 iif lo to "$target/128" fwmark "$mask" lookup wgc1 || exit 1
+    lookup=1
+    ip -6 rule show || exit 1
+    checkdev wgc1 mark "$mark" || exit 1
+    checkdev wgc1 mark "$mark" oif wgc1 || exit 1
+    checkdev ppp0 mark 0 || exit 1
+    echo 'R1-B: route proof passed'
+)
+~~~
