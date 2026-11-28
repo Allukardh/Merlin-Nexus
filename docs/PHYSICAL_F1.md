@@ -60,3 +60,55 @@ Use existing authorized SSH connection, SCP mode if SFTP unavailable, do not alt
 )
 ```
 Expected version output JSON version 0.1.0-dev, commit f6837fc48594013ac6db5788474f4c499f35e749, stage offline-preview, exit 0 (field ordering irrelevant). Source cmd/nexus/main.go at exact candidate checked: version branch emits identity only. Return F1-B and F1-D logs plus any transfer issue; do not run host-check or cleanup. F1 not yet performed; production closed.
+
+
+## 2026-11-28 — F1 transfer observed; df gate false rejection; simplified retry prepared
+Operator supplied F1-D log: private scratch /tmp/nexus-f1-f6837fc mode 0700 exists, regular non-symlink nexus present (shell passed path/file checks); df reported tmpfs 509256 KiB total, 7240 used, 502016 available, mounted on /tmp/mnt. The exact df mount-column test stopped the block before SHA-256, chmod or version. This is an admission-script issue, not binary failure; actual mount identity remains to be checked from /proc/self/mountinfo. Do not redownload, recreate scratch, retransfer or clean up. Operator requests less redundant integrity checking; one trusted pinned SHA-256 at router before first execution of each new binary is sufficient for this physical preview workflow; optional workstation checks, no mandatory repeated ZIP/binary hash/size checks. Preserve CI artifact identity, private RAM scope and explicit execution gates. New F1-D2 uses mountinfo exact /tmp tmpfs rw executable and rejects direct scratch/file mounts, then one hash, chmod 700, version only. No execution yet; no code/CI change. Next review F1-D2 result; no F2 until identity verified.
+
+### F1-D2 — retry after df false rejection (supersedes F1-D)
+Run only this block on the existing transferred file. The mountinfo check avoids relying on the BusyBox df mount column. It is a scoped preflight, not a concurrency-proof filesystem security mechanism.
+
+~~~sh
+(
+    d=/tmp/nexus-f1-f6837fc
+    b="$d/nexus"
+
+    printf '%s\n' '=== Merlin Nexus F1-D2 ==='
+
+    [ "$(cd -P "$d" && pwd -P)" = "$d" ] &&
+    [ -f "$b" ] && [ ! -L "$b" ] || exit 1
+
+    awk -v d="$d" -v b="$b" '
+        $5=="/tmp" {
+            n++
+            for(i=7;i<=NF;i++) {
+                if($i=="-") {
+                    print "mount=" $5, "fs=" $(i+1), "options=" $6
+                    if($(i+1)=="tmpfs" &&
+                       $6 ~ /(^|,)rw(,|$)/ &&
+                       $6 !~ /(^|,)noexec(,|$)/) ok++
+                    break
+                }
+            }
+        }
+        $5==d || $5==b {bad++}
+        END {exit !(n==1 && ok==1 && !bad)}
+    ' /proc/self/mountinfo || {
+        echo 'F1: mount check failed'
+        exit 1
+    }
+
+    sum=$(/usr/bin/sha256sum "$b") || exit 1
+    [ "${sum%% *}" = e66660d92a5a8577d72ab62e5d5170ee3ebbc4708dbdbc1313dddd42ef8d5b2e ] || {
+        echo 'F1: SHA-256 mismatch'
+        exit 1
+    }
+
+    echo 'F1 checksum PASS'
+    chmod 700 "$b" || exit 1
+    "$b" version
+    rc=$?
+    printf 'version_exit=%s\n' "$rc"
+    exit "$rc"
+)
+~~~
