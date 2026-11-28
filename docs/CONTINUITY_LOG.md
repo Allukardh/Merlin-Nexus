@@ -200,3 +200,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-28 — bounded local read fixture corrected
 46105337160 failed only at the new runtime private-directory fixture (runtime directory not private); production protection behaved as designed. Test-only f6837fc sets t.TempDir mode 0700 before Save; complete CI 46105777842 restarted unchanged. No runtime/diagnostic production logic changes, no hardware activity.
+
+## 2026-11-28 — protected preview green; actual artifact verified; F0/F1 prepared
+46105777842 SUCCESS after test-only fixture correction. Exact actual downloaded ZIP and binary digests, ELF program headers, Go build identity independently checked without binary execution. Candidate f6837fc / artifact 15248445613 supersedes earlier admission candidate. Scoped F0 (native read-only metadata, no copy) and F1 (workstation verification then separately authorized RAM-only transfer and version check) documented. No new implementation or CI needed; first physical gate awaits explicit operator approval, do not infer from continue. No physical operations or production authorization.
