@@ -25,3 +25,30 @@ The separate containment policy contract models one WGC1/Cloudflare pilot and a 
 The private audit now reuses the R4-D collector and fingerprints two complete baseline observations. It adds the IPv6 local table (target must not match) and exact mark-zero/base/low-bit route queries (all must select same WAN source/device before any overlay exists). Additional IPv6 NAT/security tables are collected, not semantically approved. Inventory `/proc/net/ip6_tables_names` must explicitly list filter, mangle, raw, nat, security before deliberately querying them; missing or ambiguous inventory stops the audit. This is conservative, may refuse the actual firmware, and avoids knowingly querying unloaded tables; it is not proof that an absent table is unsupported or that a loaded table cannot change. No new install, modprobe, arbitrary shell or live command. Native R4-D IPv4 mangle observation remains inherited. Capture equality does not prove no intervening drift.
 
 Next scope: request a separate minimal passive physical capability observation when appropriate, without a new binary transfer or rerunning F0–R3: kernel identity, `/proc/net/ip6_tables_names` and `/proc/net/ip_tables_names` if readable, native capture executable presence (use direct path checks, not absent `command` or `stat`), no capture yet, no optional package installs. Decide from observed capability whether optional tables need a revised proof; do not force-load missing tables. Separately design one-pilot boot-scoped owned guard ledger: exact boot, target, original/low-bit selector pair and prior baseline; write-ahead intent and readback per add; guard pair both positively proved before lookup; lookup own receipt, remove lookup without removing terminal pair; guard-only is a distinct verified retained state, not original baseline; block generic controller and other pilots while retained guard lifecycle unresolved; interrupted adds remain uncertain; explicit release is not allowed solely by descriptor close or elapsed time, preserve through authorized boot-scoped experiment until independently verified safe release/reboot policy. This is design only, not authorization to install, keep or delete rules. No full matrix deployment, no claim of protection for unmarked peer responses or cached/in-flight packets. A later approved physical trial must verify selected tunnel and WAN packet evidence with minimal bounded capture, no payload or user-identifying raw logs in repo. Native marked entry still deliberately disabled.
+
+
+## G5C retained ownership and passive capability proposal (2026-11-28)
+Candidate 91613a77f6e75dd8ede7348dd2088ca5d816d697 records a single boot-scoped pilot with exact baseline digest and phases: begin, base adding/owned, variant adding/pair owned, lookup adding/owned, lookup deleting, retained. No guard removal or reuse operation; ordinary control lock and earlier recovery refuse this ledger. This is offline contract only, tested with simulated RPDB and actual temp files/flock. Do not treat a retained state as original baseline. No native writer, socket admission or release/recovery integration. The private native G4 marked gate is unchanged.
+
+### Proposed G5-P0 — minimal passive capability observation
+Separate operator opt-in by running the following in an existing router shell. No binary transfer, file writes, module loading, capture, probe, firewall or route mutation; report terminal output only. The path check is availability evidence, not execution or compatibility. Entware presence is informational only. Do not run if operator has not accepted this specific passive scope. No requirement to run older batteries again.
+
+~~~sh
+(
+  echo '=== NEXUS G5-P0 ==='
+  uname -srm
+  for f in /proc/net/ip6_tables_names /proc/net/ip_tables_names; do
+    echo "--- $f ---"
+    if [ -r "$f" ]; then cat "$f"; echo "read_exit=$?"; else echo unavailable; fi
+  done
+  echo '--- capture executables (presence only) ---'
+  found=0
+  for p in /usr/sbin/tcpdump /usr/bin/tcpdump /sbin/tcpdump /bin/tcpdump /opt/sbin/tcpdump /opt/bin/tcpdump; do
+    if [ -x "$p" ]; then printf '%s\n' "$p"; found=1; fi
+  done
+  [ "$found" = 1 ] || echo 'none in checked paths'
+  echo '=== G5-P0 END ==='
+)
+~~~
+
+Only collect kernel identity, table names and executable paths, no public/private addresses, keys, NVRAM or packet data. Assess actual availability before adapting inventory grammar; missing optional tables not presumed supported or empty. This does not authorize guard installation, active traffic, capture, reboot or production. Keep raw console logs out of Git, record sanitized results only.
