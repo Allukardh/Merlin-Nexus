@@ -69,3 +69,42 @@ The next preview separates inspect/doctor/doctor-summary from the active-probe r
 
 ## Bounded local diagnostic inputs (CI pending)
 The preview diagnostic file adapter reads only the exact VPN Director sources, known hooks and boot ID with independent byte caps and stable regular-file checks. State and journal reads retain existing private-file requirements and strict typed validation, now with bounded stable reads. A missing or replaced file, unexpected final symlink, unreadable file or byte-limit failure is not permission to repair, expand scope or substitute another data source (VPN Director fallback only for explicit initial primary absence). Native filesystem layout and proc pseudo-file compatibility still need physical observation. Per-file limits do not establish a hard elapsed-time deadline for local I/O, and the doctor report is not an atomic multi-file snapshot. No transfer or execution on the ASUS is authorized by this update.
+
+
+## Current candidate verified on 2026-11-28 (BRT)
+
+This supersedes the earlier candidate for the proposed physical admission, not for production deployment.
+
+| Item | Exact verified value |
+| --- | --- |
+| Code SHA | f6837fc48594013ac6db5788474f4c499f35e749 |
+| Version | 0.1.0-dev |
+| CI | 46105777842 (SUCCESS; all checks, including race and archive verification) |
+| GitHub artifact | 15248445613, nexus-linux-arm64-offline-preview |
+| ZIP bytes | 1389790 |
+| ZIP SHA-256 | 2612274d37c3fcb00d8e037999c4f02239aaae1cae5ce36258da7fb7087e0917 |
+| Binary bytes | 3473560 |
+| Binary SHA-256 | e66660d92a5a8577d72ab62e5d5170ee3ebbc4708dbdbc1313dddd42ef8d5b2e |
+| ELF | ELF64 little endian, AArch64, EXEC, static; no INTERP/DYNAMIC segments |
+| Go build info | go1.23.12, linux/arm64, CGO_ENABLED=0, GOARM64=v8.0, exact vcs.revision, vcs.modified=false |
+
+Actual downloaded bytes verified independently using archive and binary SHA-256, exact ZIP entries, commit.txt, file/readelf and go version -m in the engineering container. No ARM64 binary execution. The test-only correction f6837fc resolved the previous private-directory fixture failure; isolated diagnostic commands, bounded local reads and private state/journal protections all passed cumulative CI. GitHub archive expiry 2027-02-26 UTC. Keep the trusted digest independently from the archive itself. This is an integrity/identity check, not a signature or hardware acceptance.
+
+## F0/F1 staged admission (operator approval outstanding)
+
+F0 is limited to passive native observations from an already authorized SSH/terminal session. It does not require transferring any Nexus file, writing a log on the router, changing services or probing connectivity. The operator may separately save console output on the workstation. Proposed narrow observations (not an execution instruction until F0 is explicitly approved):
+
+- model: native nvram get productid and nvram get odmpid;
+- firmware: native nvram get firmver, buildno, extendno (one fixed key at a time);
+- machine/kernel: uname -m and uname -r;
+- scratch space: df -k /tmp and, if available, stat -f -c %T /tmp; if RAM-backed filesystem identity is not established, do not assume it;
+- checksum utility: command -v sha256sum; presence only, no execution of a downloaded binary;
+- operator statement: whether MWG6, AVP or other adaptive controllers are currently enabled/installed, and whether the network is stable. Do not enumerate process arguments, dump NVRAM, VPN configuration or raw firewall rules. Do not infer current legacy status from previous conversations.
+
+Record individual exit statuses and the narrow outputs, including unavailable observations. Empty optional odmpid may be reported as such. Do not guess missing firmware values. Do not proceed to F1 on unresolved model/architecture mismatch, insufficient storage, uncertain scratch filesystem, missing checksum utility or operator concerns. Storage must cover the exact binary plus separately assessed temporary overhead; no claim of a measured safe capacity before observing F0.
+
+F1 is workstation-only verification followed by a separately approved transfer/identity step. The workstation can validate the exact ZIP against the pinned candidate using the CI-approved verifier:
+```
+python3 tools/verify_preview.py --archive nexus-f6837fc-preview.zip --commit f6837fc48594013ac6db5788474f4c499f35e749 --archive-sha256 2612274d37c3fcb00d8e037999c4f02239aaae1cae5ce36258da7fb7087e0917
+```
+The local filename is illustrative; the GitHub archive may be renamed on the workstation. Only after F0 is reviewed and explicit RAM transfer/identity execution scope is granted, choose the operator's actual transfer method and a new mode-0700 scratch directory on verified RAM storage; reject existing paths/overwrites, transfer only nexus, confirm exact binary hash, then permit execution of version only. Compare stage=offline-preview, version=0.1.0-dev and the complete expected commit above. Do not run host-check until the identity result is reviewed; F2/F3 remain separate gates. If a checksum or transfer fails, stop rather than retry into a different filesystem or change permissions on unrelated paths. No implicit cleanup authorization, no persistent install, no configuration writes and no automatic fallback. F0 and F1 are prepared, not performed on the ASUS.
