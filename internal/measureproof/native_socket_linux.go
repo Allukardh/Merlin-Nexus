@@ -12,6 +12,30 @@ import (
 	"unsafe"
 )
 
+var errNativeResidualGate = errors.New("marked native cycle withheld; residual TCP containment not established")
+
+// No native marked attempt until a separately validated containment design
+// exists. SO_LINGER reduces residual TCP state, not proof of packet drain.
+func nativeCellAdmitted(c cycleCell) bool {
+	return validSocketCell(c) && c.mark == 0
+}
+
+func abortiveCloseVerified(fd int) bool {
+	var v syscall.Linger
+	n := uint32(unsafe.Sizeof(v))
+	_, _, errno := syscall.Syscall6(syscall.SYS_GETSOCKOPT, uintptr(fd), syscall.SOL_SOCKET, syscall.SO_LINGER, uintptr(unsafe.Pointer(&v)), uintptr(unsafe.Pointer(&n)), 0)
+	return errno == 0 && n == uint32(unsafe.Sizeof(v)) && v.Onoff == 1 && v.Linger == 0
+}
+func setAbortiveClose(fd int) error {
+	if e := syscall.SetsockoptLinger(fd, syscall.SOL_SOCKET, syscall.SO_LINGER, &syscall.Linger{Onoff: 1, Linger: 0}); e != nil {
+		return e
+	}
+	if !abortiveCloseVerified(fd) {
+		return errSocketProof
+	}
+	return nil
+}
+
 // An unexported, single-owner FD. No CLI or worker entry calls this adapter.
 type linuxCellSocket struct {
 	fd                  int
@@ -29,6 +53,12 @@ func openLinuxCellSocket() (cellSocket, error) {
 func (s *linuxCellSocket) prepare(c cycleCell, source netip.Addr) error {
 	if s.fd < 0 || s.prepared || !validSocketCell(c) || !publicTarget(source) {
 		return errSocketProof
+	}
+	if !nativeCellAdmitted(c) {
+		return errNativeResidualGate
+	}
+	if e := setAbortiveClose(s.fd); e != nil {
+		return e
 	}
 	s.prepared = true
 	s.cell = c
@@ -127,7 +157,7 @@ func connectStatus(e error) (TCPStatus, error) {
 	}
 }
 func (s *linuxCellSocket) connect(ctx context.Context, target netip.AddrPort, budget time.Duration) (TCPStatus, error) {
-	if s.fd < 0 || !s.prepared || s.attempted || !validSocketCell(s.cell) || target != s.cell.target || budget <= 0 || budget > socketBudget || ctx.Err() != nil {
+	if s.fd < 0 || !s.prepared || s.attempted || !nativeCellAdmitted(s.cell) || !abortiveCloseVerified(s.fd) || target != s.cell.target || budget <= 0 || budget > socketBudget || ctx.Err() != nil {
 		return TCPUnknown, errSocketProof
 	}
 	s.attempted = true
@@ -194,5 +224,10 @@ func (s *linuxCellSocket) close() error {
 	s.fd = -1
 	// Never retry close: Linux can release the descriptor even when close
 	// reports an error. The caller must retain protection on uncertainty.
-	return syscall.Close(fd)
+	verified := !s.attempted || abortiveCloseVerified(fd)
+	e := syscall.Close(fd)
+	if !verified {
+		return errors.Join(errSocketUncertain, e)
+	}
+	return e
 }

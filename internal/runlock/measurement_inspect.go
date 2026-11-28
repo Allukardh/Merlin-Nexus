@@ -41,13 +41,10 @@ func sameInspectionFile(a, b os.FileInfo) bool {
 	return a != nil && b != nil && os.SameFile(a, b) && a.Mode() == b.Mode() && a.Size() == b.Size() && a.ModTime().Equal(b.ModTime())
 }
 
-// InspectMeasurement holds a shared nonblocking flock on an EXISTING private
-// lock file. It never creates/truncates a file, returns a writer Lock, or
-// removes a marker. The trusted callback is read-only. All writers using the
-// same inode are excluded, not independent firmware or privileged processes.
-// Parent paths must be trusted. Invalid or changed evidence fails closed.
-func InspectMeasurement(path string, inspect func(MeasurementMarkerState) error) error {
-	if inspect == nil || !filepath.IsAbs(path) || filepath.Clean(path) != path {
+// withExistingMeasurementLock never creates or truncates the lock file.
+// It is used only by the read-only inspection and specialist recovery paths.
+func withExistingMeasurementLock(path string, mode int, fn func(check func() bool) error) (err error) {
+	if fn == nil || !filepath.IsAbs(path) || filepath.Clean(path) != path {
 		return ErrMeasurementPending
 	}
 	dir, e := os.Lstat(filepath.Dir(path))
@@ -62,38 +59,118 @@ func InspectMeasurement(path string, inspect func(MeasurementMarkerState) error)
 	if e != nil {
 		return ErrMeasurementPending
 	}
-	defer f.Close()
-	if e = syscall.Flock(int(f.Fd()), syscall.LOCK_SH|syscall.LOCK_NB); e != nil {
+	defer func() { err = errors.Join(err, f.Close()) }()
+	if e = syscall.Flock(int(f.Fd()), mode|syscall.LOCK_NB); e != nil {
 		if errors.Is(e, syscall.EWOULDBLOCK) || errors.Is(e, syscall.EAGAIN) {
 			return ErrBusy
 		}
 		return e
 	}
-	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+	defer func() { err = errors.Join(err, syscall.Flock(int(f.Fd()), syscall.LOCK_UN)) }()
 	locked, e := f.Stat()
 	if e != nil || !sameInspectionFile(i, locked) {
 		return ErrMeasurementPending
 	}
-	current, e := os.Lstat(path)
-	if e != nil || !sameInspectionFile(locked, current) {
+	check := func() bool { current, e := os.Lstat(path); return e == nil && sameInspectionFile(locked, current) }
+	if !check() {
 		return ErrMeasurementPending
 	}
-	state, marker := inspectMarker(path)
-	if e = inspect(state); e != nil {
+	if e = fn(check); e != nil {
 		return e
 	}
-	final, after := inspectMarker(path)
-	if state != final || state == MarkerPresent && !sameInspectionFile(marker, after) {
-		return ErrMeasurementPending
-	}
-	// Invalid markers cannot establish a stable identity and can never yield
-	// a usable inspection. The callback may classify them as blocked internally.
-	if state == MarkerInvalid {
-		return ErrMeasurementPending
-	}
-	current, e = os.Lstat(path)
-	if e != nil || !sameInspectionFile(locked, current) {
+	if !check() {
 		return ErrMeasurementPending
 	}
 	return nil
+}
+
+// InspectMeasurement holds a shared nonblocking flock on an existing file.
+// No writer lease or marker removal is available to this callback.
+func InspectMeasurement(path string, inspect func(MeasurementMarkerState) error) error {
+	if inspect == nil {
+		return ErrMeasurementPending
+	}
+	return withExistingMeasurementLock(path, syscall.LOCK_SH, func(_ func() bool) error {
+		state, marker := inspectMarker(path)
+		if e := inspect(state); e != nil {
+			return e
+		}
+		final, after := inspectMarker(path)
+		if state != final || state == MarkerInvalid || state == MarkerPresent && !sameInspectionFile(marker, after) {
+			return ErrMeasurementPending
+		}
+		return nil
+	})
+}
+
+// MeasurementIdentity is an opaque, process-local observation, not authority
+// to mutate rules. It binds a specialist recovery to the observed marker.
+type MeasurementIdentity struct {
+	path   string
+	marker os.FileInfo
+}
+
+func ObserveMeasurement(path string, inspect func() error) (out MeasurementIdentity, err error) {
+	if inspect == nil {
+		return out, ErrMeasurementPending
+	}
+	err = withExistingMeasurementLock(path, syscall.LOCK_SH, func(_ func() bool) error {
+		state, marker := inspectMarker(path)
+		if state != MarkerPresent {
+			return ErrMeasurementPending
+		}
+		if e := inspect(); e != nil {
+			return e
+		}
+		state, after := inspectMarker(path)
+		if state != MarkerPresent || !sameInspectionFile(marker, after) {
+			return ErrMeasurementPending
+		}
+		out = MeasurementIdentity{path, marker}
+		return nil
+	})
+	if err != nil {
+		return MeasurementIdentity{}, err
+	}
+	return out, nil
+}
+
+// RecoverMeasurement holds the existing exclusive lock across the specialist
+// callback. It returns no general writer Lock. The callback is trusted to
+// prove the exact observed journal, no socket start and native restoration.
+// The marker is removed only after success and absence of BOTH journals.
+// No adoption of marker-only evidence, no automatic recovery entry.
+func RecoverMeasurement(path string, observed MeasurementIdentity, cleanup func() error) error {
+	if cleanup == nil || path != observed.path || observed.marker == nil || filepath.Base(path) != "control.lock" || filepath.Base(filepath.Dir(path)) != "locks" {
+		return ErrMeasurementPending
+	}
+	return withExistingMeasurementLock(path, syscall.LOCK_EX, func(check func() bool) error {
+		state, marker := inspectMarker(path)
+		if state != MarkerPresent || !sameInspectionFile(observed.marker, marker) {
+			return ErrMeasurementPending
+		}
+		root := filepath.Dir(filepath.Dir(path))
+		if _, e := systemio.ReadStableRegular(filepath.Join(root, MeasurementSessionName), 512, true, false); e != nil {
+			return ErrMeasurementPending
+		}
+		if e := cleanup(); e != nil {
+			return e
+		}
+		for _, name := range []string{MeasurementRuleName, MeasurementSessionName} {
+			if _, e := os.Lstat(filepath.Join(root, name)); !errors.Is(e, os.ErrNotExist) {
+				return ErrMeasurementPending
+			}
+		}
+		state, after := inspectMarker(path)
+		if state != MarkerPresent || !sameInspectionFile(marker, after) {
+			return ErrMeasurementPending
+		}
+		if !check() {
+			return ErrMeasurementPending
+		}
+		if e := os.Remove(measurementPath(path)); e != nil {
+			return e
+		}
+		return syncMeasurementDir(measurementPath(path))
+	})
 }
