@@ -29,6 +29,8 @@ type Report struct{
  JournalEvidence string `json:"journal_evidence,omitempty"`
  JournalFingerprint string `json:"journal_fingerprint,omitempty"`
  RetirementMode control.RetirementMode `json:"retirement_mode,omitempty"`
+ PartialMode control.RetirementMode `json:"partial_mode,omitempty"`
+ PartialDirection string `json:"partial_direction,omitempty"`
  CancellationReceipts []control.StageEvidence `json:"cancellation_receipts,omitempty"`
  InitialAbort *control.InitialAbortEvidence `json:"initial_abort,omitempty"`
  InitialAbortShape string `json:"initial_abort_shape,omitempty"`
@@ -78,6 +80,11 @@ func Read(ctx context.Context,r systemio.Runner,files systemio.FileReader,paths 
  if e!=nil{issue("journal invalid: "+e.Error())}else if j==nil{out.Journal="absent"}else{
   out.Journal=j.Phase
   out.JournalFingerprint,e=control.RecordFingerprint(*j);if e!=nil{issue("journal fingerprint unavailable: "+e.Error())}
+  if j.PartialRemoval!=nil{
+   out.PartialMode=j.PartialRemoval.Mode
+   out.PartialDirection="forward";if j.PartialRemoval.Reverse!=nil{out.PartialDirection="reverse"}
+   issue("partial removal pending; recorded mode/direction only; dedicated inspection required")
+  }
   if j.RetirementMode!=""{out.RetirementMode=j.RetirementMode;issue("expanded retirement evidence present; dedicated recovery required; production apply disabled")}
   if j.InitialAbort!=nil{
    out.InitialAbort=j.InitialAbort
