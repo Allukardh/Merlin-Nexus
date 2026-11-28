@@ -191,3 +191,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-27 — passive diagnostics green; exact artifact and admission candidate
 46093971606 SUCCESS; downloaded actual artifact ZIP and independently verified archive bytes, exact commit, binary hash, static ELF and Go build metadata. No executable run. Atomic commit adds offline bounded verifier and negative tests, CI pre-upload ZIP and Go metadata checks, and concrete physical read-only admission protocol. Full new CI pending. Python verifier is workstation/CI only; no router dependency. No transfer or physical tests; explicit operator approval required for temporary RAM scratch transfer and read-only commands. Production closed.
+
+## 2026-11-28 — preview verification green; native diagnostic isolation
+46096356398 SUCCESS; new artifact metadata verified. Atomic batch separates passive CLI inspection from active-probe runner, exact grammar and bounded subprocess output/deadline, tests and docs. Full CI pending. No changes to rank, controller, worker, router or existing native configuration. Next verify full CI, then consider bounded file-read inputs and command call-site compatibility, independently inspect final candidate, explicitly scope physical admission. No production activation.
