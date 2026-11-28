@@ -34,3 +34,7 @@ Operator explicitly requests cleaning AVP-vNext and MWG6 from router now rather 
 
 ## 2026-11-28 — terminal evidence workflow
 Operator uses Remote Desktop Manager to export the terminal and overwrites the same local filename every round; no local log history retained. Continue accepting the latest export with that filename, inspect actual attachment and record sanitized relevant evidence/checkpoint promptly in Git. Do not depend on earlier uploads remaining available, request re-upload only when original content is genuinely necessary. Do not persist credentials, account data, private client IP/MAC or raw unredacted terminal logs in Git.
+
+
+## CI discipline (operator reaffirmed 2026-11-28)
+Group related continuity/documentation changes into one atomic commit. Do not trigger full Go CI for purely narrative changes in the known root Markdown docs and docs/**/*.md. Any technical or mixed change still gets complete CI, and manual workflow dispatch remains available. Avoid needless pushes, duplicate builds, repeated CI polling or automatic cancellation of candidate runs. Preserve vet, full normal and race tests, exact-code artifact verification and physical gates. Use compilation cache, not reused test verdicts; profile the slow cycle simulator before changing test concurrency or coverage. Operator's credit conservation request is not authorization to weaken safety gates. No need to keep repository public permanently; never store sensitive raw evidence.

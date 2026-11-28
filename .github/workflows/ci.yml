@@ -1,7 +1,26 @@
 name: Go CI
 on:
+  # Skip only known documentation paths. Mixed changes still run full CI.
   push:
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'ARCHITECTURE.md'
+      - 'CHANGELOG.md'
+      - 'README.md'
+      - 'ROADMAP.md'
+      - 'START_HERE.md'
+      - 'STATUS.md'
+      - 'docs/**/*.md'
   pull_request:
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'ARCHITECTURE.md'
+      - 'CHANGELOG.md'
+      - 'README.md'
+      - 'ROADMAP.md'
+      - 'START_HERE.md'
+      - 'STATUS.md'
+      - 'docs/**/*.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,12 +33,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: false
+          # This standard-library-only module has go.mod but no go.sum.
+          cache: true
+          cache-dependency-path: go.mod
       - run: go vet ./...
-      - run: go test ./...
+      # Reuse compilation caches, not previous test outcomes.
+      - run: go test -count=1 ./...
       # The cumulative simulator suite can exceed Go\'s default 10m
       # package timeout under race instrumentation. Keep every test.
-      - run: go test -race -timeout=25m ./...
+      - run: go test -race -count=1 -timeout=25m ./...
       - run: go run ./cmd/nexus plan --input testdata/example-plan.json
       - name: Build offline ARM64 preview
         run: |
