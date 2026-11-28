@@ -119,3 +119,43 @@ Operator supplied F1-D2 console evidence: mount=/tmp fs=tmpfs options=rw,relatim
 
 ## 2026-11-28 — F2 PASS; first host-check physical sample; F3 prepared
 Operator executed existing verified /tmp/nexus-f1-f6837fc/nexus host-check and supplied complete JSON and host_check_exit=0. Host schema 1, linux, binary/kernel arm64, expected_arm64=true, cpu_count=4. All eight executable candidates found (ip,wg,nvram,iptables,ip6tables,cru,ping,ping6). All three filesystem roles observed: proc=proc, runtime=tmpfs, persistent=ubifs, each read_only=false; proc_descriptor_directory_observed=true, all_metadata_observed=true. Correct boundaries filesystem_write_semantics_tested=false, native_tool_behavior_tested=false, apply_enabled=false. Usage sample elapsed_us=1359; self observed user_cpu_us=3569 system_cpu_us=1784 peak_rss_kib=3664; waited_children observed user/system/peak RSS all zero; cumulative_cpu_and_peak_rss=true. CPU/RSS are process lifetime cumulative/peak, elapsed is internal diagnostic before output; not directly comparable windows, not aggregate memory or production cycle timing. One sample only, no performance budget or packet proof. No Entware used, no code/CI change, no configuration mutation indicated. Candidate f6837fc48594013ac6db5788474f4c499f35e749, run 46105777842, artifact 15248445613 unchanged. Next F3 only: operator assent for one read-only doctor-summary invocation on existing verified binary; native read commands with bounded context and possible incidental route lookup effects; no rank/ping, apply, writes, install, legacy change or cleanup. Command `/tmp/nexus-f1-f6837fc/nexus doctor-summary; printf 'doctor_summary_exit=%s\n' "$?"`. Review JSON and exit code, including nonzero as evidence; no automatic repair or repeat until reviewed. No full doctor output requested. F4 repeats only after F3 review. Production closed.
+
+
+## 2026-11-28 — F3 executed; discovery PASS, native audit BLOCKED; F3-B prepared
+Operator supplied actual doctor-summary log, schema 1, discovery_complete=true, native_audit_ready=false, selected_devices=2, tunnel_count=5, WAN4/WAN6 coverage true, state/journal absent, drift/forwarding not_observed, issue_count=14, checks_passed=false, packet_delivery_verified=false, apply_enabled=false, exit=2. Physical usage elapsed_us=130612, self user_cpu_us=17032 system_cpu_us=9171 peak_rss_kib=4540, waited children user_cpu_us=20085 system_cpu_us=81152 peak_rss_kib=4540, observed=true, cumulative_cpu_and_peak_rss=true. Total cumulative CPU 127440 us (self 26203, children 101237); process/child peaks not summed; elapsed internal only, one blocked audit sample, not production timing or packet proof. Exact candidate unchanged. Source internal/doctor/doctor.go and internal/preflight/audit.go reviewed at f6837fc: top-level issues aggregate native audit and known legacy hooks, possible other issues. Cannot attribute the 14 to MWG6 or native incompatibility from summary alone. F3-B proposed separate read-only doctor invocation, same binary, console filter emits top-level issue categories, fixed legacy hook/table names and numeric mark operation operands only; raw detail not shared, no file written, no repair or legacy change. Unknown issues redacted for subsequent targeted review. F4 postponed until audit findings interpreted. Operator assent by execution. No new code/CI or active probes. Production closed.
+
+### F3-B command (prepared, not performed)
+```sh
+(
+    /tmp/nexus-f1-f6837fc/nexus doctor
+    printf 'doctor_exit=%s\n' "$?"
+) | awk '
+    /^  "issues": \[/ {inside=1; next}
+    inside && /^  \]/ {inside=0; next}
+    inside {
+        n++
+        if (/potential native mark conflict:/) {
+            printf "issue_%d: potential native mark conflict", n
+            for(i=1;i<NF;i++) {
+                if ($i ~ /^--(set-mark|set-xmark|or-mark|xor-mark|and-mark|nfmask|ctmask|mask)$/) {
+                    v=$(i+1)
+                    sub(/",?$/, "", v)
+                    if(v ~ /^(0[xX][0-9a-fA-F]+|[0-9]+)(\/(0[xX][0-9a-fA-F]+|[0-9]+))?$/)
+                        printf " %s %s", $i, v
+                }
+                if ($i ~ /^--(restore-mark|save-mark)$/)
+                    printf " %s", $i
+            }
+            printf "\n"
+        } else if (/^    "(legacy cron remains|legacy (hook reference|firewall objects remain): [A-Za-z0-9_\/-]+|hook inspection failed: [A-Za-z0-9_-]+|firewall inspection unavailable: [A-Za-z0-9_\/-]+|cron inspection unavailable|no connected IPv[46] LAN prefix|managed host outside verified LAN|incomplete discovery)"[,]?$/) {
+            print "issue_" n ": " $0
+        } else {
+            print "issue_" n ": other (private detail omitted)"
+        }
+    }
+    /^doctor_exit=[0-9]+$/ {
+        print "issues_seen=" n+0
+        print
+    }
+'
+```
