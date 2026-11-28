@@ -53,3 +53,5 @@ Guarded initial abort and expanded retirement are implemented and CI-verified in
 Latest partial-removal work: confirmation-bound internal execution CI verified at 14bf011. Offline `partial-review` reads supplied private evidence and emits a bounded advisory summary only; see [preview commands](docs/OFFLINE_PREVIEW.md) and STATUS for validation. No execution or capture command, worker activation or router production gate change.
 
 Private evidence transport is CI-verified internally at f9e3f66. New offline `partial-options` and `partial-prepare-confirmation` views operate only on saved selected evidence, without live inspection or execution; see STATUS and [preview commands](docs/OFFLINE_PREVIEW.md). Production gate remains closed.
+
+Physical diagnostic groundwork: [read-only protocol](docs/PHYSICAL_READ_ONLY.md), proposed scoped validation only. `host-check` observes host metadata; `doctor-summary` reuses existing doctor with bounded aggregate output and measured process usage. CI status in STATUS; no hardware acceptance or permission to install/activate.
