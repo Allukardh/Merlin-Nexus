@@ -1,4 +1,4 @@
-# F0 — passive physical admission (AUTHORIZED, not performed)
+# F0 — passive physical admission (AUTHORIZED, partial evidence)
 Operator explicitly approved starting the ASUS batteries on 2026-11-28 BRT and requested that physical batteries start in the next chat. This file is the ready-to-use first batch. No repeat approval for F0, no preliminary Nexus transfer and no active connectivity tests.
 
 ## Next chat first action
@@ -35,3 +35,34 @@ Also ask for a brief current operator statement: network stable? MWG6 installed/
 
 ## Review and next gates
 F0 output has not been received. Analyze actual results, document only sanitized coarse evidence, and update STATUS/CHAT_HANDOFF. If F0 is satisfactory, propose F1 specific temporary RAM transfer/version-only execution for operator approval, including the actual transfer method and scratch directory. No persistent installation, no overwrite, no changes to JFFS or native config, no broad cleanup. Transfer only verified nexus from artifact 15248445613; candidate f6837fc48594013ac6db5788474f4c499f35e749, version 0.1.0-dev, stage offline-preview. ZIP SHA256 2612274d37c3fcb00d8e037999c4f02239aaae1cae5ce36258da7fb7087e0917; binary SHA256 e66660d92a5a8577d72ab62e5d5170ee3ebbc4708dbdbc1313dddd42ef8d5b2e. CI 46105777842 SUCCESS; actual archive digest and binary hash reconfirmed in engineering container on 2026-11-28. Do not repeat completed offline development. No host-check until version identity is reviewed; F2/F3/F4 follow separately scoped evidence. No active rank/ping or worker/legacy change authorized. Deferred service-aware target study must not delay the first physical diagnostic batteries. Same working agreement, pace, autonomy, caution and transparent reporting across chats.
+
+
+## 2026-11-28 — F0 executed, partial evidence; F0-B pending
+Operator supplied completed F0 console output. Sanitized facts: productid RT-AX88U_PRO, odmpid RT-AX88U_Pro, firmware 3.0.0.6 build 102.9 extend 0 (banner 3006.102.9_0), aarch64, kernel 4.19.183; all exit 0. df -k /tmp exit 0: tmpfs, mounted on /tmp/mnt, 509256 KiB total, 3872 used, 505384 available. stat missing (127); shell command builtin unavailable (127), not proof sha256sum absent. Capacity appears sufficient for pinned 3473560-byte binary, but exact RAM scratch location and checksum availability remain unresolved. No write semantics, RAM consumption or runtime acceptance established. Operator current network/legacy status not yet supplied. No code/CI changes, transfer or execution. F0-B passive supplemental block in docs/PHYSICAL_F0.md is next; review actual output and operator status before separate F1 approval. No production or legacy changes.
+
+### F0-B supplemental native metadata (prepared, not performed)
+Run in existing shell, no writes or downloaded execution. Retain exit codes. The BusyBox help response may be useful even if nonzero; do not interpret solely by exit status.
+
+```sh
+(
+    f0_read() {
+        printf '\n[%s]\n' "$1"
+        shift
+        "$@"
+        f0_rc=$?
+        printf 'exit=%s\n' "$f0_rc"
+    }
+    printf '%s\n' '=== Merlin Nexus F0-B ==='
+    f0_read tmp_paths ls -ld /tmp /tmp/mnt
+    f0_read tmp_mounts awk \
+        '$2=="/" || $2=="/tmp" || $2=="/tmp/mnt" {
+            print "mountpoint=" $2, "filesystem=" $3
+        }' /proc/mounts
+    f0_read checksum_type type sha256sum
+    f0_read checksum_which which sha256sum
+    f0_read busybox_checksum busybox sha256sum --help
+    printf '\n%s\n' '=== F0-B complete ==='
+)
+```
+
+Request current network stability and MWG6/AVP/other controller installed/enabled status. No changes to obtain evidence. Review before F1; frozen candidate and artifact unchanged.
