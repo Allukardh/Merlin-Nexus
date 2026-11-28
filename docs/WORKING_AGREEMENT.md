@@ -22,3 +22,7 @@ Operator explicitly authorized beginning the physical batteries, to be conducted
 
 ## 2026-11-28 — optional Entware availability
 Operator reports a permanently attached USB drive with Entware and Diversion installed, and authorizes considering Entware as an optional resource if native limitations cannot reasonably be solved. Preserve the standalone native-first Go ARM64 contract: no mandatory Entware dependency; prefer direct kernel/Go facilities and native tools. No permission to install packages, modify USB/Entware/Diversion or use persistent storage for physical preview. F0-B confirmed native alternatives to absent stat and command, so no Entware use is needed now.
+
+
+## 2026-11-28 — streamline physical validation
+Operator requests less repetitive archive and terminal integrity checking. For physical preview transfers retain one exact trusted binary SHA-256 at destination before first launch of each new binary; workstation archive/size/hash checks optional, not repeated mandatory gates. Use concise operator batches and avoid rechecking unchanged evidence without cause. Preserve exact candidate CI, RAM/ownership scope and dependent physical gates; no weakening of production guards.
