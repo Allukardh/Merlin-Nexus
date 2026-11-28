@@ -36,7 +36,7 @@ func runDoctorSummary(args []string,stdout io.Writer)error{
  start:=time.Now()
  ctx,cancel:=context.WithTimeout(context.Background(),30*time.Second)
  defer cancel()
- r:=doctor.Read(ctx,systemio.DiagnosticRunner{},systemio.OSFileReader{},doctor.DefaultPaths(),time.Now().Unix())
+ r:=doctor.Read(ctx,systemio.DiagnosticRunner{},doctor.DiagnosticFiles{},doctor.DefaultPaths(),time.Now().Unix())
  out:=doctorSummaryOutput{Summary:doctor.Summarize(r),Usage:doctor.MeasureDiagnostic(start)}
  if e:=emitPartialOperator(out,stdout);e!=nil{return errors.New("doctor-summary output unavailable")}
  if !out.Summary.ChecksPassed||!out.Usage.Self.Observed{return errors.New("doctor-summary incomplete or blocked; inspect summary")}

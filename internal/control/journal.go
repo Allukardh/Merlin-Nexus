@@ -3,6 +3,7 @@
 package control
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,7 @@ import (
 	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
 	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
 const (
@@ -99,13 +101,10 @@ type Store struct{ Path string }
 
 func (s Store) Load()(*Record,error){
 	if s.Path==""{return nil,fmt.Errorf("empty journal path")}
-	fi,err:=os.Lstat(s.Path)
+	raw,err:=systemio.ReadStableRegular(s.Path,maxJournalBytes,true,false)
 	if errors.Is(err,os.ErrNotExist){return nil,nil}
-	if err!=nil{return nil,err}
-	if !fi.Mode().IsRegular() || fi.Size()>maxJournalBytes || fi.Mode().Perm()&0077!=0{return nil,fmt.Errorf("invalid journal file shape or permissions")}
-	f,err:=os.Open(s.Path);if err!=nil{return nil,err}
-	defer f.Close()
-	d:=json.NewDecoder(io.LimitReader(f,maxJournalBytes+1));d.DisallowUnknownFields()
+	if err!=nil{return nil,fmt.Errorf("invalid journal file shape or permissions: %w",err)}
+	d:=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields()
 	var r Record
 	if err=d.Decode(&r);err!=nil{return nil,err}
 	var extra any
@@ -127,7 +126,7 @@ func (s Store) Save(r Record)error{
 	if err!=nil{return err}
 	if !fi.IsDir() || fi.Mode().Perm()&0077!=0{return fmt.Errorf("journal directory is not private")}
 	data,err:=json.MarshalIndent(r,"","  ");if err!=nil{return err}
-	if len(data)>maxJournalBytes{return fmt.Errorf("journal exceeds limit")}
+	if len(data)+1>maxJournalBytes{return fmt.Errorf("journal exceeds limit")}
 	f,err:=os.CreateTemp(dir,".transaction-*");if err!=nil{return err}
 	tmp:=f.Name()
 	defer os.Remove(tmp)

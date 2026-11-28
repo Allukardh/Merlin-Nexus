@@ -3,6 +3,7 @@
 package runtime
 
 import (
+ "bytes"
  "encoding/json"
  "crypto/sha256"
  "encoding/hex"
@@ -99,10 +100,9 @@ func sameRules(a,b []kernelrules.Rule)bool{
 type Store struct{Path string}
 func (s Store) Load(boot string)(*Record,error){
  if s.Path==""||!bootPattern.MatchString(boot){return nil,fmt.Errorf("invalid store/boot ID")}
- fi,e:=os.Lstat(s.Path);if errors.Is(e,os.ErrNotExist){return nil,nil};if e!=nil{return nil,e}
- if !fi.Mode().IsRegular()||fi.Mode().Perm()&0077!=0||fi.Size()>maxBytes{return nil,fmt.Errorf("invalid state file")}
- f,e:=os.Open(s.Path);if e!=nil{return nil,e};defer f.Close()
- d:=json.NewDecoder(io.LimitReader(f,maxBytes+1));d.DisallowUnknownFields()
+ raw,e:=systemio.ReadStableRegular(s.Path,maxBytes,true,false)
+ if errors.Is(e,os.ErrNotExist){return nil,nil};if e!=nil{return nil,fmt.Errorf("invalid state file: %w",e)}
+ d:=json.NewDecoder(bytes.NewReader(raw));d.DisallowUnknownFields()
  var r Record
  if e=d.Decode(&r);e!=nil{return nil,e}
  var extra any;if e=d.Decode(&extra);e!=io.EOF{return nil,fmt.Errorf("trailing state data")}
@@ -121,7 +121,7 @@ func (s Store) Save(r Record,boot string)error{
  fi,e:=os.Lstat(dir);if e!=nil{return e}
  if !fi.IsDir()||fi.Mode().Perm()&0077!=0{return fmt.Errorf("runtime directory not private")}
  data,e:=json.MarshalIndent(r,"","  ");if e!=nil{return e}
- if len(data)>maxBytes{return fmt.Errorf("state exceeds limit")}
+ if len(data)+1>maxBytes{return fmt.Errorf("state exceeds limit")}
  f,e:=os.CreateTemp(dir,".committed-*");if e!=nil{return e}
  tmp:=f.Name();defer os.Remove(tmp);defer f.Close()
  if _,e=f.Write(append(data,'\n'));e!=nil{return e}

@@ -57,7 +57,7 @@ func run(args []string) error {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
-		snap := discovery.Read(ctx, systemio.DiagnosticRunner{}, systemio.OSFileReader{}, time.Now().Unix())
+		snap := discovery.Read(ctx, systemio.DiagnosticRunner{}, doctor.DiagnosticFiles{}, time.Now().Unix())
 		if err := emit(snap); err != nil {
 			return err
 		}
@@ -73,7 +73,7 @@ func run(args []string) error {
 		if len(args)!=1{return errors.New("usage: nexus doctor")}
 		ctx,cancel:=context.WithTimeout(context.Background(),30*time.Second)
 		defer cancel()
-		out:=doctor.Read(ctx,systemio.DiagnosticRunner{},systemio.OSFileReader{},doctor.DefaultPaths(),time.Now().Unix())
+		out:=doctor.Read(ctx,systemio.DiagnosticRunner{},doctor.DiagnosticFiles{},doctor.DefaultPaths(),time.Now().Unix())
 		if err:=emit(out);err!=nil{return err}
 		if !out.ChecksPassed{return errors.New("diagnostic checks incomplete or blocked; inspect issues")}
 		return nil
