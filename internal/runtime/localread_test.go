@@ -9,6 +9,7 @@ import (
 
 func TestStoreLocalReadRefusesUnsafeFiles(t *testing.T){
  dir:=t.TempDir()
+ if e:=os.Chmod(dir,0700);e!=nil{t.Fatal(e)}
  s:=Store{Path:filepath.Join(dir,"committed.json")}
  if r,e:=s.Load(boot);r!=nil||e!=nil{t.Fatal(r,e)}
  if e:=s.Save(record(t),boot);e!=nil{t.Fatal(e)}
