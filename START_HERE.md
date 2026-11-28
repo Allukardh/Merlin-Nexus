@@ -20,3 +20,6 @@ The operator explicitly authorized starting the ASUS batteries and requested doi
 Continue Merlin Nexus from Allukardh/Merlin-Nexus (main). Read START_HERE.md and follow its instructions; preserve our established pace and autonomy. Resume the first incomplete gate: F0 is already authorized. Provide the prepared command batch and review actual output; continue safe independent work as appropriate.
 
 If GitHub is not connected or access fails, say so and request access to this repo or the minimal handoff files. Never invent a commit, CI result or router measurement.
+
+## Latest resume cursor — F0 partial evidence, 2026-11-28 BRT
+Initial F0 output received and reviewed; do not repeat the initial block. Eight observations returned zero; stat and shell command lookup unavailable (127). See docs/PHYSICAL_F0.md for sanitized evidence and prepared F0-B passive supplement. Resume by obtaining/reviewing F0-B and current network/legacy status; F1 remains separately gated. This supersedes earlier not-performed wording. Frozen candidate unchanged.
