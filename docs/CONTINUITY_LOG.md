@@ -188,3 +188,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-27 — operator preparation green; physical diagnostic groundwork
 46091030868 SUCCESS, artifact metadata verified. Atomic code/test/docs batch adds passive host metadata, sanitized doctor summary and elapsed/CPU/peak RSS observations; proposed read-only physical protocol separates actual filesystem write tests and requires explicit scoped approval including preview transfer. No host tool execution in host-check; doctor-summary reuses existing native read path. Full CI pending. No hardware activity or physical measurement; production closed.
+
+## 2026-11-27 — passive diagnostics green; exact artifact and admission candidate
+46093971606 SUCCESS; downloaded actual artifact ZIP and independently verified archive bytes, exact commit, binary hash, static ELF and Go build metadata. No executable run. Atomic commit adds offline bounded verifier and negative tests, CI pre-upload ZIP and Go metadata checks, and concrete physical read-only admission protocol. Full new CI pending. Python verifier is workstation/CI only; no router dependency. No transfer or physical tests; explicit operator approval required for temporary RAM scratch transfer and read-only commands. Production closed.
