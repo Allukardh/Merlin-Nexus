@@ -182,3 +182,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-27 — offline CLI green; internal private export
 46084945922 SUCCESS; cumulative artifact metadata verified. Atomic code/tests/docs adds private no-overwrite export of previously collected canonical evidence only, with separate publication/durability flags, bounded review and existing CLI compatibility. Tests cover concurrent same-name export and unsafe destinations, actual simulator initial and pending proof round trips. One full CI pending. Linux filesystem/procfs constraints untested on router, no live CLI capture/export or execution, production closed.
+
+## 2026-11-27 — private export green; operator preparation
+46088195846 SUCCESS, artifact metadata verified. Atomic batch adds offline options and explicit confirmation preparation from saved selected evidence, distinguishes structural alternatives from proved selection. Reuses private bounded reader and durable-phase matrices, strict acknowledgements, no execution. One new CI pending. No live capture/worker/production, local or hardware tests.
