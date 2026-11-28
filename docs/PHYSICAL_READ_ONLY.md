@@ -317,3 +317,60 @@ Reviewed exact current internal/discovery/discovery.go, internal/health/measure.
 )
 ~~~
 One echo per target only, not a latency benchmark. No raw source/addresses or route rows recorded. Stop on network concerns. If ping6 prints no summary, examine specific error privately before further probes. This does not prove forwarded-client delivery.
+
+
+## 2026-11-28 — R0-C complete; bound IPv6 lookup blocked; R0-D prepared
+Actual latest R0-C terminal attachment inspected: ppp0 both target route_exit=0, bound_route=yes, source_class=public-range; each ping6_exit=1 with one transmitted, zero received, 100% loss. All ten wgc1–5/target route lookups exit=2; no tunnel pings sent. R0-C complete. Thus split-prefix coverage mismatch is confirmed but correcting it alone cannot enable tunnel measurement. Exact lookup errors omitted by prior collector; no proof of cause. Historical MWG6 source-policy experiment is context, not permission to install rules now. Current operator explicitly confirms BR#47 (wgc5) uses Smart Routing via USA, screenshot tooltip corroborates; plausible latency explanation, not reason for hardcoded penalty. No private screenshot/account data stored. Reviewed current health/tcp.go: optional TCP corroboration also requires same route-get oif and won't resolve unproven binding; do not run yet. R0-D passive query tests explicit source lookup and source+oif for one existing public target, native policy-rule selector counts and duplicate assigned IPv6 sources (no raw addresses). Report actual lookup error category; no ping, TCP, policy additions, route writes or network changes. If source-only lookup picks wrong device, do not treat as valid. Source+oif success would still require separately verified binding/socket behavior, not proof of forwarded traffic. Native IPv6 client connectivity not separately confirmed. Exact preview unchanged, no code/CI changes; production closed. Earlier F0–F4 and legacy cleanup remain complete. Next after R0-D: decide bounded measurement design and separate public coverage semantics, preserve full default/transaction guarantees. Do not weaken unknown handling or invent source binding proof.
+
+### R0-D — passive IPv6 source/policy lookup (prepared)
+~~~sh
+(
+    target=2606:4700:4700::1111
+    echo '=== IPv6 policy rule summary ==='
+    rules=$(ip -6 rule show) || exit 1
+    printf '%s\n' "$rules" | awk '
+        {n++; for(i=1;i<NF;i++) {
+            if($i=="from" && $(i+1)!="all") s++
+            if($i=="fwmark") m++
+            if($i=="oif") o++
+            if($i=="lookup" && $(i+1) ~ /^wgc[1-5]$/) w++
+        }}
+        END {print "rules=" n+0, "source_selectors=" s+0, "mark_selectors=" m+0, "oif_selectors=" o+0, "named_wgc_lookups=" w+0}'
+    seen=''
+    for dev in ppp0 wgc1 wgc2 wgc3 wgc4 wgc5; do
+        printf '\n=== %s ===\n' "$dev"
+        raw=$(ip -6 addr show dev "$dev") || exit 1
+        srcs=$(printf '%s\n' "$raw" | awk '$1=="inet6" && /scope global/ && !/tentative|dadfailed|deprecated/ {split($2,a,"/"); print a[1]}')
+        set -- $srcs
+        printf 'usable_scope_global=%s\n' "$#"
+        [ "$#" -eq 1 ] || continue
+        src=$1
+        case " $seen " in
+            *" $src "*) echo 'source_repeated=yes' ;;
+            *) echo 'source_repeated=no' ;;
+        esac
+        seen="$seen $src"
+        for mode in oif source source_oif; do
+            case "$mode" in
+                oif) raw=$(ip -6 route get "$target" oif "$dev" 2>&1); rc=$? ;;
+                source) raw=$(ip -6 route get "$target" from "$src" 2>&1); rc=$? ;;
+                source_oif) raw=$(ip -6 route get "$target" from "$src" oif "$dev" 2>&1); rc=$? ;;
+            esac
+            printf '%s exit=%s ' "$mode" "$rc"
+            printf '%s\n' "$raw" | awk -v want="$dev" -v rc="$rc" '
+                {line=tolower($0)
+                 if(line ~ /network is unreachable|no route to host/) e="unreachable"
+                 else if(line ~ /invalid argument/) e="invalid-argument"
+                 else if(line ~ /permission denied|operation not permitted/) e="permission"
+                 else if(line ~ /not supported/) e="unsupported"
+                 for(i=1;i<NF;i++) if($i=="dev"){n++; if($(i+1)!=want) bad=1}
+                 if($1 ~ /^(unreachable|blackhole|prohibit|throw|local)$/) bad=1
+                }
+                END {if(rc!=0) print "error=" (e==""?"other":e)
+                     else print "matching_device=" (n==1&&!bad?"yes":"no")}'
+        done
+    done
+    echo '=== R0-D complete ==='
+)
+~~~
+No packets sent by explicit test commands; route lookup can have incidental kernel effects. Source duplicate comparison is literal text from same native tool, not proof of unique addresses. Source selector counts not full policy interpretation.
