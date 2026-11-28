@@ -180,3 +180,26 @@ Operator noticed nine files in /jffs/scripts screenshot and requests review of c
 )
 ~~~
 Do not delete anything yet; redact secrets before sharing. Preserve all necessary existing hooks; compare against historical baseline, never assume historical contents remain exact.
+
+
+## 2026-11-28 — M5-A PASS; M5-B targeted empty-hook cleanup prepared
+Operator explicitly reports Diversion and amtm OK. Actual M5-A console log inspected: all nine scripts listed, five (firewall-start, service-event-end, services-start, wgclient-start, wgclient-stop) each exactly 10 bytes and body #!/bin/sh with terminating newline only. Inert remnants, safe candidates for targeted removal after preserving external copy; no functional code to retain. Other four contain active expected historical integration: dnsmasq.postconf 74 bytes (Diversion post-conf), service-event 102 bytes (Diversion webui), post-mount 65 bytes (amtm mount-entware), services-stop 59 bytes (amtm rc.unslung stop). Preserve all four unchanged. Do not infer historical hash equality solely from visible content. Operator requested clean JFFS with only necessary hooks. M5-B proposed batch checks all five remain ordinary non-symlink files and exactly shebang-only, then deletes precisely these five and lists remaining hooks. No broad deletion, no alteration to four necessary scripts, no reboot. Copy the five files externally first if not covered by existing backup. Backup status not separately confirmed. After actual output, M5 can close; F0–F4 already PASS, no repeated diagnostic necessary absent changes to functional code. No router mutation by assistant, no code/CI change, production still closed. Next review M5-B result and continue next engineering gate.
+
+### M5-B — remove only verified inert hook placeholders (prepared)
+~~~sh
+(
+    set -e
+    cd /jffs/scripts
+    for f in firewall-start service-event-end services-start wgclient-start wgclient-stop; do
+        [ -f "$f" ] && [ ! -L "$f" ] &&
+        [ "$(wc -c < "$f")" -eq 10 ] &&
+        [ "$(cat "$f")" = '#!/bin/sh' ] || {
+            echo "STOP: $f changed"
+            exit 1
+        }
+    done
+    rm firewall-start service-event-end services-start wgclient-start wgclient-stop
+    echo '=== M5-B: remaining hooks ==='
+    ls -l
+)
+~~~
