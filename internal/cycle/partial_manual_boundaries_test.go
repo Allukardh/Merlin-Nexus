@@ -33,6 +33,14 @@ func manualBoundaryEvidence(t *testing.T,ctx context.Context,g IntentGate,c cont
  available:=DescribeManualPartialAvailability(life)
  offered:=false;for _,o:=range available.Options{if o==review.Option{offered=true}}
  if !offered||available.ApplyEnabled{t.Fatal(available,review)}
+ options,e:=ReviewManualPartialOptions(obs.Evidence,obs.Fingerprint)
+ if e!=nil||options.ApplyEnabled||!options.RecordedEvidenceOnly||!options.FreshProofRequired||!options.OtherOptionsRequireInspection||options.Selected!=review.Option||options.Fingerprint!=review.Fingerprint||options.SelectedProofBoundary!=review.ProofBoundary||!reflect.DeepEqual(options.Availability,available){t.Fatal(options,e)}
+ confirmation:=ManualPartialConfirmation{Operation:review.Option.Operation,Fingerprint:review.Fingerprint,AcknowledgeFreshProofRequired:true,AcknowledgeNativeSelectionUnchanged:true}
+ prepared,e:=PrepareManualPartialConfirmation(obs.Evidence,obs.Fingerprint,confirmation)
+ if e!=nil||prepared.ApplyEnabled||!prepared.RecordedEvidenceOnly||!prepared.FreshProofRequired||prepared.Selected!=review.Option||prepared.Confirmation!=confirmation||prepared.ProofBoundary!=review.ProofBoundary||prepared.FullScopeRouteProof!=review.FullScopeRouteProof{t.Fatal(prepared,e)}
+ for _,value:=range []any{options,prepared}{
+  b,e:=json.MarshalIndent(value,"","  ");if e!=nil||len(b)+1>2048{t.Fatal("unbounded operator presentation",len(b),e)}
+ }
  return obs,v
 }
 

@@ -30,3 +30,20 @@ The directory must exist, have an absolute clean path, be owned by the effective
 The helper creates a private temporary file with mode 0600, writes bounded canonical bytes, syncs and closes it, atomically links it to the requested filename without replacing any existing destination, removes the temporary name, and syncs the directory. A successful result records fingerprint, byte count, published and durable flags; apply_enabled remains false. Any failure after linking reports published=true but durable=false; do not blindly retry or delete the existing file. Inspect the destination privately and verify its fingerprint. An abrupt process/system interruption may leave private temporary files; no automatic cleanup/adoption of unknown files is performed. Durability is subject to the filesystem and device honoring fsync.
 
 Export is not authentication, authorization, current proof, encryption or backup. Full evidence contains private device and policy data; keep it local and out of Git and logs. No live capture, export command, operator execution, or worker activation is enabled.
+
+
+## Offline operator options and explicit confirmation preparation
+
+```sh
+nexus partial-options --input evidence.json --fingerprint SHA256
+
+nexus partial-prepare-confirmation --input evidence.json --fingerprint SHA256 \
+  --operation resume_partial_forward \
+  --ack-fresh-proof-required --ack-native-selection-unchanged
+```
+
+Use the actual evidence fingerprint and operation; the example operation is not a default. Both commands accept private regular files or bounded stdin, exactly as partial-review. They do not capture observations. The options view derives structural inspection candidates from the lifecycle embedded in an already collected selected proof; the selected proof boundary is shown separately. An alternative option is not proof of its routes or permission to execute it. It needs its own new specialist inspection. There is no standalone lifecycle capture/input command yet.
+
+Preparation requires all three value options and both acknowledgement flags exactly once. The operation must be one of start_partial_forward, resume_partial_forward, start_partial_reverse, resume_partial_reverse and must match the selected proof, not merely a listed structural alternative. The two acknowledgements explicitly accept the need for fresh proof under the writer lock and that native selection will not be reverted. There is no automatic choice, default acknowledgement, apply flag or fallback.
+
+Output is a bounded advisory JSON object (maximum 2048 bytes), containing the confirmation object, selected consequence and recorded proof boundary, plus recorded_evidence_only=true, fresh_proof_required=true and apply_enabled=false. The nested confirmation is data for a future internal caller; the document is not an execution token, authorization or authenticated signature. No CLI accepts it for execution. A future executor must receive the full exact evidence and confirmation and repeat proof under its lock. Neither command writes files, reads the kernel, acquires the controller lock, acknowledges events or executes operations. Output errors are sanitized; a failing stream may accept only a partial summary. No live capture, export, apply or worker command is enabled.

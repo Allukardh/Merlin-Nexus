@@ -43,7 +43,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | doctor | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256; offline preview only")
+		return errors.New("usage: nexus version | inspect | doctor | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -111,6 +111,10 @@ func run(args []string) error {
 		}
 	case "partial-review":
 		return runPartialReview(args[1:], os.Stdin, os.Stdout)
+	case "partial-options":
+		return runPartialOptions(args[1:], os.Stdin, os.Stdout)
+	case "partial-prepare-confirmation":
+		return runPartialPrepare(args[1:], os.Stdin, os.Stdout)
 	case "plan":
 		f := flag.NewFlagSet("plan", flag.ContinueOnError)
 		input := f.String("input", "", "JSON observations file (or - for stdin)")
