@@ -114,3 +114,14 @@ func TestPartialReviewRoutingDoesNotExposeWriters(t *testing.T){
   if e:=run(args);e==nil{t.Fatal("unexpected command accepted",args)}
  }
 }
+
+func TestPartialReviewAcceptsPrivateExport(t *testing.T){
+ obs:=reviewFixture(t,cycle.SelectManualPartialForward,true)
+ dir:=t.TempDir();if e:=os.Chmod(dir,0700);e!=nil{t.Fatal(e)}
+ result,e:=cycle.ExportManualPartialEvidence(dir,"review.json",obs)
+ if e!=nil||!result.Published||!result.Durable||result.ApplyEnabled{t.Fatal(result,e)}
+ var out bytes.Buffer
+ if e=runPartialReview([]string{"--input",filepath.Join(dir,"review.json"),"--fingerprint",result.Fingerprint},nil,&out);e!=nil{t.Fatal(e)}
+ var review cycle.ManualPartialReview
+ if e=json.Unmarshal(out.Bytes(),&review);e!=nil||review.ApplyEnabled||!review.RecordedEvidenceOnly||!review.FreshProofRequired||review.Fingerprint!=result.Fingerprint||review.CanonicalBytes!=result.CanonicalBytes||!review.FullScopeRouteProof{t.Fatal(review,e)}
+}

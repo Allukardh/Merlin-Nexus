@@ -3,6 +3,8 @@ package cycle
 import (
  "context"
  "encoding/json"
+ "os"
+ "path/filepath"
  "reflect"
  "strings"
  "testing"
@@ -52,8 +54,15 @@ func TestManualPartialOperatorReviewPendingChoices(t *testing.T){
   if got:=DescribeManualPartialAvailability(i);got.ApplyEnabled||len(got.Options)!=0{t.Fatal(kind,got)}
  }
  raw:=files.raw;n:=f.k.writes;j,_:=expandedPending(t,f,"partial_rules")
+ dir:=t.TempDir();if e=os.Chmod(dir,0700);e!=nil{t.Fatal(e)}
+ exported:=func(obs ManualPartialObservation,name string)ManualPartialObservation{
+  t.Helper();v,e:=ExportManualPartialEvidence(dir,name,obs);if e!=nil||!v.Published||!v.Durable||v.ApplyEnabled||v.Fingerprint!=obs.Fingerprint{t.Fatal(v,e)}
+  data,e:=os.ReadFile(filepath.Join(dir,name));if e!=nil||len(data)!=v.CanonicalBytes{t.Fatal(e)}
+  return ManualPartialObservation{Evidence:data,Fingerprint:v.Fingerprint}
+ }
  for _,s:=range []ManualPartialSelection{SelectManualPartialForward,SelectManualPartialReverseStart}{
   obs,v:=manualBoundaryEvidence(t,ctx,g,f.ctl,p,s)
+  obs=exported(obs,string(s)+".json")
   review,e:=ReviewManualPartialEvidence(obs.Evidence,obs.Fingerprint)
   if e!=nil||review.ApplyEnabled||review.FullScopeRouteProof||review.ProofBoundary!="retained_only"||review.RemovedDevicesProved!=0||review.RetainedDevicesProved!=1||review.Option.Selection!=s||review.Phase!="partial_rules"{t.Fatal(review,e)}
   if s==SelectManualPartialForward{v.Pending.Forward.ProofBoundary="after"}else{v.Pending.Reverse.ProofBoundary="restored"}
@@ -72,6 +81,7 @@ func TestManualPartialOperatorReviewPendingChoices(t *testing.T){
  life,e=g.InspectLifecycle(ctx,f.ctl,p);if e!=nil{t.Fatal(e)}
  if got:=DescribeManualPartialAvailability(life);got.ApplyEnabled||!reflect.DeepEqual(got.Options,[]ManualPartialOption{manualOption(SelectManualPartialReverseResume)}){t.Fatal(got)}
  obs,_=manualBoundaryEvidence(t,ctx,g,f.ctl,p,SelectManualPartialReverseResume)
+ obs=exported(obs,"reverse-resume.json")
  review,e:=ReviewManualPartialEvidence(obs.Evidence,obs.Fingerprint)
  if e!=nil||review.ProofBoundary!="retained_only"||review.Option.Operation!=ManualPartialReverseResume||review.FullScopeRouteProof||review.ApplyEnabled{t.Fatal(review,e)}
  done,e:=executeConfirmedManualTest(ctx,g,f.ctl,p,ManualPartialReverseResume,obs.Evidence,obs.Fingerprint)
