@@ -43,7 +43,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | r2-marked-tcp --confirm | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
+		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | r2-marked-tcp --confirm | r3-cell --confirm IFACE ENDPOINT | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -84,6 +84,13 @@ func run(args []string) error {
         out,err:=probe.RunR2(ctx)
         if e:=emit(out);e!=nil{return e}
         return err
+	case "r3-cell":
+		if len(args)!=4 || args[1]!="--confirm" {return errors.New("usage: nexus r3-cell --confirm IFACE cloudflare|google")}
+		ctx,cancel:=context.WithTimeout(context.Background(),20*time.Second)
+		defer cancel()
+		out,err:=probe.RunR3Cell(ctx,args[2],args[3])
+		if e:=emit(out);e!=nil{return e}
+		return err
 	case "rank":
 		f := flag.NewFlagSet("rank", flag.ContinueOnError)
 		name := f.String("profile", "balanced", "built-in profile")
