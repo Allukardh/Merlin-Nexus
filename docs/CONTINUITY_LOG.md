@@ -185,3 +185,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-27 — private export green; operator preparation
 46088195846 SUCCESS, artifact metadata verified. Atomic batch adds offline options and explicit confirmation preparation from saved selected evidence, distinguishes structural alternatives from proved selection. Reuses private bounded reader and durable-phase matrices, strict acknowledgements, no execution. One new CI pending. No live capture/worker/production, local or hardware tests.
+
+## 2026-11-27 — operator preparation green; physical diagnostic groundwork
+46091030868 SUCCESS, artifact metadata verified. Atomic code/test/docs batch adds passive host metadata, sanitized doctor summary and elapsed/CPU/peak RSS observations; proposed read-only physical protocol separates actual filesystem write tests and requires explicit scoped approval including preview transfer. No host tool execution in host-check; doctor-summary reuses existing native read path. Full CI pending. No hardware activity or physical measurement; production closed.
