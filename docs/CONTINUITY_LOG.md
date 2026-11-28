@@ -197,3 +197,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-28 — diagnostic subprocess isolation green; local reads hardened
 46102122683 SUCCESS; artifact metadata verified. Atomic code/test/docs batch adds bounded local input adapter and shared stable reads for private journal/state, retaining exact typed checks and absence semantics. Existing diagnostics now use both dedicated command and file adapters; rank unchanged. Full CI pending. Native symlink layouts and procfs compatibility need physical observation; no hard file I/O deadline, no coherent unlocked multi-file snapshot. No ASUS action, transfer, native mutation or production activation.
+
+## 2026-11-28 — bounded local read fixture corrected
+46105337160 failed only at the new runtime private-directory fixture (runtime directory not private); production protection behaved as designed. Test-only f6837fc sets t.TempDir mode 0700 before Save; complete CI 46105777842 restarted unchanged. No runtime/diagnostic production logic changes, no hardware activity.
