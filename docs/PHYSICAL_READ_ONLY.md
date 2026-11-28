@@ -268,3 +268,52 @@ Source exact f6837fc internal/discovery/discovery.go coverage recognizes only de
 )
 ~~~
 Global scope includes ULA, not proof of public routability. Prefix filter only observes broad shape; more-specific exceptions not assessed. No probes/writes. Review output before choosing exact code or source-binding study.
+
+
+## 2026-11-28 — R0-B PASS; IPv6 split route mismatch confirmed; R0-C proposed
+Actual R0-B console attachment read directly: main IPv6 default unicast dev ppp0, 1 broad/27 other routes. Each wgc1–5 has exactly the three reported broad unicast prefixes ::/3, 2000::/4, 3000::/4 on its own interface, with 2 additional unclassified routes each. All six interfaces report one scope-global IPv6 address; ppp0 one scope-link, WGCs zero. Scope-global is not proof of public connectivity. R0-B complete. Confirmed physical mismatch: current discovery.coverage recognizes only full default or paired /1, not Merlin's public 2000::/3 union; this caused R0 to skip tunnel IPv6. No evidence yet that native bound ICMP works or all more-specific routes are compatible. Operator screenshots show current mapping wgc1 BR#130, wgc2 BR#134, wgc3 BR#138, wgc4 BR#43, wgc5 BR#47; all five have provider IPv6 badges. BR#47 has Smart Routing icon and provider page describes US physical hosting; plausible explanation for high observed latency, not exact endpoint geography proof. Two VPN Director devices enabled (notebook, PS5); two TV rules disabled. Account identifiers, client addresses and screenshots not stored in Git. Config labels alone do not verify AllowedIPs or tunnel behavior. Operator explains Remote Desktop Manager overwrites same export filename for each batch; do not rely on earlier attachment availability or request filename/history changes. Record sanitized evidence immediately, preserve exact logs externally only if operator chooses; never claim raw logs archived when only summaries stored.
+Reviewed exact current internal/discovery/discovery.go, internal/health/measure.go and measure_test.go; do not simply set Coverage=true for split public routes globally, since shared health/control consumers and full default semantics need separate review. Plan distinct public-route coverage evidence restricted to IPv6 target domain, maintain exact per-target bound lookup, conservative handling of negative/ambiguous routes and specific exceptions; full default/ownership gates unchanged. No code change yet because native lookup/source/ICMP behavior and shared consumers must be resolved. R0-C proposed one bounded native diagnostic: for each ppp0/wgc1–5, both existing IPv6 targets, route get oif, report device and source class only, if exactly one matching dev and nonnegative route then one native ping6 echo; print parsed packet loss/RTT summary and exit status, no private source addresses. At most 12 echoes; no TCP, no routes added, no config writes, no repeated rank. Execute only with operator assent and stable network. Failed lookup/probe remains unknown; no automatic retry. Review to decide rank-only coverage/measurement change and tests before widening shared policy. Native IPv6 client connectivity still not explicitly confirmed. Existing candidate unchanged, production closed. Service-aware future research unchanged.
+
+### R0-C — native IPv6 target-specific diagnostic (proposed)
+~~~sh
+(
+    for dev in ppp0 wgc1 wgc2 wgc3 wgc4 wgc5; do
+        for target in 2001:4860:4860::8888 2606:4700:4700::1111; do
+            printf '\n=== %s -> %s ===\n' "$dev" "$target"
+            raw=$(ip -6 route get "$target" oif "$dev" 2>&1)
+            rc=$?
+            printf 'route_exit=%s\n' "$rc"
+            [ "$rc" -eq 0 ] || continue
+
+            printf '%s\n' "$raw" | awk -v want="$dev" '
+                $1 ~ /^(unreachable|blackhole|prohibit|throw|local|multicast|anycast)$/ {bad=1}
+                {
+                    for(i=1;i<NF;i++) {
+                        if($i=="dev") {
+                            n++
+                            if($(i+1)!=want) bad=1
+                        }
+                        if($i=="nexthop") bad=1
+                        if($i=="src") {
+                            s=tolower($(i+1))
+                            scope=(s ~ /^[23]/ ? "public-range" : s ~ /^f[cd]/ ? "ULA" : s ~ /^fe[89ab]/ ? "link-local" : "other")
+                        }
+                    }
+                }
+                END {
+                    print "bound_route=" (n==1 && !bad ? "yes" : "no"), "source_class=" (scope=="" ? "not-reported" : scope)
+                    exit !(n==1 && !bad)
+                }' || continue
+
+            raw=$(ping6 -I "$dev" -c 1 -W 1 "$target" 2>&1)
+            rc=$?
+            printf 'ping6_exit=%s\n' "$rc"
+            printf '%s\n' "$raw" | awk '
+                /packet loss|round-trip|^rtt/ {print; n++}
+                END {if(!n) print "no_parseable_summary"}'
+        done
+    done
+    echo '=== R0-C complete ==='
+)
+~~~
+One echo per target only, not a latency benchmark. No raw source/addresses or route rows recorded. Stop on network concerns. If ping6 prints no summary, examine specific error privately before further probes. This does not prove forwarded-client delivery.
