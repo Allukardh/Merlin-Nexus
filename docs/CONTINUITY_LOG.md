@@ -179,3 +179,6 @@ Three previous runs SUCCESS, cumulative artifact metadata verified. Atomic code/
 
 ## 2026-11-27 — confirmed manual execution green; offline CLI review
 46081998870 SUCCESS; cumulative artifact metadata verified. Atomic code/test/docs commit adds bounded private saved-evidence review via CLI, sanitized summary/errors, no execution, live capture or export. Synthetic CLI tests complement existing actual simulator matrix. One full CI pending; no local or hardware operation. Next verify and design safe private export of already collected evidence, offline confirmation preparation if justified, no live writer or activation.
+
+## 2026-11-27 — offline CLI green; internal private export
+46084945922 SUCCESS; cumulative artifact metadata verified. Atomic code/tests/docs adds private no-overwrite export of previously collected canonical evidence only, with separate publication/durability flags, bounded review and existing CLI compatibility. Tests cover concurrent same-name export and unsafe destinations, actual simulator initial and pending proof round trips. One full CI pending. Linux filesystem/procfs constraints untested on router, no live CLI capture/export or execution, production closed.
