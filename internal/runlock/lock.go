@@ -13,7 +13,8 @@ const DefaultPath = "/tmp/nexus/locks/control.lock"
 var ErrBusy = errors.New("AVP control operation already in progress")
 
 type Lock struct {
-	file *os.File
+	file        *os.File
+	measurement os.FileInfo
 }
 
 func Acquire(path string) (*Lock, error) {
@@ -33,6 +34,11 @@ func Acquire(path string) (*Lock, error) {
 			return nil, ErrBusy
 		}
 		return nil, fmt.Errorf("acquire control lock: %w", err)
+	}
+	if measurementPending(path) {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+		return nil, ErrMeasurementPending
 	}
 	if err := f.Truncate(0); err != nil {
 		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)

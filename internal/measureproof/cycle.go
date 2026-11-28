@@ -264,6 +264,9 @@ func runCycle(ctx context.Context, d cycleDriver, iface, endpoint string, clock 
 	if stageOK && cycleFlight(ctx, d, c, source, wan) {
 		start := clock()
 		receipt, e = d.dial(ctx, c, source, index)
+		if errors.Is(e, errSocketUncertain) {
+			return BoundTCP{}, errCycleUncertain
+		}
 		observed = clock()
 		measureOK = e == nil && ctx.Err() == nil && receipt.cell == c && receipt.source == source && receipt.ifindex == index && start.After(before.at) && observed.After(start) && receipt.elapsed >= 0 && receipt.elapsed <= observed.Sub(start) && (receipt.status == TCPConnected || receipt.status == TCPRefused || receipt.status == TCPTimeout)
 		if !cycleFlight(ctx, d, c, source, wan) {

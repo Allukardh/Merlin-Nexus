@@ -106,6 +106,8 @@ func (d *cycleFake) dial(ctx context.Context, c cycleCell, src netip.Addr, index
 		r.cell.mark ^= 1
 	case "elapsed":
 		r.elapsed = time.Second
+	case "close-uncertain":
+		return cycleDial{}, errSocketUncertain
 	case "dial-error":
 		return r, errors.New("socket uncertain")
 	case "cancel":
@@ -186,6 +188,17 @@ func TestCycleRouteGrammar(t *testing.T) {
 	for _, raw := range []string{strings.Replace(good, "wgc1", "wgc2", 1), strings.Replace(good, "src 2001:db8::2", "", 1), strings.Replace(good, "0x40000000", "0x1", 1), strings.Replace(good, "from ::", "from 2001:db8::4", 1), good + " dev wgc1", "unreachable " + good, good + "\nextra", strings.Replace(good, "metric 1024", "nexthop 1", 1), strings.Replace(good, "2001:db8::2", "fe80::1", 1)} {
 		if _, ok := cycleRouteSource(raw, a, "wgc1", 0x40000000); ok {
 			t.Fatalf("accepted %q", raw)
+		}
+	}
+}
+
+func TestCycleUncertainSocketRetainsProtection(t *testing.T) {
+	for _, iface := range []string{"wgc1", "ppp0"} {
+		d := cycleFixture(iface, "google")
+		d.fault = "close-uncertain"
+		b, e := runCycle(context.Background(), d, iface, "google", cycleTestClock())
+		if b.valid || !errors.Is(e, errCycleUncertain) || slices.Contains(d.events, "restore") || d.active != (iface != "ppp0") {
+			t.Fatal(iface, b.valid, e, d.events)
 		}
 	}
 }

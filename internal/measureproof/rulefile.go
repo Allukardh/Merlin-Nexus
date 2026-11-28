@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Allukardh/Merlin-Nexus/internal/runlock"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
@@ -16,7 +17,7 @@ import (
 // This store is not wired into any CLI or general controller recovery.
 type ruleFile struct{ dir string }
 
-const ruleFileName = "measurement-r4.record"
+const ruleFileName = runlock.MeasurementRuleName
 
 func (s ruleFile) path() string { return filepath.Join(s.dir, ruleFileName) }
 func (s ruleFile) private() bool {
