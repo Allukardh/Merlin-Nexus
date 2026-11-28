@@ -35,3 +35,33 @@ Use existing LAN IPv4 SSH. Preserve off-router private backups of router setting
 )
 ```
 Review status before any mutation. If any status output contains private network details, redact those before sharing. Confirm backup and native IPv6 exposure during gap acceptable; if protected devices still require VPN IPv6, pause removal until an acceptable interim policy is selected. Do not run doctor from AVP (active probes). Do not execute purge or edit shared scripts manually.
+
+
+## 2026-11-28 — M0 inventory PASS; M1/M2 prepared conditional on backup and interim IPv6 acceptance
+Actual M0 operator log: AVP 0.6.0-dev ebefa532bb34 linux/arm64, built 2026-09-23; binary_ready=true, hook_installed=false, hook_exact=false, cron_present=false, cron_exact=false; current release 0.6.0-dev and previous 0.5.1-dev dec4dc3e1071. MWG6 0.2.0-dev 7c4a7c4961124ac0b01688f3bc110486aaa61b7b, BinaryReady=true, Enabled=true, all five known hooks Exists/Installed/Exact=true, status exit=0. All M0 commands returned 0. Operator did not separately confirm external backup or temporary native IPv6 acceptance in uploaded log. Source at exact deployed refs checked: AVP lifecycle already absent, restore-base clears recorded owned rules under control lock and resets state; MWG6 lifecycle disable, remove and lifecycle remove require --apply and use common lock. Prepared concise conditional M1/M2 sequence using installed Go binaries, no kit transfer, no duplicate AVP lifecycle removal while already absent. Execute only once operator has verified external backups (settings, JFFS/releases/shared hooks, USB as applicable) and accepts possible native ISP IPv6 during gap; local IPv4 SSH, no competing manual changes. No purge yet. Stop at first error; inspect evidence before retrying. Following successful removal, run existing Nexus doctor-summary to establish post-removal baseline, even if blocked; then review absence of legacy objects and residual paths before M3 scoped purge. No mutation yet, no code/CI changes, Nexus production closed.
+
+### M1/M2 — controlled runtime retirement (conditional; prepared, not performed)
+Only after backup and IPv6-gap acceptance. No manual hook editing, global flush, reboot or deletion of release trees.
+~~~sh
+(
+    set -e
+    a=/jffs/addons/avp/current/avpctl
+    m=/jffs/addons/merlin-wg-ipv6/current/mwg6
+
+    echo '=== M1: AVP restore native policy ==='
+    "$a" restore-base --json
+    echo 'M1 command PASS'
+
+    echo '=== M2: MWG6 retirement ==='
+    "$m" lifecycle disable --apply
+    "$m" remove --apply
+    "$m" lifecycle remove --apply
+    echo 'M2 commands PASS'
+
+    echo '=== Post-removal audit ==='
+    rc=0
+    /tmp/nexus-f1-f6837fc/nexus doctor-summary || rc=$?
+    printf 'doctor_summary_exit=%s\n' "$rc"
+)
+~~~
+M1/M2 command PASS labels are not yet independent absence verification. Preserve installed binaries until M3 review. Confirm actual network/client behavior after removal, do not share private IPs or backups. If backup or interim exposure acceptance missing, do not run.
