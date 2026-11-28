@@ -216,3 +216,55 @@ This is outside F0–F4 passive scope. Operator assent by execution, stable netw
 )
 ~~~
 Shell elapsed uses wall-clock seconds and is coarse; not CPU/RSS measurement. If failure, stop and review; do not interpret zero exit as proof all paths up. No active game/service endpoint discovery yet.
+
+
+## 2026-11-28 — R0 executed; IPv4 evidence complete, dual-stack classification blocked; R0-B prepared
+Actual operator log parsed: start 1795883772, finish 1795883804, shell elapsed_seconds=32, rank_exit=0, apply_enabled=false. All six IPv4 paths health=up with two verified route lookups and parseable ICMP target observations. Values path/avg_ms/jitter_ms/loss_pct/handshake_age_sec: wan/52.014/1.212/0/-; wgc1/51.432/2.431/0/112; wgc2/55.925/0.369/16.5/32 (one target reported 33% loss, other zero); wgc3/55.564/1.142/0/25; wgc4/53.891/3.723/0/28; wgc5/170.239/0.919/0/145. Jitter is max-min RTT spread, not standardized packet delay variation. WAN IPv6 ppp0 both target route checks passed but both 100% ICMP loss; health unknown, all_icmp_lost=true. All five WGC IPv6 families health unknown, issue=route coverage not established, targets=null; no IPv6 probe sent on tunnels. Zero RTT/loss in unmeasured metrics are not observed zero. All six unified ranking entries unknown/score=0 (not a tie among healthy paths). One sample, no profile adjustment, no device egress or packet proof. 14 target calls evidenced (12 v4, 2 v6), nominal up to 42 requests, not packet capture. No mutation or TCP corroboration.
+Source exact f6837fc internal/discovery/discovery.go coverage recognizes only default, exact /0 or paired /1; tunnel IPv6 coverage false does not make ObservationComplete false. Thus earlier clean doctor-summary is consistent with R0: main WAN route coverage and successful reads, not tunnel full coverage or reachability. Historical Allukardh/Merlin-WireGuard-IPv6 docs/VALIDATION.md records actual wgc1 routes ::/3, 2000::/4, 3000::/4, fc00::/7 and a DNS host route, plus IPv6 HTTPS success despite ICMPv6 failure in earlier tests using temporary source rule. Historical evidence, not current state. Likely Merlin split prefixes cover public 2000::/3 without /0 or paired /1; must inspect current tables first. Do not broaden default coverage or treat all IPv6 addresses as covered by global unicast pair, do not add routes or change kill switch/IPv6/NVRAM. Need distinct coverage semantics and audit all consumers before code change if confirmed; prove target-specific lookup and global coverage, exceptions/negative routes/ambiguity, retain unknown safety. Separately investigate router-originated source/ICMP compatibility after passive route evidence; no repeat rank, TCP or route manipulation yet. R0-B passive command below filters actual broad prefix shape, route type/device and global/link-local address counts only, no host IPs/keys/raw rule lists; operator may also confirm whether ordinary non-VPN client IPv6 works. No code/CI change; exact candidate retained. Deferred dynamic endpoint study unchanged. Production closed.
+
+### R0-B — inspect native IPv6 coverage (prepared)
+~~~sh
+(
+    for t in main wgc1 wgc2 wgc3 wgc4 wgc5; do
+        printf '\n=== IPv6 table %s ===\n' "$t"
+        raw=$(ip -6 route show table "$t") || exit 1
+        printf '%s\n' "$raw" | awk '
+            NF {
+                p=$1; kind="unicast"; j=1
+                if ($1 ~ /^(unreachable|blackhole|prohibit|throw|local|unicast|multicast|anycast)$/) {
+                    kind=$1; p=$2; j=2
+                }
+                if (p=="default" || p ~ /\/[0-4]$/) {
+                    dev="none"
+                    for(i=j+1;i<NF;i++)
+                        if($i=="dev") {
+                            if($(i+1) ~ /^(wgc[1-5]|ppp[0-9]+|br[0-9]+|eth[0-9]+|lo)$/)
+                                dev=$(i+1)
+                            else dev="other"
+                        }
+                    print "prefix=" p, "type=" kind, "dev=" dev
+                    broad++
+                } else other++
+            }
+            END {print "broad_routes=" broad+0, "other_routes=" other+0}
+        '
+    done
+
+    for dev in ppp0 wgc1 wgc2 wgc3 wgc4 wgc5; do
+        printf '\n=== IPv6 addresses %s ===\n' "$dev"
+        raw=$(ip -6 addr show dev "$dev") || exit 1
+        printf '%s\n' "$raw" | awk '
+            $1=="inet6" {
+                for(i=2;i<NF;i++)
+                    if($i=="scope") {
+                        if($(i+1)=="global") g++
+                        if($(i+1)=="link") l++
+                    }
+            }
+            END {print "global_scope_addresses=" g+0, "link_scope_addresses=" l+0}
+        '
+    done
+    echo '=== R0-B complete ==='
+)
+~~~
+Global scope includes ULA, not proof of public routability. Prefix filter only observes broad shape; more-specific exceptions not assessed. No probes/writes. Review output before choosing exact code or source-binding study.
