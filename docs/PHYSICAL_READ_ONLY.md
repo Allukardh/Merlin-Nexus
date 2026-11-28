@@ -90,9 +90,9 @@ This supersedes the earlier candidate for the proposed physical admission, not f
 
 Actual downloaded bytes verified independently using archive and binary SHA-256, exact ZIP entries, commit.txt, file/readelf and go version -m in the engineering container. No ARM64 binary execution. The test-only correction f6837fc resolved the previous private-directory fixture failure; isolated diagnostic commands, bounded local reads and private state/journal protections all passed cumulative CI. GitHub archive expiry 2027-02-26 UTC. Keep the trusted digest independently from the archive itself. This is an integrity/identity check, not a signature or hardware acceptance.
 
-## F0/F1 staged admission (operator approval outstanding)
+## F0/F1 staged admission (F0 authorized 2026-11-28; F1 scope outstanding)
 
-F0 is limited to passive native observations from an already authorized SSH/terminal session. It does not require transferring any Nexus file, writing a log on the router, changing services or probing connectivity. The operator may separately save console output on the workstation. Proposed narrow observations (not an execution instruction until F0 is explicitly approved):
+F0 is limited to passive native observations from an already authorized SSH/terminal session. It does not require transferring any Nexus file, writing a log on the router, changing services or probing connectivity. The operator may separately save console output on the workstation. Narrow observations authorized for F0, to be executed by the operator in the next chat using [PHYSICAL_F0.md](PHYSICAL_F0.md):
 
 - model: native nvram get productid and nvram get odmpid;
 - firmware: native nvram get firmver, buildno, extendno (one fixed key at a time);
@@ -108,3 +108,6 @@ F1 is workstation-only verification followed by a separately approved transfer/i
 python3 tools/verify_preview.py --archive nexus-f6837fc-preview.zip --commit f6837fc48594013ac6db5788474f4c499f35e749 --archive-sha256 2612274d37c3fcb00d8e037999c4f02239aaae1cae5ce36258da7fb7087e0917
 ```
 The local filename is illustrative; the GitHub archive may be renamed on the workstation. Only after F0 is reviewed and explicit RAM transfer/identity execution scope is granted, choose the operator's actual transfer method and a new mode-0700 scratch directory on verified RAM storage; reject existing paths/overwrites, transfer only nexus, confirm exact binary hash, then permit execution of version only. Compare stage=offline-preview, version=0.1.0-dev and the complete expected commit above. Do not run host-check until the identity result is reviewed; F2/F3 remain separate gates. If a checksum or transfer fails, stop rather than retry into a different filesystem or change permissions on unrelated paths. No implicit cleanup authorization, no persistent install, no configuration writes and no automatic fallback. F0 and F1 are prepared, not performed on the ASUS.
+
+## Operator approval update — 2026-11-28 BRT
+Operator explicitly authorized starting the ASUS physical batteries and requested the new chat conduct them. F0 is approved, not performed; use docs/PHYSICAL_F0.md directly. No repeated F0 approval. F1 temporary transfer/identity execution remains separately scoped after F0 review. No live apply, migration, active probes, install or changes to native/legacy settings. Candidate frozen and exact actual ZIP and binary digests reconfirmed on 2026-11-28. Future service-aware target research recorded separately and deferred; no speculative tuning or delay of F0.
