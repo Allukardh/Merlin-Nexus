@@ -65,3 +65,42 @@ Only after backup and IPv6-gap acceptance. No manual hook editing, global flush,
 )
 ~~~
 M1/M2 command PASS labels are not yet independent absence verification. Preserve installed binaries until M3 review. Confirm actual network/client behavior after removal, do not share private IPs or backups. If backup or interim exposure acceptance missing, do not run.
+
+
+## 2026-11-28 — M1/M2 PASS; F3 clean-baseline PASS; M3 residual inventory prepared
+Operator actual M1/M2 log: AVP restore-base returned removed_rules=0, state_reset=true. MWG6 lifecycle disable returned Enabled=false and all five hooks still exact, remove --apply returned removed=true, lifecycle remove returned Enabled=false and all five hooks Exists=true Installed=false Exact=false. Both command PASS labels observed. Subsequent actual Nexus doctor-summary exit=0, schema 1, discovery_complete=true, native_audit_ready=true, selected_devices=2, tunnel_count=5, WAN4/WAN6 coverage true, state/journal absent, drift/forwarding not_observed, issue_count=0, checks_passed=true, packet_delivery_verified=false, apply_enabled=false. All 14 prior issues disappeared; exact cause of the previously redacted issue is not known. F3 passes its clean native audit scope, not packet/production acceptance. Usage elapsed_us=70385; self user_cpu_us=20171 system_cpu_us=3361 peak_rss_kib=4268; waited children user_cpu_us=15757 system_cpu_us=41571 peak_rss_kib=4268; observed=true cumulative_cpu_and_peak_rss=true. Total CPU 80860 us vs previous 127440; elapsed 46.1% lower in one before/after sample, no causal benchmark or runtime budget. No code/CI change; pinned preview unchanged. M3-A next: inventory only known legacy exclusive persistent/runtime paths, check named processes and remaining priority/chain/cron indicators, without printing raw network data; do not remove shared hooks or purge until inventory and external backup confirmed. Operator executed conditional retirement but backup availability and actual client connectivity remain not separately confirmed. No purge yet. M4 final audit after purge, F4 repeats thereafter; no active probes or Nexus apply authorized. Production closed.
+
+### M3-A — residual inventory (prepared, not performed)
+~~~sh
+(
+    echo '=== M3-A: residual legacy files ==='
+    for p in /jffs/addons/avp /jffs/addons/merlin-wg-ipv6 /tmp/avp /tmp/mwg6 /tmp/.mwg6-control.lock; do
+        if [ -e "$p" ] || [ -L "$p" ]; then
+            ls -ld "$p"
+            if [ -d "$p" ] && [ ! -L "$p" ]; then
+                ls -la "$p"
+            fi
+        else
+            printf 'absent: %s\n' "$p"
+        fi
+    done
+
+    echo '=== Legacy process check ==='
+    for name in avpctl mwg6; do
+        pidof "$name"
+        printf '%s pidof_exit=%s\n' "$name" "$?"
+    done
+
+    echo '=== Legacy kernel/cron indicators ==='
+    rules=$(ip -6 rule show) || exit 1
+    printf '%s\n' "$rules" | awk '/^[[:space:]]*1210[1-5]:/ {n++} END {print "reserved_ipv6_rules=" n+0}'
+    for table in filter mangle; do
+        rules=$(ip6tables -t "$table" -S) || exit 1
+        printf '%s\n' "$rules" | awk -v t="$table" '/MWG6/ {n++} END {print t "_mwg6_references=" n+0}'
+    done
+    jobs=$(cru l) || exit 1
+    printf '%s\n' "$jobs" | awk '/AVP-CYCLE|MWG6-SYNC/ {n++} END {print "legacy_cron_references=" n+0}'
+    echo '=== M3-A complete ==='
+)
+~~~
+No mutation. pidof exit 1 ordinarily means no match, 127 unavailable; review before purge. Do not assume no writer from pidof alone. Confirm external copies of both legacy roots/releases and shared hook backups; keep other addons and native settings intact. If legacy objects or unexpected contents remain, review; no automatic rm/flush. No need to repeat Nexus diagnostic until M4.
