@@ -26,3 +26,7 @@ Operator reports a permanently attached USB drive with Entware and Diversion ins
 
 ## 2026-11-28 — streamline physical validation
 Operator requests less repetitive archive and terminal integrity checking. For physical preview transfers retain one exact trusted binary SHA-256 at destination before first launch of each new binary; workstation archive/size/hash checks optional, not repeated mandatory gates. Use concise operator batches and avoid rechecking unchanged evidence without cause. Preserve exact candidate CI, RAM/ownership scope and dependent physical gates; no weakening of production guards.
+
+
+## 2026-11-28 — early legacy removal authorized
+Operator explicitly requests cleaning AVP-vNext and MWG6 from router now rather than waiting until Nexus activation. This supersedes prior eventual-only timing; follow latest docs/MIGRATION.md M0 and reviewed scoped removal/purge, preserve private external backups and rollback, native settings and other addons. Native ISP IPv6 may resume in the interim; confirm acceptable before removing protection. No Nexus production approval or direct router access by assistant.
