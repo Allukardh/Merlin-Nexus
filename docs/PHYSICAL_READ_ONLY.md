@@ -159,3 +159,34 @@ Operator supplied actual doctor-summary log, schema 1, discovery_complete=true, 
     }
 '
 ```
+
+
+## 2026-11-28 — M3-B/M4 PASS; legacy retirement completed; F4 prepared
+Actual operator log: M3-B PASS; all five exact paths absent (/jffs/addons/avp, /jffs/addons/merlin-wg-ipv6, /tmp/avp, /tmp/.mwg6-control.lock, /tmp/mwg6). M4 doctor-summary exit=0; schema=1, discovery_complete=true, native_audit_ready=true, selected_devices=2, tunnel_count=5, wan4_coverage=true, wan6_coverage=true, state/journal absent, drift/forwarding not_observed, issue_count=0, checks_passed=true, packet_delivery_verified=false, apply_enabled=false. Usage elapsed_us=70303; self user_cpu_us=17320 system_cpu_us=6495 peak_rss_kib=4272; waited_children user_cpu_us=21602 system_cpu_us=33219 peak_rss_kib=4272; both observed=true, cumulative_cpu_and_peak_rss=true. CPU sum=78636 us; not simultaneous aggregate RSS. Prior clean sample 70385 us (82 us difference); two clean samples, not a distribution or causal benchmark. Legacy scoped runtime retirement and file purge verified; external backups and actual client connectivity/Diversion behavior not separately confirmed by operator log. Request operator confirmation alongside F4 result; do not claim client packet delivery. No need to repeat legacy checks, hash or transfer while same private RAM binary remains. Candidate f6837fc48594013ac6db5788474f4c499f35e749, run 46105777842, artifact 15248445613 unchanged. F4 prepared: five sequential host-check/doctor-summary pairs with 1s interval between pairs, one process at a time; report all output and individual exit codes; stop on nonzero or network concerns. Operator assent by execution; only if network stable. No active probes, apply, installation, cleanup or new CI/code. Compute ranges and medians for elapsed, self CPU, waited-child CPU and individual peak RSS after actual log; no speculative performance acceptance thresholds. Production closed. Next after F4 evidence: review physical-read-only acceptance and roadmap, prepare separately scoped next offline/physical steps; do not infer production approval.
+
+### F4 — repeated passive diagnostic measurements (prepared, not performed)
+Run if network stable; no reboot or transfer needed. Five pairs are a small observational sample, not a soak or control-cycle benchmark. No parallel commands, no output file on router, no active probes.
+~~~sh
+(
+    b=/tmp/nexus-f1-f6837fc/nexus
+    i=1
+    while [ "$i" -le 5 ]; do
+        printf '\n=== F4 sample %s: host-check ===\n' "$i"
+        rc=0
+        "$b" host-check || rc=$?
+        printf 'host_check_exit=%s\n' "$rc"
+        [ "$rc" -eq 0 ] || exit "$rc"
+
+        printf '\n=== F4 sample %s: doctor-summary ===\n' "$i"
+        rc=0
+        "$b" doctor-summary || rc=$?
+        printf 'doctor_summary_exit=%s\n' "$rc"
+        [ "$rc" -eq 0 ] || exit "$rc"
+
+        i=$((i + 1))
+        [ "$i" -gt 5 ] || sleep 1
+    done
+    echo '=== F4 complete ==='
+)
+~~~
+Return full console output and confirm normal network/Diversion behavior, external recovery backups available. Stop manually if network concerns; do not repeat a failed sample automatically. No production claim from this battery.
