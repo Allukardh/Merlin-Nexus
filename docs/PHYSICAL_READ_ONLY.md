@@ -33,3 +33,33 @@ Metadata alone does not prove private export durability, hard-link publication, 
 ## Exit and stop criteria
 
 Stop on unexpected target/commit, unsupported architecture, timeout, missing required metadata, inconsistent audit, any unplanned mutation or operator concern. Keep the existing network and legacy system untouched. No automatic retry loop, recovery, migration or apply. Retain only sanitized summary and exact artifact/command exit status; any local cleanup of an approved scratch transfer requires its own scoped permission. The next engineering step is to interpret real observations before proposing a further gate. Physical acceptance and production remain closed.
+
+
+## First candidate verified on 2026-11-27 (BRT)
+
+| Item | Exact verified value |
+| --- | --- |
+| Code SHA | 96bdc544ebf96c64cd80f274fc8460683687d42e |
+| CI | 46093971606 (SUCCESS) |
+| GitHub Actions artifact | 15242624356, nexus-linux-arm64-offline-preview |
+| ZIP bytes | 1383049 |
+| ZIP SHA-256 | 0cc2f4cc4f52c28cd2065a402d77ad64f11cc1bc7a394611112964d433b06470 |
+| Binary bytes | 3408024 |
+| Binary SHA-256 | dd865d5e5bb1437bcebe14abb00c85b08865c3faed6876fda07df217d0622f9e |
+| ELF | ELF64 little endian, AArch64, EXEC, no dynamic/interpreter program headers |
+| Go build info | go1.23.12, linux/arm64, CGO_ENABLED=0, GOARM64=v8.0, exact vcs.revision, vcs.modified=false |
+
+The exact downloaded ZIP bytes, three members (nexus, nexus.sha256, commit.txt), binary digest, ELF and Go build info were verified in the engineering container without executing the binary. This is not an authenticity signature or physical acceptance. This candidate remains an offline preview. Artifact expiry is 2027-02-26 UTC according to GitHub metadata.
+
+## Concrete scoped admission checklist
+
+Before giving transfer or execution instructions, obtain the operator's current model/firmware, whether AVP/MWG6 or other controllers are active, and approval specifically for a temporary RAM-only preview transfer and read-only diagnostics. The following are proposed observations only, not a command batch to execute now:
+
+1. Read native model/firmware and available /tmp space (no full NVRAM dump); confirm available scratch storage and architecture. No password, VPN keys, raw DHCP list or VPN Director contents needed.
+2. Verify the downloaded archive on the workstation using the exact archive hash above and confirm all three members. The offline verifier in tools/verify_preview.py is being added; see STATUS for its CI. Keep the source candidate separate from the production release manager.
+3. If separately approved, transfer only the verified binary into a newly created mode-0700 RAM scratch directory selected by the operator, with no reuse or overwrite; verify the binary hash on the router against the workstation's trusted digest before chmod/launch. If storage or checksum command is unavailable, stop rather than improvise a persistent install.
+4. First run only version and host-check, record individual exit codes and sanitized output. Confirm the expected commit and architecture. Stop on missing metadata, unexpected target or errors, and interpret before continuing.
+5. Only within the approved scope, run doctor-summary once. Legacy collisions or blocked checks are evidence, not instructions to remove anything. If appropriate after review, collect two further separate samples under comparable load. No rank or ping, background loops, live partial inspection, execution, export, state repair, hooks, services, or configuration changes.
+6. Report version, host-check and doctor-summary outputs and exit codes only; retain full doctor privately unless specifically needed. Cleanup of only the scratch objects created by this session may be included in the explicit scope; never use broad cleanup or delete unknown objects.
+
+The actual physical procedure and choice of transfer method must be matched to the operator's environment at admission. Do not execute a preview merely because CI is green. No transfer or physical operation has occurred.

@@ -27,6 +27,17 @@ jobs:
           CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "-s -w -X main.version=$(cat VERSION) -X main.commit=$GITHUB_SHA" -o dist/nexus ./cmd/nexus
           (cd dist && sha256sum nexus > nexus.sha256)
           printf '%s\n' "$GITHUB_SHA" > dist/commit.txt
+      - name: Verify preview archive shape and build identity
+        run: |
+          python3 -m unittest discover -s tools -p test_verify_preview.py
+          (cd dist && python3 -m zipfile -c ../preview-ci.zip nexus nexus.sha256 commit.txt)
+          python3 tools/verify_preview.py --archive preview-ci.zip --commit "$GITHUB_SHA" --archive-sha256 "$(sha256sum preview-ci.zip | cut -d ' ' -f 1)"
+          go version -m dist/nexus > preview-build-info.txt
+          grep -F "vcs.revision=$GITHUB_SHA" preview-build-info.txt
+          grep -F "vcs.modified=false" preview-build-info.txt
+          grep -F "GOOS=linux" preview-build-info.txt
+          grep -F "GOARCH=arm64" preview-build-info.txt
+          grep -F "CGO_ENABLED=0" preview-build-info.txt
       - uses: actions/upload-artifact@v4
         with:
           name: nexus-linux-arm64-offline-preview
