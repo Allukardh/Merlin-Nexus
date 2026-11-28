@@ -12,8 +12,8 @@ This is the canonical entry point for a fresh ChatGPT conversation or engineerin
 ## Resume, not restart
 The operator's "continue", "pd continuar" or equivalent means perform the next safe offline engineering batch now. No need to ask what to do, repeat the prior design process, ask for a chat export, or re-request existing authorization. Work autonomously at the maximum safe pace, expand related test/implementation batches, preserve coherent commits and evidence. If a CI is pending, do not claim success; use independent safe work where possible and check before promotion. Use the live repository as source of truth; this document is not a fixed cursor.
 
-## Current frontier — R4-F4/F5/G1/G2 cumulative publication
-R4-E/F1-F3 CI 46195175794 SUCCESS. Exact 19-file candidate b49f6dc overlaid current main in this technical batch; verify cumulative CI/artifact. G3 explicit bounded recovery and residual TCP audit next, no inherited-marker clearance or live router action.
+## Current frontier — R4-F4/F5/G1/G2 CI; G3 independent work
+R4-E/F1-F3 PASS. R4-F4/F5/G1/G2 published at d09947b5c6a830430dc43c542b62aa1efeb64d7d, CI 46197703596 in progress. Verify exact CI/artifact. Next safe independent work G3 narrow explicit recovery and residual TCP audit. No live router action.
 
 ## Simple prompt for a fresh chat
 Continue Merlin Nexus from Allukardh/Merlin-Nexus (main). Read START_HERE.md and follow its instructions; preserve our established pace and autonomy. Resume the first incomplete gate in the latest cursor; do not repeat completed observations or approvals. Continue safe independent work as appropriate.
@@ -110,3 +110,7 @@ Operator continued standing autonomy, maximum safe progress. Exact run 461951757
 - internal/runlock/measurement_inspect.go d4e94dc62950e67fe98ae5bf4a30809ddb374971
 - internal/runlock/measurement_inspect_test.go 28486ad66aa14cd0cbd51df0effcde68dedfaff1
 - internal/runlock/measurement_test.go 4b2f3963891c47a76bde66a183b23db650ead3e9
+
+
+## 2026-11-28 — exact R4-F4/F5/G1/G2 publication and CI cursor
+Main code d09947b5c6a830430dc43c542b62aa1efeb64d7d confirmed after fast-forward. All 19 exact cumulative Go blobs from b49f6dc verified in overlay before publication. Go CI 46197703596 https://github.com/Allukardh/Merlin-Nexus/actions/runs/46197703596 observed in_progress for exact code ref; no conclusion or new artifact verified. First incomplete gate is that CI and artifact. Independent next work R4-G3 narrow explicit recovery of verified ready/no-socket-started records, no automatic inherited-marker clear, plus residual TCP safety review before any physical admission. No new router scope. This checkpoint only modifies ignored Markdown paths.
