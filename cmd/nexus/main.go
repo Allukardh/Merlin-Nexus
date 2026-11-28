@@ -43,7 +43,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
+		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | r2-marked-tcp --confirm | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -77,6 +77,13 @@ func run(args []string) error {
 		if err:=emit(out);err!=nil{return err}
 		if !out.ChecksPassed{return errors.New("diagnostic checks incomplete or blocked; inspect issues")}
 		return nil
+	case "r2-marked-tcp":
+        if len(args)!=2 || args[1]!="--confirm" {return errors.New("usage: nexus r2-marked-tcp --confirm")}
+        ctx,cancel:=context.WithTimeout(context.Background(),30*time.Second)
+        defer cancel()
+        out,err:=probe.RunR2(ctx)
+        if e:=emit(out);e!=nil{return e}
+        return err
 	case "rank":
 		f := flag.NewFlagSet("rank", flag.ContinueOnError)
 		name := f.String("profile", "balanced", "built-in profile")
