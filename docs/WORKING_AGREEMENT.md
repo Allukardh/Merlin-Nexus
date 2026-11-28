@@ -30,3 +30,7 @@ Operator requests less repetitive archive and terminal integrity checking. For p
 
 ## 2026-11-28 — early legacy removal authorized
 Operator explicitly requests cleaning AVP-vNext and MWG6 from router now rather than waiting until Nexus activation. This supersedes prior eventual-only timing; follow latest docs/MIGRATION.md M0 and reviewed scoped removal/purge, preserve private external backups and rollback, native settings and other addons. Native ISP IPv6 may resume in the interim; confirm acceptable before removing protection. No Nexus production approval or direct router access by assistant.
+
+
+## 2026-11-28 — terminal evidence workflow
+Operator uses Remote Desktop Manager to export the terminal and overwrites the same local filename every round; no local log history retained. Continue accepting the latest export with that filename, inspect actual attachment and record sanitized relevant evidence/checkpoint promptly in Git. Do not depend on earlier uploads remaining available, request re-upload only when original content is genuinely necessary. Do not persist credentials, account data, private client IP/MAC or raw unredacted terminal logs in Git.
