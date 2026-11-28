@@ -38,3 +38,7 @@ Operator uses Remote Desktop Manager to export the terminal and overwrites the s
 
 ## CI discipline (operator reaffirmed 2026-11-28)
 Group related continuity/documentation changes into one atomic commit. Do not trigger full Go CI for purely narrative changes in the known root Markdown docs and docs/**/*.md. Any technical or mixed change still gets complete CI, and manual workflow dispatch remains available. Avoid needless pushes, duplicate builds, repeated CI polling or automatic cancellation of candidate runs. Preserve vet, full normal and race tests, exact-code artifact verification and physical gates. Use compilation cache, not reused test verdicts; profile the slow cycle simulator before changing test concurrency or coverage. Operator's credit conservation request is not authorization to weaken safety gates. No need to keep repository public permanently; never store sensitive raw evidence.
+
+
+## 2026-11-28 — autonomy reaffirmed after R4-F1/F2/F3
+Operator again explicitly confirms standing freedom to take engineering decisions and continue independent offline work without repeated approvals, maximizing safe progress and minimizing redundant CI. No change to physical/production boundaries or evidence gates. Use the latest handoff and exercise that authorization.
