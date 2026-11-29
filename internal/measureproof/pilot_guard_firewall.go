@@ -17,6 +17,8 @@ type pilotFirewallProjection struct {
 	outputPolicy string
 	outputRows []string
 	securityLoaded bool
+	filterRaw string
+	nonFilter [32]byte
 }
 
 func pilotBuiltinChains(table string) (required []string, optional string) {
@@ -171,6 +173,9 @@ func capturePilotFirewall(ctx context.Context, reader EnvironmentReader) (pilotF
 	h := sha256.New()
 	framed(h, "nexus-pilot-ip6tables-listing-v1")
 	framed(h, inventory)
+	other := sha256.New()
+	framed(other, "nexus-pilot-nonfilter-ip6tables-v1")
+	framed(other, inventory)
 	out := pilotFirewallProjection{securityLoaded: security}
 	for _, table := range tables {
 		raw, e := read("ip6tables", "-t", table, "-S")
@@ -181,6 +186,10 @@ func capturePilotFirewall(ctx context.Context, reader EnvironmentReader) (pilotF
 		framed(h, raw)
 		if table == "filter" {
 			out.outputPolicy, out.outputRows = policy, rows
+			out.filterRaw = raw
+		} else {
+			framed(other, table)
+			framed(other, raw)
 		}
 	}
 	final, e := read("cat", "/proc/net/ip6_tables_names")
@@ -188,6 +197,7 @@ func capturePilotFirewall(ctx context.Context, reader EnvironmentReader) (pilotF
 		return fail()
 	}
 	copy(out.fingerprint[:], h.Sum(nil))
+	copy(out.nonFilter[:], other.Sum(nil))
 	return out, nil
 }
 
