@@ -12,8 +12,8 @@ This is the canonical entry point for a fresh ChatGPT conversation or engineerin
 ## Resume, not restart
 The operator's "continue", "pd continuar" or equivalent means perform the next safe offline engineering batch now. No need to ask what to do, repeat the prior design process, ask for a chat export, or re-request existing authorization. Work autonomously at the maximum safe pace, expand related test/implementation batches, preserve coherent commits and evidence. If a CI is pending, do not claim success; use independent safe work where possible and check before promotion. Use the live repository as source of truth; this document is not a fixed cursor.
 
-## Current frontier — G5D/G5E/G5F cumulative publication; G5-P1 next
-G5C CI 46205552134 PASS. Seventeen exact Go files from d38b360 overlaid main in this technical batch. Verify new CI/artifact; G5-P1 scoped diagnostic `r4-pilot-capability --confirm` after verified binary and operator opt-in. G5-P0 complete. Positive AF_PACKET capability still unproven; no capture or marked native execution.
+## Current frontier — G5D/G5E/G5F CI; G5-P1 next
+Exact technical ref 910a79b511679b94013c67775f4413e17119debb, CI 46207486502 queued. Verify CI/artifact and actual binary SHA256 before scoped G5-P1 `r4-pilot-capability --confirm`. G5-P0 complete; no capture or marked native execution. No further speculative layers before physical evidence.
 
 ## Simple prompt for a fresh chat
 Continue Merlin Nexus from Allukardh/Merlin-Nexus (main). Read START_HERE.md and follow its instructions; preserve our established pace and autonomy. Resume the first incomplete gate in the latest cursor; do not repeat completed observations or approvals. Continue safe independent work as appropriate.
@@ -216,3 +216,7 @@ G5C exact e1d66945eed606b257c2e2fc0b2893017e42a77a CI 46205552134 completed SUCC
 - cmd/nexus/pilot_capability_test.go 33341c9e19129fe19ee048cb9bf07f6f4d9b454b
 - cmd/nexus/main.go 9559f5850fb854375d25f03e1149c50cf97208b8
 First next gate: confirm new exact technical CI run and artifact; if green, prepare single scoped physical G5-P1 diagnostic from verified binary, SHA256 on destination once, no older battery repetition. Do not use old binary for new command. No capture or live rules authorized. Avoid extra speculative development while awaiting actual AF_PACKET capability and audit evidence. No raw terminal log in Git. G5-P0 already complete. No new install or router action.
+
+
+## 2026-11-28 — exact G5D/G5E/G5F publication and physical diagnostic gate
+Main technical ref 910a79b511679b94013c67775f4413e17119debb confirmed; exact CI 46207486502 https://github.com/Allukardh/Merlin-Nexus/actions/runs/46207486502 observed queued, no verdict or artifact. First gate verify exact run and available artifact. After green, obtain actual binary SHA256 (distinct from archive digest), prepare one destination verification and explicit G5-P1 opt-in command `./nexus r4-pilot-capability --confirm`. No transfer or run yet; no old binary, no repeated G5-P0, no capture, active TCP or rule changes. JSON reports separate baseline and dormant protocol-zero AF_PACKET capability, nonzero exit on incomplete evidence, no sensitive raw fields. G5F local tests and limitations recorded above. Actual firmware result required before designing capture or enabling marked pilot. Do not add speculative layers to fill waiting time. This checkpoint only modifies ignored Markdown.
