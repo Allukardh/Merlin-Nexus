@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 native firewall listing evidence.** Persistent V3 observer `62a74d1e` CI 46320702112 SUCCESS in 266s, artifact verified by CI. Successor `3315214a` on `work/g5-integrated` adds private IPv6 loaded-table collection, strict structural projection of complete listings and ordered exact filter OUTPUT rows, inventory bracketing and two agreeing fingerprints. Exact CI 46321514141 queued at inspection. Next verify CI/artifact; then establish actual firmware hook/extension evidence and independent egress semantics through minimal separately scoped passive observation, not invented rule grammar or baseline reconstruction. No native writer, CLI wiring, marked admission, or physical action. Main holds G5K and optimized CI, old refs preserved. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 passive firewall capability diagnostic.** Native firewall listing candidate `3315214a` CI 46321514141 SUCCESS in 254s. Successor `b6786ae7` on `work/g5-integrated` adds confirmed passive redacted report of OUTPUT policy/count, loaded security table and registered TCP/comment matches, fixed read allowlist, CLI/unsupported handling, tests. Exact CI 46322262064 in progress. Next verify exact CI/artifact and propose one separately authorized passive physical observation; no repeated G5-P0/P1/P2/P3, no native writer/admission. Operator clarified 'stack CIs', not six stages: independent useful batches may be in CI concurrently, preserve exact checkpoints and dependencies, no duplicate dispatch or unverified promotion. Main holds G5K/optimized CI. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
