@@ -162,3 +162,6 @@ Active interface layout, packet direction, final accounting and stop are the nex
 
 ## 2026-11-29 — G5-P4 physical result
 Operator terminal export confirms approved executable hash OK and diagnostic_exit=0. IPv6 listings stable; filter OUTPUT policy ACCEPT, two rules; security not_listed; registered matches inventory stable, tcp registered, comment not_listed. This is structural/capability evidence only, not effective egress or support for insertion. G5-P4 complete; next targeted passive ordered OUTPUT listing, no new binary, no changes or module loading; exact procedure in current handoff. No raw terminal or rules recorded. Comment registration absence does not prove unsupported; no weakening of ownership token semantics. Marked native interlock remains.
+
+## G5-P4 targeted OUTPUT follow-up — PASS
+Actual terminal confirms stable ordered OUTPUT: ACCEPT, UDP then TCP destination port 53 with u32 DNS predicates, both jump OUTPUT_DNS. No direct overlap with expected TCP/443 at that hook. Candidate comment-free chain shape modeled offline in 527011eb; no native syntax/insertion proof, no ownership/admission from shape. See G5 ownership doc on work/g5-integrated and current handoff. No router action, no raw terminal stored.
