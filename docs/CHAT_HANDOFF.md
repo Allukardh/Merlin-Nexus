@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. G5 resumed; integrated candidate `788e37ae` on `work/g5-integrated`, CI 46320037647 in_progress. Previous G5 `d6c4ee45` preserved, main contains G5K and optimized CI, not integrated candidate. Read latest IN PROGRESS section at end first.
+CI optimization STABLE. G5 temporal candidate `788e37ae` full CI SUCCESS; latest V3 observer candidate `62a74d1e` on `work/g5-integrated`, CI 46320702112 in_progress. Main holds G5K/optimized CI, not candidate; read latest IN PROGRESS section at end first.
 
 ## Closed offline stage
 
@@ -91,3 +91,6 @@ Exact main bcbad920 CI 46318682422 all 12 jobs SUCCESS, binary SHA256 43773d953c
 
 ## STABLE candidate / PREPARED successor — G5 temporal boundaries and V3 inspection
 Exact integrated 788e37ae6300f68920ad47255bdbc95ff23360b0 CI 46320037647 all 12 jobs SUCCESS in 269s, artifact 15332779511 available ZIP digest 5211f06930b4646d7eb3f8cc3518df958de0a5a891b7b5f8461351d052dc00f6, verified binary 5b84c8514eb71e2d31bedd64393202881f704e4fe34ec602f2d9ecb2aaeed108 and vcs revision in job 141526932397; no independent archive download. Main prior 57d215e5. Next candidate on work/g5-integrated: private V3 read-only inspection using existing shared flock, canonical file identity and contents reread, independent boot/RPDB reads and double complete guard enumeration; no native enumerator or CLI dispatch yet. Query exposes only needed selectors, no journal phase/expected rule or ownership token; no shape confers authority. Test stable states, orphan/conflict, drift/invalid and no writes. Shared lock cannot exclude external firmware or transient changes; no actual native evidence. No physical action.
+
+## IN PROGRESS — persistent V3 read-only inspection
+Candidate 62a74d1eed5e6ac3922333abe3cd6d267c600d59, parent 788e37ae6300f68920ad47255bdbc95ff23360b0, tree 407bb334aebbac647687b1d84038f0e13318e619, remote readback verified. Three paths only: pilot_guard_pending.go, pilot_guard_pending_test.go, docs/G5_GUARD_OWNERSHIP.md. Existing nonblocking shared inspection lock, independent raw boot/RPDB bracketing two guard snapshots, nonzero full-environment fingerprint, exact stable journal and inode/mode/size/mtime, stable marker/lock (existing runlock), rejects conflicting state and spoofed marker/boot/RPDB. Query only tuple/index/hook/position, not expected baseline/rule/token/phase. Returns class/phase only; no writer, recovery, native implementation or CLI. 8 stable cases + 26 drift/refusal cases; test-only direct file mutations model interference, not native operations. Double snapshots cannot detect all transient firmware changes; trusted adapter not yet implemented. Exact CI 46320702112 in_progress. No local repo tests (previous clone DNS failure), no green claim yet. Next verify exact CI/artifact, inspect native read-only enumeration and canonical identity evidence contract; do not add unsupported native observer or marked admission. Independent ASUS evidence remains pending. No physical action. Main documentation only for this checkpoint.
