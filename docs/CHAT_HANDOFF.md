@@ -2,7 +2,7 @@
 
 ## Current resume cursor — AWAITING PHYSICAL EVIDENCE
 
-CI optimization STABLE. Passive diagnostic `b6786ae7` full CI SUCCESS (46322262064). Awaiting operator G5-P4 passive JSON and exit status; exact binary and one-shot procedure at end. No further native admission, no speculative changes. Main holds G5K/optimized CI, candidate preserved.
+CI optimization STABLE. G5-P4 actual firmware PASS, OUTPUT ACCEPT/2 rules, tcp registered/comment not_listed. Awaiting narrow operator-only passive OUTPUT rule listing; no new transfer. See latest section at end. Main holds G5K/optimized CI, candidate b6786ae7 preserved.
 
 ## Closed offline stage
 
@@ -121,3 +121,22 @@ Exact b6786ae78fba9906c4d409132172e2b5a1ca17dd CI 46322262064 all 12 jobs SUCCES
 )
 ```
 Return actual terminal JSON and exit status, including nonzero. No new TCP/AF_PACKET socket, no packet capture, no mutation of rules or controller state, no deliberate loading of unlisted tables/extensions, no installation or reboot; only temporary preview file and mode change. Existing command subprocesses read listings; table inventory precheck cannot exclude external unload races. G5-P0/P1/P2 complete; P3 retired. Report stable listing and matches separately; missing registration is not unsupported, registration is not proof of userspace module/revision or insertion support. Output policy/count does not establish semantics of nonempty OUTPUT, traversal, baseline reconstruction, egress or continuity; determine next concrete evidence from actual result. Do not invent a rule grammar, fingerprint or ownership token. New physical evidence is material now, no independent useful technical batch identified that would not presuppose it; avoid additional speculative layers or duplicate CI to fill waiting. No physical execution by assistant. Operator corrected 'seis' to CI, standing concurrent validation autonomy added to WORKING_AGREEMENT.md. No fixed numeric quota, no weakening gates, no asynchronous Chat promise.
+
+## G5-P4 physical PASS — targeted OUTPUT follow-up required
+Actual uploaded RDM terminal export read directly: destination SHA256 check nexus: OK, exact approved r4-pilot-firewall --confirm, diagnostic_exit=0. JSON scope IPv6 firewall listing and registered matches; passive only, listing stable, output_policy ACCEPT, output_rules 2, security_table not_listed, matches stable, tcp_match registered, comment_match not_listed. No raw terminal or prompt committed. G5-P4 complete in scope. Two existing OUTPUT rules mean a count alone cannot establish precedence or semantic compatibility. comment not listed means not observed registered, not proof that extension is unsupported or cannot be loaded; do not load it, install Entware packages, or drop the independent ownership token requirement. Native-only next targeted read: operator separately opts in with the following block; no new binary/transfer, no socket, no packet capture, no writes, no deliberate unloaded table query. Read only loaded filter OUTPUT twice, compare exact snapshots and inventory; print only those rows, not all tables. Treat read failure or drift as evidence, stop rather than retry blindly. Do not commit raw addresses/comments/rules or terminal identifiers. Table unload between observation and query remains possible; no proof of continuity. If vendor per-chain -S unsupported, record actual error; no speculative substitution.
+```sh
+(
+  inventory=$(cat /proc/net/ip6_tables_names) || exit 1
+  printf '%s\n' "$inventory" | grep -qx filter || exit 1
+  first=$(ip6tables -t filter -S OUTPUT) || exit 1
+  current=$(cat /proc/net/ip6_tables_names) || exit 1
+  [ "$inventory" = "$current" ] || exit 1
+  printf '%s\n' "$current" | grep -qx filter || exit 1
+  second=$(ip6tables -t filter -S OUTPUT) || exit 1
+  final=$(cat /proc/net/ip6_tables_names) || exit 1
+  [ "$current" = "$final" ] && [ "$first" = "$second" ] && [ -n "$first" ] || exit 1
+  printf '%s\n' "$first"
+  printf 'output_read=stable\n'
+)
+```
+Need actual ordered rules to reason about hook and potential overlap; registration alone cannot prove userspace extension/revision/insertion support. No actual egress or guard admission. G5-P0/P1/P2 accepted, P3 retired, P4 passed. No new technical batch justified before these two rows; no redundant CI. Candidate b6786ae7 and exact artifact retained; main documentation only.

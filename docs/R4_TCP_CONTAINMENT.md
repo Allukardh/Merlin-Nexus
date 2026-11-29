@@ -159,3 +159,6 @@ Fixed documentation-prefix source and high port serve only as filter constants. 
 Operator terminal export checked on 2026-11-29 BRT. SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 for artifact 15294323027 / e409cad7f07f40c93c8f8739b234c1cca8c1422d, `nexus: OK`, `ppp0: verified`, `wgc1: verified`, `diagnostic_exit=0`. G5-P2 physically PASS. The physical result covers the exact locked filter and its readback, zero initial TPACKET_V1 counters on fresh unbound protocol-zero sockets, successful close and the interface identity read before and after each check.
 
 Active interface layout, packet direction, final accounting and stop are the next evidence gate.
+
+## 2026-11-29 — G5-P4 physical result
+Operator terminal export confirms approved executable hash OK and diagnostic_exit=0. IPv6 listings stable; filter OUTPUT policy ACCEPT, two rules; security not_listed; registered matches inventory stable, tcp registered, comment not_listed. This is structural/capability evidence only, not effective egress or support for insertion. G5-P4 complete; next targeted passive ordered OUTPUT listing, no new binary, no changes or module loading; exact procedure in current handoff. No raw terminal or rules recorded. Comment registration absence does not prove unsupported; no weakening of ownership token semantics. Marked native interlock remains.
