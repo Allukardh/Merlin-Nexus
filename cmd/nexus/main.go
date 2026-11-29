@@ -44,7 +44,7 @@ func decode(r io.Reader, v any) error {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | r2-marked-tcp --confirm | r3-cell --confirm IFACE ENDPOINT | r4-pilot-capability --confirm | r4-dormant-calibration --confirm | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
+		return errors.New("usage: nexus version | inspect | doctor | host-check | doctor-summary | r2-marked-tcp --confirm | r3-cell --confirm IFACE ENDPOINT | r4-pilot-capability --confirm | r4-dormant-calibration --confirm | r4-observer-preflight --confirm | rank [--profile NAME] | profile list | profile show NAME | plan --input FILE [--profile NAME | --profile-file FILE] | partial-review --input FILE|- --fingerprint SHA256 | partial-options --input FILE|- --fingerprint SHA256 | partial-prepare-confirmation (explicit operation and acknowledgements); offline preview only")
 	}
 	switch args[0] {
 	case "version":
@@ -96,6 +96,8 @@ func run(args []string) error {
 		return runPilotCapability(args[1:], os.Stdout, measureproof.RunPilotCapability)
 	case "r4-dormant-calibration":
 		return runConfirmedDiagnostic("r4-dormant-calibration", args[1:], os.Stdout, measureproof.RunDormantCalibration)
+	case "r4-observer-preflight":
+		return runConfirmedDiagnostic("r4-observer-preflight", args[1:], os.Stdout, measureproof.RunObserverPreflight)
 	case "rank":
 		f := flag.NewFlagSet("rank", flag.ContinueOnError)
 		name := f.String("profile", "balanced", "built-in profile")

@@ -16,6 +16,9 @@ func r4PilotAllowed(name string, a []string) bool {
 		return true
 	}
 	if name == "ip" {
+		if slices.Equal(a, []string{"-6", "route", "get", "2606:4700:4700::1111", "mark", "0", "oif", "wgc1"}) {
+			return true
+		}
 		if slices.Equal(a, []string{"-6", "route", "show", "table", "local"}) {
 			return true
 		}
