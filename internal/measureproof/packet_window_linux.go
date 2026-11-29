@@ -30,12 +30,19 @@ type pilotWindowOpen func(pilotPath, pilotPacketTuple, int) (pilotWindowSocket, 
 // and adapter must honor the deadline; context cannot interrupt a kernel
 // syscall or a noncooperative caller. No claim of packet drain on the wire.
 func runPilotWindow(ctx context.Context, tuple pilotPacketTuple, indexes [2]int, clock func() time.Time, open pilotWindowOpen, experiment func(context.Context) error) (pilotObservation, error) {
+	if indexes[0] <= 0 {
+		return pilotObservation{Issue: "window_input"}, errPilotWindow
+	}
+	return runScopedPilotWindow(ctx, tuple, indexes, clock, open, experiment)
+}
+
+func runScopedPilotWindow(ctx context.Context, tuple pilotPacketTuple, indexes [2]int, clock func() time.Time, open pilotWindowOpen, experiment func(context.Context) error) (pilotObservation, error) {
 	if ctx.Err() != nil || clock == nil || open == nil || experiment == nil {
 		return pilotObservation{Issue: "window_input"}, errPilotWindow
 	}
 	ctx, cancel := context.WithTimeout(ctx, pilotObservationMaxSpan)
 	defer cancel()
-	o := newPilotObserver(tuple, indexes[0], indexes[1], clock())
+	o := newScopedPilotObserver(tuple, indexes, clock())
 	if o == nil {
 		return pilotObservation{Issue: "window_input"}, errPilotWindow
 	}
@@ -65,6 +72,9 @@ func runPilotWindow(ctx context.Context, tuple pilotPacketTuple, indexes [2]int,
 		return ctx.Err() == nil && !now.IsZero() && !now.Before(o.last) && now.Sub(o.start) < pilotObservationMaxSpan
 	}
 	for i := range sockets {
+		if indexes[i] == 0 {
+			continue
+		}
 		if !within() {
 			fail("window_deadline")
 			break
@@ -78,6 +88,9 @@ func runPilotWindow(ctx context.Context, tuple pilotPacketTuple, indexes [2]int,
 	}
 	if issue == "" {
 		for i, s := range sockets {
+			if s == nil {
+				continue
+			}
 			if !within() {
 				fail("window_deadline")
 				break

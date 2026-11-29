@@ -50,3 +50,13 @@ func TestDormantCalibrationCLI(t *testing.T) {
 		t.Fatal(err, b.String())
 	}
 }
+
+func TestObserverCalibrationRequiresExactConfirmation(t *testing.T) {
+	const command = "r4-observer-calibration"
+	for _, args := range [][]string{nil, {"--confirm=true"}, {"--confirm", "ppp0"}, {"--confirm", "google"}, {"--confirm", "--mark"}} {
+		err := run(append([]string{command}, args...))
+		if err == nil || err.Error() != "usage: nexus "+command+" --confirm" {
+			t.Fatal(args, err)
+		}
+	}
+}

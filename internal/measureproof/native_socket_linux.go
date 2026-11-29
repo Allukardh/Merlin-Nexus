@@ -41,20 +41,36 @@ type linuxCellSocket struct {
 	fd                  int
 	cell                cycleCell
 	prepared, attempted bool
+	calibration         bool
 }
 
 func openLinuxCellSocket() (cellSocket, error) {
+	return openLinuxTCP(false)
+}
+
+func openCalibrationTCP() (cellSocket, error) {
+	return openLinuxTCP(true)
+}
+
+func openLinuxTCP(calibration bool) (cellSocket, error) {
 	fd, e := syscall.Socket(syscall.AF_INET6, syscall.SOCK_STREAM|syscall.SOCK_NONBLOCK|syscall.SOCK_CLOEXEC, syscall.IPPROTO_TCP)
 	if e != nil {
 		return nil, e
 	}
-	return &linuxCellSocket{fd: fd}, nil
+	return &linuxCellSocket{fd: fd, calibration: calibration}, nil
 }
+func (s *linuxCellSocket) admits(c cycleCell) bool {
+	if s.calibration {
+		return c == calibrationCell()
+	}
+	return nativeCellAdmitted(c)
+}
+
 func (s *linuxCellSocket) prepare(c cycleCell, source netip.Addr) error {
-	if s.fd < 0 || s.prepared || !validSocketCell(c) || !publicTarget(source) {
+	if s.fd < 0 || s.prepared || (!s.calibration && !validSocketCell(c)) || !publicTarget(source) {
 		return errSocketProof
 	}
-	if !nativeCellAdmitted(c) {
+	if !s.admits(c) {
 		return errNativeResidualGate
 	}
 	if e := setAbortiveClose(s.fd); e != nil {
@@ -68,8 +84,10 @@ func (s *linuxCellSocket) prepare(c cycleCell, source netip.Addr) error {
 	if e := syscall.SetsockoptString(s.fd, syscall.SOL_SOCKET, syscall.SO_BINDTODEVICE, c.iface); e != nil {
 		return e
 	}
-	if e := syscall.SetsockoptInt(s.fd, syscall.SOL_SOCKET, syscall.SO_MARK, int(c.mark)); e != nil {
-		return e
+	if !s.calibration {
+		if e := syscall.SetsockoptInt(s.fd, syscall.SOL_SOCKET, syscall.SO_MARK, int(c.mark)); e != nil {
+			return e
+		}
 	}
 	return syscall.Bind(s.fd, &syscall.SockaddrInet6{Addr: source.As16()})
 }
@@ -157,7 +175,7 @@ func connectStatus(e error) (TCPStatus, error) {
 	}
 }
 func (s *linuxCellSocket) connect(ctx context.Context, target netip.AddrPort, budget time.Duration) (TCPStatus, error) {
-	if s.fd < 0 || !s.prepared || s.attempted || !nativeCellAdmitted(s.cell) || !abortiveCloseVerified(s.fd) || target != s.cell.target || budget <= 0 || budget > socketBudget || ctx.Err() != nil {
+	if s.fd < 0 || !s.prepared || s.attempted || !s.admits(s.cell) || !abortiveCloseVerified(s.fd) || target != s.cell.target || budget <= 0 || budget > socketBudget || ctx.Err() != nil {
 		return TCPUnknown, errSocketProof
 	}
 	s.attempted = true

@@ -11,3 +11,7 @@ func RunPilotCapability(ctx context.Context) (PilotCapabilityReport, error) {
 func RunDormantCalibration(ctx context.Context) (DormantCalibrationReport, error) {
 	return DormantCalibrationReport{PPP0: "unsupported", WGC1: "unsupported"}, errDormantCalibration
 }
+
+func RunObserverCalibration(context.Context) (ObserverCalibrationReport, error) {
+	return ObserverCalibrationReport{Issue: "unsupported"}, errObserverCalibration
+}

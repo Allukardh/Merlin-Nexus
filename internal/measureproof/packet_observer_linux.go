@@ -67,10 +67,18 @@ type pilotObserver struct {
 }
 
 func newPilotObserver(t pilotPacketTuple, wanIndex, tunnelIndex int, start time.Time) *pilotObserver {
-	if !t.valid() || wanIndex <= 0 || tunnelIndex <= 0 || wanIndex == tunnelIndex || start.IsZero() {
+	if wanIndex <= 0 {
 		return nil
 	}
-	return &pilotObserver{tuple: t, indexes: [2]int{wanIndex, tunnelIndex}, start: start, last: start}
+	return newScopedPilotObserver(t, [2]int{wanIndex, tunnelIndex}, start)
+}
+
+// A zero WAN index denotes the calibration's deliberately unobserved path.
+func newScopedPilotObserver(t pilotPacketTuple, indexes [2]int, start time.Time) *pilotObserver {
+	if !t.valid() || indexes[0] < 0 || indexes[1] <= 0 || indexes[0] == indexes[1] || start.IsZero() {
+		return nil
+	}
+	return &pilotObserver{tuple: t, indexes: indexes, start: start, last: start}
 }
 
 func (o *pilotObserver) fail(issue string) {
@@ -128,7 +136,7 @@ func (o *pilotObserver) observe(path pilotPath, meta pilotPacketMeta, header []b
 	if o.finished || o.result.Issue != "" {
 		return false
 	}
-	if path > pilotTunnel || meta.index != o.indexes[path] || meta.protocol != pilotEtherIPv6 {
+	if path > pilotTunnel || o.indexes[path] == 0 || meta.index != o.indexes[path] || meta.protocol != pilotEtherIPv6 {
 		o.fail("interface_or_protocol")
 		return false
 	}
@@ -171,6 +179,9 @@ func (o *pilotObserver) finish(at time.Time, stats [2]pilotFinalStats) pilotObse
 		o.fail("observation_time")
 	}
 	for i, s := range stats {
+		if o.indexes[i] == 0 {
+			continue
+		}
 		if !s.valid || s.index != o.indexes[i] {
 			o.fail("statistics_identity")
 			continue
