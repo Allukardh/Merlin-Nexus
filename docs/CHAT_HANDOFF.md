@@ -4,6 +4,8 @@
 
 **G5K PREPARED (2026-11-29 BRT).** Verified clean checkout at ab9268ff991b2913dd5ce42c80689ed57cf468da, documentation-only delta from ea04f97, prior CI job and artifact still available. Next implement protocol-zero calibration for ppp0 and wgc1, local seams and CLI scope tests on a named candidate, then validate the exact cumulative candidate. Operator physical opt-in remains pending.
 
+**G5K candidate progress.** Technical e409cad7f07f40c93c8f8739b234c1cca8c1422d on `work/g5k-dormant`, cumulative run 46220058648 / job 141212508561 in progress. Confirmed branch tree against local source. Targeted Go 1.23.12 Linux/amd64 tests and targeted race tests passed, including AF_UNIX filter-lock regression. The two positive dormant AF_PACKET tests skipped locally for unavailable capability. Unsupported fallback passed on emulated Linux/ARMv7. Exploratory Linux/i386 compiled but could not execute on this host or its i386 emulator; JS/Wasm could not compile existing systemio syscall constants. Neither is a supported deployment target. First action: inspect existing CI and verifier output, record exact artifact identity, then integrate these checkpoints preserving both branch histories. No physical launch authorized.
+
 ## Exact verified state
 - Main before this documentation consolidation: 70f38369ef1f4c10f2e57b83ba4870e0f3515b7d. Current live main must be fetched, not guessed.
 - Latest technical code: ea04f97f48fe431e82e8a9eeff861fa313400435. Diff to prior checkpoint consists only of START_HERE.md, STATUS.md and docs/CHAT_HANDOFF.md.
