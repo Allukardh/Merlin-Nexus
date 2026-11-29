@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 comment-free guard chain projection.** G5-P4 follow-up actual OUTPUT stable: ACCEPT, two ordered DNS dport 53 rules (UDP then TCP, u32, OUTPUT_DNS), no direct overlap with expected TCP/443. Candidate `527011eb` on `work/g5-integrated`, CI 46324335213 queued, pure complete filter projection for unique nonce chain, first exact tuple jump with negated wgc1 and single DROP, strict partial/absence/conflict classification, no comment extension dependency. No native syntax/insertion proof, no writer, no admission. Next verify exact CI/artifact, review independent baseline/continuity and staged intent before any native integration; no repeated physical battery. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 independent IPv6 policy projection.** Comment-free guard shape `527011eb` exact CI 46324335213 SUCCESS (259s). Candidate `f292fa36` on `work/g5-integrated` derives independent baseline/current IPv6 policy fingerprints from complete observed tables/RPDB, boot/interface, removes only exact recognized overlay rows, double snapshots. CI 46326107644 in_progress. Separate domain from historical audit; no full baseline, native V3 adapter or continuity claim. Next verify exact CI/artifact; reconcile full baseline contract and staged durable intent, independent native syntax/egress evidence before any admission. No router action or repeated P4. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
