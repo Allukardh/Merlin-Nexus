@@ -74,7 +74,7 @@ func TestMeasurementMarkerForeignShape(t *testing.T) {
 }
 
 func TestMeasurementOrphanArtifactsExcludeWriters(t *testing.T) {
-	for _, name := range []string{MeasurementRuleName, MeasurementSessionName} {
+	for _, name := range []string{MeasurementRuleName, MeasurementSessionName, MeasurementPilotName} {
 		for _, kind := range []string{"file", "symlink", "dir"} {
 			t.Run(name+"/"+kind, func(t *testing.T) {
 				root := t.TempDir()

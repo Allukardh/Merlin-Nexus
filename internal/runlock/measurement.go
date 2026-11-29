@@ -14,6 +14,7 @@ const measurementMarker = "nexus-measurement-v1\n"
 
 const MeasurementRuleName = "measurement-r4.record"
 const MeasurementSessionName = "measurement-r4.session"
+const MeasurementPilotName = "measurement-r4.pilot"
 
 // Check all artifacts under the canonical Nexus lock layout, not just the
 // marker. Absence of the marker cannot override orphan recovery evidence.
@@ -23,7 +24,7 @@ func measurementPending(path string) bool {
 	clean := filepath.Clean(path)
 	if filepath.Base(clean) == "control.lock" && filepath.Base(filepath.Dir(clean)) == "locks" {
 		root := filepath.Dir(filepath.Dir(clean))
-		paths = append(paths, filepath.Join(root, MeasurementRuleName), filepath.Join(root, MeasurementSessionName))
+		paths = append(paths, filepath.Join(root, MeasurementRuleName), filepath.Join(root, MeasurementSessionName), filepath.Join(root, MeasurementPilotName))
 	}
 	for _, p := range paths {
 		if _, e := os.Lstat(p); !errors.Is(e, os.ErrNotExist) {

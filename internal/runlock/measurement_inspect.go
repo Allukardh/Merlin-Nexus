@@ -150,13 +150,16 @@ func RecoverMeasurement(path string, observed MeasurementIdentity, cleanup func(
 			return ErrMeasurementPending
 		}
 		root := filepath.Dir(filepath.Dir(path))
+		if _, e := os.Lstat(filepath.Join(root, MeasurementPilotName)); !errors.Is(e, os.ErrNotExist) {
+			return ErrMeasurementPending
+		}
 		if _, e := systemio.ReadStableRegular(filepath.Join(root, MeasurementSessionName), 512, true, false); e != nil {
 			return ErrMeasurementPending
 		}
 		if e := cleanup(); e != nil {
 			return e
 		}
-		for _, name := range []string{MeasurementRuleName, MeasurementSessionName} {
+		for _, name := range []string{MeasurementRuleName, MeasurementSessionName, MeasurementPilotName} {
 			if _, e := os.Lstat(filepath.Join(root, name)); !errors.Is(e, os.ErrNotExist) {
 				return ErrMeasurementPending
 			}
