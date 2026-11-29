@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**G5-P2 physical PASS. G5-P3 physical preflight stopped before any connect.** Positive observation and the stop transition passed in isolated x86-64 and ARM64 Linux WireGuard guests. The passive candidate passed cumulative CI and is ready for a read-only operator run. See [the current handoff](docs/CHAT_HANDOFF.md) for the verified build and next step.
+**G5-P3 passive diagnosis complete.** The ASUS verified the wgc1 IPv6 address and a matching tunnel-table entry. Its mark-zero scoped lookup did not succeed, while the unbound lookup used ppp0. Retire this unmarked probe under the observed baseline. G5-P2 remains physically accepted and positive packet observation on the ASUS remains open. See [the handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

@@ -41,23 +41,17 @@ Exact technical candidate [c3a53d6](https://github.com/Allukardh/Merlin-Nexus/tr
 
 PREPARED on main 01dc1dc662e062cbea9b0834f577e61a36335bcc and technical base c3a53d69c50fe3cf0016070a931e4abfc92e17f4. Operator requested independent offline work. First action is to extract the existing unmarked route preflight into a reusable strict read-only diagnostic and test which classifications are justified. Verify a pinned candidate and provide a passive-only operator step after offline work. No repeat handshake, marking or policy modifications from this result. Keep the exact before-connect route check for any future authorized active calibration.
 
-## Passive candidate verified, router read-only diagnosis pending
+## G5-P3 passive follow-up completed on the ASUS (2026-11-29 BRT)
 
-Technical ref [42fb13058dd66a2c327194920f17c29e8c5bc30c](https://github.com/Allukardh/Merlin-Nexus/tree/42fb13058dd66a2c327194920f17c29e8c5bc30c) on `work/g5p3-passive`, branch base dae02649e6a6b08b6afc2da99c470590099605ee. Exact [CI 46233113947](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46233113947), job 141253116418, passed full vet/normal/race, plan, static ARM64 build, verifier and upload. [Artifact 15299423511](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46233113947/artifacts/15299423511) independently downloaded. ZIP SHA-256 499a1b170bb0183181801a1e9011123e105ae41fc6fe0c0d2dc8e8e8c4b1f76f. Executable SHA-256 965c31d55d52f12e298e8135532ab85ae6e876d9a77a244aa9e9db8b3bdd45f8, 3604632 bytes. Local focused normal and race tests passed. The exact ARM64 executable from the independently verified ZIP also passed both passive route cases in the isolated ARM64 WireGuard guest.
+Operator terminal export confirmed `nexus: OK` for binary SHA-256 965c31d55d52f12e298e8135532ab85ae6e876d9a77a244aa9e9db8b3bdd45f8, `ready: false`, `address_inventory: verified`, `unmarked_bound_lookup: read_failed`, `unmarked_unbound_lookup: ppp0`, `wgc1_table: candidate`, and `diagnostic_exit=2`. The passive run successfully located the G5-P3 stop at the unmarked lookup scoped to wgc1. That command returned no accepted response. The report does not preserve native stderr or its exact error. The unbound lookup used the expected WAN and a matching route was present in the separate tunnel table. This is consistent with R3: guarded, marked-and-bound tunnel cells succeeded, unmarked lookups remained on ppp0, and the native RPDB baseline was restored. The unmarked attempt did not exercise TCP or active packet reception.
 
-Copy the extracted `nexus` to a fresh private `/tmp/nexus-g5p3-passive-42fb130` directory. The router operator can run the read-only diagnostic once. It performs IPv6 address and route inspection, with no TCP connection, packet socket or policy mutation.
+Candidate [42fb130](https://github.com/Allukardh/Merlin-Nexus/tree/42fb13058dd66a2c327194920f17c29e8c5bc30c), [CI 46233113947](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46233113947), and [artifact 15299423511](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46233113947/artifacts/15299423511) remain exact. Prior checksum, independent verification and operator command are in the [immutable previous handoff](https://github.com/Allukardh/Merlin-Nexus/blob/c1528b8185b2c9f77aaec1403c8356731762f610/docs/CHAT_HANDOFF.md). Both the one-shot active unmarked trial and its passive follow-up are complete as operator procedures. Actual positive packet observation on the ASUS remains pending.
 
-~~~sh
-(
-  cd /tmp/nexus-g5p3-passive-42fb130 &&
-  printf '%s  nexus\n' '965c31d55d52f12e298e8135532ab85ae6e876d9a77a244aa9e9db8b3bdd45f8' | sha256sum -c - &&
-  chmod 700 nexus &&
-  ./nexus r4-observer-preflight --confirm
-)
-printf 'diagnostic_exit=%s\n' "$?"
-~~~
+### Decision for the next calibration
 
-Return the checksum verdict, JSON and exit. Exit 2 is diagnostic evidence and does not by itself establish a missing route. `address_inventory` separates command failure from strict identity/source validation. `unmarked_bound_lookup` reports command failure, unverified response, unavailable source comparison, source mismatch or verified. `unmarked_unbound_lookup` and `wgc1_table` provide context only. `ready: true` proves this preflight snapshot only. If verified on the router, review the changed evidence before seeking a separately scoped active retry. If bound lookup fails while the table has a candidate and the unbound lookup uses ppp0, retain this native-policy finding and review further read-only evidence before selecting a new physical experiment. No marked workaround, fallback, guard release or native policy change follows from this report.
+Retire the unmarked wgc1 design for this destination under the observed baseline. G5-P1/P2 and the R3 marked results remain accepted within their own scopes. The unmarked requirement was an experiment choice. Verify any new route assumption with the smallest read-only observation before building or transferring an active candidate, and reuse accepted historical evidence when scope and baseline match. Treat intentional stops before connect as preflight blocks in operator summaries. No repeat of these binaries, R3 or prior passive batteries under unchanged conditions.
+
+Resume independent offline work at the existing guarded pilot contract. First reconcile the strong route/prohibit proof, exact ownership and retained-guard lifecycle with the socket/observer sequence using simulated ports and the existing local WireGuard fixture. The positive x86-64/ARM64 result is reusable as lab evidence. The next physical design must explain how it reaches the selected interface, how it detects drift and which safe state remains on partial failure. The retained guard's eventual release and marked native admission are separate unresolved gates. New marked traffic, policy mutation or a production change requires its own scope approval. No router action is pending for the operator now.
 
 ## Offline Linux WireGuard evidence
 
