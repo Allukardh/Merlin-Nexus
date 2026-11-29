@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**G5-P2 physical PASS. G5-P3 physical preflight stopped before any connect.** The exact active candidate passed positive observation and the stop transition in an isolated Linux WireGuard fixture. A separate read-only candidate is in cumulative CI to distinguish address, route lookup and table results on the ASUS. See [the current handoff](docs/CHAT_HANDOFF.md) for evidence and the first unfinished gate.
+**G5-P2 physical PASS. G5-P3 physical preflight stopped before any connect.** Positive observation and the stop transition passed in isolated x86-64 and ARM64 Linux WireGuard guests. The passive candidate passed cumulative CI and is ready for a read-only operator run. See [the current handoff](docs/CHAT_HANDOFF.md) for the verified build and next step.
 
 ## Mandatory fast startup
 
