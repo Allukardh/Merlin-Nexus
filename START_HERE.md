@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 V3 persistent read-only observer.** Integrated temporal candidate `788e37ae` CI 46320037647 SUCCESS in 269s, exact artifact verified by CI. Successor `62a74d1e` on `work/g5-integrated` adds private persistent inspection under existing shared flock, independent double guard snapshots and boot/RPDB checks, stable journal/marker identity, 8 stable + 26 drift/refusal cases. Exact CI 46320702112 in_progress. Next verify exact CI/artifact, review remaining native read-only enumeration/canonical identity contract and independent firmware evidence; do not infer native readiness from synthetic observer or grant recovery by shape. Main holds G5K + stable optimized CI, old G5 refs preserved. No native marked admission or physical action. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 native firewall listing evidence.** Persistent V3 observer `62a74d1e` CI 46320702112 SUCCESS in 266s, artifact verified by CI. Successor `3315214a` on `work/g5-integrated` adds private IPv6 loaded-table collection, strict structural projection of complete listings and ordered exact filter OUTPUT rows, inventory bracketing and two agreeing fingerprints. Exact CI 46321514141 queued at inspection. Next verify CI/artifact; then establish actual firmware hook/extension evidence and independent egress semantics through minimal separately scoped passive observation, not invented rule grammar or baseline reconstruction. No native writer, CLI wiring, marked admission, or physical action. Main holds G5K and optimized CI, old refs preserved. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
