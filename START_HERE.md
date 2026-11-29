@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — durable exact egress guard ownership.** Last verified technical base `7e07763` on `work/g5-egress-contract`; offline v3 journal `40b79917` CI 46305303653 vet and normal tests PASS, race pending at last detailed observation; successor `d6c4ee45` on `work/g5-guard-ownership` refines independent observation and tests uncertain writes/exclusion, exact CI 46305952517 in progress. Main holds G5K plus documentation. Use successor for further engineering, not main alone. Verify both CI outcomes and latest artifact; no promotion until verified. Next: review full read-only pending integration and fresh admission/retirement proof at mutation boundaries. Marked native interlock remains; independent ASUS evidence pending; no repeat G5-P0/P1/P2 or retired G5-P3. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — operator-prioritized CI cycle performance investigation.** G5 temporarily paused, exact technical candidate `d6c4ee45` on `work/g5-guard-ownership` preserved; its CI and predecessor remain running at last check. Separate diagnostic candidate `e5e46aeb` on `work/ci-cycle-performance`, exact CI 46306793722 in progress. Baseline cycle normal 130.798s, race 802.286s. Mandatory tests unchanged in coverage; diagnostic CI separates normal/race runners and profiles complete cycle tests. Next inspect exact profiling logs, optimize measured simulator hotspots, validate coverage and wall time before promotion. Resume G5 from its preserved candidate after performance investigation. No marked native admission or router action. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
