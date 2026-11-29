@@ -70,9 +70,9 @@ func (p pilotSessionRules) provePair(ctx context.Context) error {
 	return nil
 }
 
-func pilotOwnedLookup(ctx context.Context, rules pilotSessionRules, ledger pilotLedger) bool {
+func pilotOwnedLookup(ctx context.Context, rules pilotSessionRules, ledger pilotLedger, phase pilotPhase) bool {
 	want := rules.baseline.record
-	want.phase = pilotLookupOwned
+	want.phase = phase
 	got, err := ledger.load()
 	return err == nil && got != nil && *got == want && observePilot(ctx, rules, want) == pilotActive
 }
@@ -101,7 +101,7 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 		return out, errors.Join(errPilotAdmission, err)
 	}
 
-	called := false
+	called, admissionWriteAttempted := false, false
 	var admitErr error
 	trialErr := trial(ctx, func() error {
 		if called {
@@ -109,12 +109,21 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 			return admitErr
 		}
 		called = true
-		if ctx.Err() != nil || !baseline.fresh(clock(), cell) || !pilotOwnedLookup(ctx, rules, ledger) ||
+		if ctx.Err() != nil || !baseline.fresh(clock(), cell) || !pilotOwnedLookup(ctx, rules, ledger, pilotLookupOwned) ||
 			port.verifyPilotEnvironment(ctx, baseline, pilotActive) != nil ||
 			!rules.routeIs(ctx, 0, false, "ppp0", baseline.wan) ||
 			!rules.routeIs(ctx, cell.mark, false, cell.iface, baseline.source) ||
 			!rules.routeIs(ctx, cell.mark, true, cell.iface, baseline.source) ||
-			!rules.isProhibited(ctx, cell.mark|1) || !pilotOwnedLookup(ctx, rules, ledger) ||
+			!rules.isProhibited(ctx, cell.mark|1) || !pilotOwnedLookup(ctx, rules, ledger, pilotLookupOwned) ||
+			ctx.Err() != nil || !baseline.fresh(clock(), cell) {
+			admitErr = errPilotAdmission
+			return admitErr
+		}
+		record := baseline.record
+		record.phase = pilotLookupOwned
+		admissionWriteAttempted = true
+		if movePilot(ledger, &record, pilotConnectPossible) != nil ||
+			!pilotOwnedLookup(ctx, rules, ledger, pilotConnectPossible) ||
 			ctx.Err() != nil || !baseline.fresh(clock(), cell) {
 			admitErr = errPilotAdmission
 			return admitErr
@@ -127,12 +136,16 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 	// context expires. Keep the boot-scoped guards and exclusion marker.
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), MaxCaptureSpan)
 	defer cancel()
+	if admissionWriteAttempted && !out.connectAdmitted {
+		// A failed or unverified write can have reached disk.
+		return out, errors.Join(errPilotRetire, admitErr)
+	}
 	if out.connectAdmitted {
-		if !pilotOwnedLookup(cleanup, rules, ledger) || port.provePilotRetirement(cleanup, baseline) != nil {
+		if !pilotOwnedLookup(cleanup, rules, ledger, pilotConnectPossible) || port.provePilotRetirement(cleanup, baseline) != nil {
 			return out, errPilotRetire
 		}
 	}
-	if err := retainPilot(cleanup, rules, ledger, baseline.record.boot, baseline.record.baseline); err != nil {
+	if err := retirePilotLookup(cleanup, rules, ledger, baseline.record.boot, baseline.record.baseline, out.connectAdmitted); err != nil {
 		return out, errors.Join(errPilotRetire, err)
 	}
 	out.guardRetained = true

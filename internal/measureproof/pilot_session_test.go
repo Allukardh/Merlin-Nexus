@@ -90,10 +90,10 @@ func TestGuardedPilotSession(t *testing.T) {
 		{"cancel_after_connect", pilotRetained, true, true, errPilotTrial},
 		{"double_admit", pilotRetained, true, true, errPilotAdmission},
 		{"no_positive_result", pilotRetained, true, true, errPilotTrial},
-		{"retirement", pilotLookupOwned, true, false, errPilotRetire},
-		{"foreign_after_trial", pilotLookupOwned, true, false, errPilotRetire},
-		{"delete_uncertain", pilotLookupDeleting, true, false, errPilotRetire},
-		{"retained_proof", pilotLookupDeleting, true, false, errPilotRetire},
+		{"retirement", pilotConnectPossible, true, false, errPilotRetire},
+		{"foreign_after_trial", pilotConnectPossible, true, false, errPilotRetire},
+		{"delete_uncertain", pilotConnectDeleting, true, false, errPilotRetire},
+		{"retained_proof", pilotConnectDeleting, true, false, errPilotRetire},
 	} {
 		t.Run(tc.fault, func(t *testing.T) {
 			ledger, fake, record := pilotLedgerFixture(t)
@@ -121,6 +121,10 @@ func TestGuardedPilotSession(t *testing.T) {
 				}
 				if err := admit(); err != nil {
 					return err
+				}
+				saved, e := ledger.load()
+				if e != nil || saved == nil || saved.phase != pilotConnectPossible {
+					t.Fatal("admission returned before durable receipt", saved, e)
 				}
 				connects++
 				switch tc.fault {
@@ -153,10 +157,83 @@ func TestGuardedPilotSession(t *testing.T) {
 			if !tc.retired && tc.fault != "delete_uncertain" && tc.fault != "retained_proof" && slices.Contains(fake.ops, pilotDeleteLookup) {
 				t.Fatal("deleted without evidence", fake.ops)
 			}
+			if tc.phase == pilotConnectPossible || tc.phase == pilotConnectDeleting {
+				n := len(fake.ops)
+				if retainPilot(context.Background(), &pilotSessionRules{port, base, containmentCells(containmentPilot)[0]}, ledger, record.boot, record.baseline) == nil || n != len(fake.ops) {
+					t.Fatal("pre-connect retirement adopted post-admission state")
+				}
+			}
 			wantRetireProof := tc.admitted && tc.fault != "foreign_after_trial"
 			if port.retireSeen != wantRetireProof {
 				t.Fatal("retirement proof calls", port.retireSeen)
 			}
 		})
+	}
+}
+
+type uncertainAdmissionLedger struct {
+	pilotLedger
+	persist bool
+}
+
+func (j uncertainAdmissionLedger) replace(old, next *pilotRecord) error {
+	if next.phase != pilotConnectPossible {
+		return j.pilotLedger.replace(old, next)
+	}
+	if j.persist {
+		if err := j.pilotLedger.replace(old, next); err != nil {
+			return err
+		}
+	}
+	return errRuleOwnership
+}
+
+func TestGuardedPilotUncertainAdmissionWrite(t *testing.T) {
+	for _, persist := range []bool{false, true} {
+		f, fake, record := pilotLedgerFixture(t)
+		now := time.Unix(100, 0)
+		base := pilotSessionBaseline{record, netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("2001:db8::2"), 7, now}
+		port := &pilotSessionFixture{pilotFake: fake, copy: base}
+		j := uncertainAdmissionLedger{f, persist}
+		out, err := runGuardedPilot(context.Background(), port, j, base, func() time.Time { return now }, func(_ context.Context, admit func() error) error {
+			err := admit()
+			if err == nil {
+				t.Fatal("admitted after uncertain write")
+			}
+			return err
+		})
+		want := pilotLookupOwned
+		if persist {
+			want = pilotConnectPossible
+		}
+		got, readErr := f.load()
+		if !errors.Is(err, errPilotAdmission) || !errors.Is(err, errPilotRetire) || out != (pilotSessionResult{}) ||
+			readErr != nil || got == nil || got.phase != want || fake.shape != pilotActive || slices.Contains(fake.ops, pilotDeleteLookup) {
+			t.Fatal(out, err, got, fake.ops, readErr)
+		}
+	}
+}
+
+func TestGuardedPilotPostAdmissionDeleteCannotReplay(t *testing.T) {
+	f, fake, record := pilotLedgerFixture(t)
+	now := time.Unix(100, 0)
+	base := pilotSessionBaseline{record, netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("2001:db8::2"), 7, now}
+	port := &pilotSessionFixture{pilotFake: fake, copy: base}
+	rules := pilotSessionRules{port, base, containmentCells(containmentPilot)[0]}
+	ctx := context.Background()
+	if err := stagePilot(ctx, rules, f, record); err != nil {
+		t.Fatal(err)
+	}
+	r, err := f.load()
+	if err != nil || r == nil || movePilot(f, r, pilotConnectPossible) != nil || movePilot(f, r, pilotConnectDeleting) != nil {
+		t.Fatal(r, err)
+	}
+	// Both possible physical outcomes after a process interruption.
+	for _, shape := range []pilotShape{pilotActive, pilotGuardPair} {
+		fake.shape = shape
+		ops := len(fake.ops)
+		if err := retirePilotLookup(ctx, rules, f, record.boot, record.baseline, true); err == nil || len(fake.ops) != ops {
+			t.Fatal("post-admission delete replayed", err, fake.ops)
+		}
 	}
 }

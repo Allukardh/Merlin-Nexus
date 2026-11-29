@@ -30,6 +30,9 @@ const (
 	pilotLookupOwned
 	pilotLookupDeleting
 	pilotRetained
+	// Keep historical phase numbers stable. These two states require v2.
+	pilotConnectPossible
+	pilotConnectDeleting
 )
 
 type pilotRecord struct {
@@ -39,7 +42,7 @@ type pilotRecord struct {
 }
 
 func (r pilotRecord) valid() bool {
-	return validBootID(r.boot) && r.baseline != ([32]byte{}) && r.phase >= pilotBegin && r.phase <= pilotRetained
+	return validBootID(r.boot) && r.baseline != ([32]byte{}) && r.phase >= pilotBegin && r.phase <= pilotConnectDeleting
 }
 func legalPilotChange(old, next *pilotRecord) bool {
 	if next == nil || !next.valid() {
@@ -48,7 +51,21 @@ func legalPilotChange(old, next *pilotRecord) bool {
 	if old == nil {
 		return next.phase == pilotBegin
 	}
-	return old.valid() && old.boot == next.boot && old.baseline == next.baseline && next.phase == old.phase+1
+	if !old.valid() || old.boot != next.boot || old.baseline != next.baseline {
+		return false
+	}
+	switch old.phase {
+	case pilotLookupOwned:
+		return next.phase == pilotLookupDeleting || next.phase == pilotConnectPossible
+	case pilotConnectPossible:
+		return next.phase == pilotConnectDeleting
+	case pilotConnectDeleting:
+		return next.phase == pilotRetained
+	case pilotRetained:
+		return false
+	default:
+		return next.phase == old.phase+1
+	}
 }
 
 type pilotLedger interface {
@@ -59,7 +76,11 @@ type pilotFile struct{ dir string }
 
 func (f pilotFile) path() string { return filepath.Join(f.dir, runlock.MeasurementPilotName) }
 func encodePilot(r pilotRecord) string {
-	return fmt.Sprintf("nexus-r4-pilot-v1\n%s\nwgc1\n[2606:4700:4700::1111]:443\n%x\n%d\n", r.boot, r.baseline, r.phase)
+	version := 1
+	if r.phase == pilotConnectPossible || r.phase == pilotConnectDeleting {
+		version = 2
+	}
+	return fmt.Sprintf("nexus-r4-pilot-v%d\n%s\nwgc1\n[2606:4700:4700::1111]:443\n%x\n%d\n", version, r.boot, r.baseline, r.phase)
 }
 func decodePilot(raw string) (*pilotRecord, error) {
 	fields := strings.Split(raw, "\n")
@@ -191,8 +212,12 @@ func observePilot(ctx context.Context, p pilotPort, r pilotRecord) pilotShape {
 	return pilotShapeOf(raw)
 }
 func advancePilot(j pilotLedger, r *pilotRecord) error {
+	return movePilot(j, r, r.phase+1)
+}
+
+func movePilot(j pilotLedger, r *pilotRecord, phase pilotPhase) error {
 	n := *r
-	n.phase++
+	n.phase = phase
 	if j.replace(r, &n) != nil {
 		return errRuleOwnership
 	}
@@ -228,6 +253,13 @@ func stagePilot(ctx context.Context, p pilotPort, j pilotLedger, r pilotRecord) 
 // it is safe to do so. This is NOT socket closure/recovery authorization.
 // Guards and ledger remain for the boot, even on success. No reuse or clear.
 func retainPilot(ctx context.Context, p pilotPort, j pilotLedger, boot string, digest [32]byte) error {
+	return retirePilotLookup(ctx, p, j, boot, digest, false)
+}
+
+// An admission grant can have led to a connect even if the process died
+// before reporting it. Only the current session may spend fresh retirement
+// evidence. A deletion begun after admission cannot be replayed here.
+func retirePilotLookup(ctx context.Context, p pilotPort, j pilotLedger, boot string, digest [32]byte, admitted bool) error {
 	if p == nil || j == nil || ctx.Err() != nil {
 		return errRuleOwnership
 	}
@@ -236,12 +268,19 @@ func retainPilot(ctx context.Context, p pilotPort, j pilotLedger, boot string, d
 		return errRuleOwnership
 	}
 	r := *old
-	if r.phase == pilotLookupOwned {
-		if observePilot(ctx, p, r) != pilotActive || advancePilot(j, &r) != nil {
+	owned, deleting := pilotLookupOwned, pilotLookupDeleting
+	if admitted {
+		owned, deleting = pilotConnectPossible, pilotConnectDeleting
+		if r.phase != owned {
 			return errRuleOwnership
 		}
 	}
-	if r.phase == pilotLookupDeleting {
+	if r.phase == owned {
+		if observePilot(ctx, p, r) != pilotActive || movePilot(j, &r, deleting) != nil {
+			return errRuleOwnership
+		}
+	}
+	if r.phase == deleting {
 		shape := observePilot(ctx, p, r)
 		if shape == pilotActive {
 			if p.changePilot(ctx, pilotDeleteLookup) != nil || observePilot(ctx, p, r) != pilotGuardPair {
@@ -250,7 +289,7 @@ func retainPilot(ctx context.Context, p pilotPort, j pilotLedger, boot string, d
 		} else if shape != pilotGuardPair {
 			return errRuleOwnership
 		}
-		if p.provePair(ctx) != nil || observePilot(ctx, p, r) != pilotGuardPair || advancePilot(j, &r) != nil {
+		if p.provePair(ctx) != nil || observePilot(ctx, p, r) != pilotGuardPair || movePilot(j, &r, pilotRetained) != nil {
 			return errRuleOwnership
 		}
 	}
