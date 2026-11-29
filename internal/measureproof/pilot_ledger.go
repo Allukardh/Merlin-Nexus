@@ -123,13 +123,18 @@ func (f pilotFile) replace(old, next *pilotRecord) error {
 	if e != nil || (cur == nil) != (old == nil) || cur != nil && *cur != *old {
 		return errRuleOwnership
 	}
+	return f.write(encodePilot(*next))
+}
+
+// Caller must hold the shared lock and compare the exact previous record.
+func (f pilotFile) write(raw string) error {
 	tmp, e := os.CreateTemp(f.dir, ".measurement-pilot-*")
 	if e != nil {
 		return e
 	}
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
-	if _, e = tmp.WriteString(encodePilot(*next)); e != nil {
+	if _, e = tmp.WriteString(raw); e != nil {
 		return e
 	}
 	if e = tmp.Sync(); e != nil {
