@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**G5-P3 passive diagnosis complete.** The ASUS verified the wgc1 IPv6 address and a matching tunnel-table entry. Its mark-zero scoped lookup did not succeed, while the unbound lookup used ppp0. Retire this unmarked probe under the observed baseline. G5-P2 remains physically accepted and positive packet observation on the ASUS remains open. See [the handoff](docs/CHAT_HANDOFF.md).
+**Guarded pilot admission record verified offline.** The candidate persists possible TCP admission before granting it and preserves a separate pending state for uncertain post-admission deletion. G5-P2 remains physically accepted. The G5-P3 unmarked path is retired and native TCP retirement is still open. See [the handoff](docs/CHAT_HANDOFF.md) for the pinned candidate and evidence.
 
 ## Mandatory fast startup
 
