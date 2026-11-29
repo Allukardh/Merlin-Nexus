@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — CI optimization consolidated; exact main validation pending.** Eight-shard fixture candidate `bf95653b` CI 46318065816 SUCCESS in 268s, 245 top-level/383 total events, zero skips; normal cycle 215.783s, longest race 191.758s. Selected eight race runners with complete unsharded normal and optional additional full cycle race. Performance-only overlay onto main; see [CI_CYCLE_PERFORMANCE.md](docs/CI_CYCLE_PERFORMANCE.md). Verify exact new main CI/artifact before calling optimization complete. G5 `d6c4ee45` remains validated and preserved on `work/g5-guard-ownership`; resume G5 once main optimization validated, reconcile divergent files and preserve G5K. No router action. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 integrated baseline and fresh evidence at mutation boundaries.** CI optimization STABLE on main `bcbad920`, exact CI 46318682422 SUCCESS in 261s; eight race runners preserved. Previous G5 `d6c4ee45` validated and preserved. New candidate `788e37ae` on `work/g5-integrated` based on main `e47bb1b0`, reconciles G5K legacy files, v2/v3 models and optimized CI; adds temporal revalidation before admission and post-admission retirement and seven fault/refusal cases. Exact CI 46320037647 in_progress. Next verify CI and artifact, then integrate v3 read-only persistent observer under existing shared lock with independently observed scope, stable record and marker checks; never grant recovery by shape. No native marked admission, firmware evidence remains open; no physical action. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
