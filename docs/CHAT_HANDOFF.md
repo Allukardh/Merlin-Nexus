@@ -2,6 +2,8 @@
 
 **STABLE CI / physical calibration PREPARED — 2026-11-28 BRT.** This compact current cursor replaces the growing historical handoff. Full earlier handoff is retained at [immutable revision 70f3836](https://github.com/Allukardh/Merlin-Nexus/blob/70f38369ef1f4c10f2e57b83ba4870e0f3515b7d/docs/CHAT_HANDOFF.md); earlier technical history is also in STATUS, R4 notes and Git history. Do not read the historical file sequentially unless needed. Update this current cursor in place after each meaningful batch.
 
+**G5K PREPARED (2026-11-29 BRT).** Verified clean checkout at ab9268ff991b2913dd5ce42c80689ed57cf468da, documentation-only delta from ea04f97, prior CI job and artifact still available. Next implement protocol-zero calibration for ppp0 and wgc1, local seams and CLI scope tests on a named candidate, then validate the exact cumulative candidate. Operator physical opt-in remains pending.
+
 ## Exact verified state
 - Main before this documentation consolidation: 70f38369ef1f4c10f2e57b83ba4870e0f3515b7d. Current live main must be fetched, not guessed.
 - Latest technical code: ea04f97f48fe431e82e8a9eeff861fa313400435. Diff to prior checkpoint consists only of START_HERE.md, STATUS.md and docs/CHAT_HANDOFF.md.
