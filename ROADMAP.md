@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Guarded pilot admission record verified offline.** The candidate persists possible TCP admission before granting it and preserves a separate pending state for uncertain post-admission deletion. G5-P2 remains physically accepted. The G5-P3 unmarked path is retired and native TCP retirement is still open. See [the handoff](docs/CHAT_HANDOFF.md) for the pinned candidate and evidence.
+**Exact egress evidence contract verified offline.** The modeled pilot requires matching evidence for the prepared socket tuple before and after its durable admission write and again before retirement. The software mark-rewrite controls passed on Linux 6.18/nf_tables and Linux 4.19/legacy. The ASUS egress path and exact guard ownership remain open. See [the handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
