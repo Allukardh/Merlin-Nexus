@@ -11,8 +11,12 @@ import (
 )
 
 func runPilotCapability(args []string, w io.Writer, diagnose func(context.Context) (measureproof.PilotCapabilityReport, error)) error {
+	return runConfirmedDiagnostic("r4-pilot-capability", args, w, diagnose)
+}
+
+func runConfirmedDiagnostic[T any](command string, args []string, w io.Writer, diagnose func(context.Context) (T, error)) error {
 	if len(args) != 1 || args[0] != "--confirm" {
-		return errors.New("usage: nexus r4-pilot-capability --confirm")
+		return errors.New("usage: nexus " + command + " --confirm")
 	}
 	if w == nil || diagnose == nil {
 		return errors.New("pilot diagnostic unavailable")

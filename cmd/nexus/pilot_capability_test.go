@@ -29,3 +29,24 @@ func TestPilotCapabilityCLI(t *testing.T) {
 		t.Fatal(e, n, b.String())
 	}
 }
+
+func TestDormantCalibrationCLI(t *testing.T) {
+	const command = "r4-dormant-calibration"
+	for _, args := range [][]string{nil, {"--confirm=true"}, {"--confirm", "ppp0"}, {"--confirm", "--capture"}} {
+		err := run(append([]string{command}, args...))
+		if err == nil || err.Error() != "usage: nexus "+command+" --confirm" {
+			t.Fatal(args, err)
+		}
+	}
+	var b bytes.Buffer
+	failed := errors.New("incomplete")
+	err := runConfirmedDiagnostic(command, []string{"--confirm"}, &b, func(ctx context.Context) (measureproof.DormantCalibrationReport, error) {
+		if _, ok := ctx.Deadline(); !ok {
+			t.Fatal("missing deadline")
+		}
+		return measureproof.DormantCalibrationReport{PPP0: "verified", WGC1: "socket_unverified"}, failed
+	})
+	if err != failed || b.String() != "{\n  \"ppp0\": \"verified\",\n  \"wgc1\": \"socket_unverified\"\n}\n" {
+		t.Fatal(err, b.String())
+	}
+}
