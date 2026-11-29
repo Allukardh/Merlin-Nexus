@@ -4,6 +4,8 @@
 
 Technical SHA e409cad7f07f40c93c8f8739b234c1cca8c1422d, named branch work/g5k-dormant, PREPARED 06fd6cbb42864c013006d44fc62c685455545187. [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648), job 141212508561, passed vet, normal/race tests, plan, static linux/arm64 build, verifier and upload. [Artifact 15294323027](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648/artifacts/15294323027), 1456356 bytes, uploaded ZIP SHA-256 sha256:53f112696d8654a6b19a7a85a84f6f25df3542195566811a524df4689bedd786. Verified binary SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 from the exact CI job. The operator uses the binary digest once after transfer.
 
+Independent check of the downloaded GitHub artifact ZIP passed the repository verifier: archive digest matches the uploaded digest above, binary digest matches the job output, 3,604,632 bytes, static Linux ARM64 ELF. Local emulated ARM64 CLI also rejected three invalid invocations before the diagnostic. Main integration 41e074c0dd6e4b0d968c2506733fe745e88fdc92 differs from the validated candidate in seven Markdown files only. Its automatic [main CI 46222108432](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46222108432) is a separate run; G5-P2 uses the specific verified candidate artifact above.
+
 Operator decision pending. For G5-P2 only, copy the extracted nexus executable into a fresh private /tmp/nexus-g5p2-e409cad directory on the router. After opt-in, from that directory run once:
 
 ~~~sh
