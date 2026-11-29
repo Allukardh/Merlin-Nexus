@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Exact egress evidence contract verified offline.** The modeled pilot requires matching evidence for the prepared socket tuple before and after its durable admission write and again before retirement. The software mark-rewrite controls passed on Linux 6.18/nf_tables and Linux 4.19/legacy. The ASUS egress path and exact guard ownership remain open. See [the handoff](docs/CHAT_HANDOFF.md).
+**Exact egress evidence stage closed offline.** Candidate `7e07763` on `work/g5-egress-contract` passed cumulative CI and its ARM64 artifact was independently verified. The next offline dependency is durable ownership of the exact egress guard, followed by independent firmware evidence for the ASUS path. The marked interlock remains. See [the current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
