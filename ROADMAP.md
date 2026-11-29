@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-G5K CI PASS and **G5-P2 physical PASS** on `ppp0` and `wgc1`. The next dependency is operator approval of the proposed one-path G5-P3 calibration scope. See [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) for the exact evidence and current gate.
+**G5-P2 physical PASS. G5-P3 candidate CI PASS and physical observation pending.** The approved single-handshake calibration uses an unmarked wgc1 route and an exact tuple filter. Run only the pinned candidate after verifying its binary SHA-256 at destination. See [the current handoff](docs/CHAT_HANDOFF.md) for the command, evidence and first unfinished gate.
 
 ---
 
