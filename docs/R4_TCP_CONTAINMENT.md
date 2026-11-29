@@ -153,3 +153,9 @@ Technical ea04f97f48fe431e82e8a9eeff861fa313400435, CI 46215273121 completed SUC
 Technical SHA e409cad7f07f40c93c8f8739b234c1cca8c1422d, named branch work/g5k-dormant, PREPARED 06fd6cbb42864c013006d44fc62c685455545187. [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648), job 141212508561, passed vet, normal/race tests, plan, static linux/arm64 build, verifier and upload. [Artifact 15294323027](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648/artifacts/15294323027), 1456356 bytes, uploaded ZIP SHA-256 sha256:53f112696d8654a6b19a7a85a84f6f25df3542195566811a524df4689bedd786. Verified binary SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 from the exact CI job. The operator uses the binary digest once after transfer.
 
 Fixed documentation-prefix source and high port serve only as filter constants. Existing fixed peer, exact filter readback and lock, fresh protocol-zero socket and verified zero stats. The interface index is embedded in the immutable filter; the socket stays unbound. Consult [operator handoff](CHAT_HANDOFF.md) for the physical gate.
+
+## G5-P2 — physical calibration passed (2026-11-29 BRT)
+
+Operator terminal export checked on 2026-11-29 BRT. SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 for artifact 15294323027 / e409cad7f07f40c93c8f8739b234c1cca8c1422d, `nexus: OK`, `ppp0: verified`, `wgc1: verified`, `diagnostic_exit=0`. G5-P2 physically PASS. The physical result covers the exact locked filter and its readback, zero initial TPACKET_V1 counters on fresh unbound protocol-zero sockets, successful close and the interface identity read before and after each check.
+
+Active interface layout, packet direction, final accounting and stop are the next evidence gate.

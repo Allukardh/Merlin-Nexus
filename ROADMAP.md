@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-G5K passed cumulative [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648) at e409cad7f07f40c93c8f8739b234c1cca8c1422d. G5-P0/P1 physically accepted within their original scope. First incomplete gate is **G5-P2 operator opt-in and physical dormant calibration**. See [current handoff](docs/CHAT_HANDOFF.md) for binary identity, command, expected results and limits. Positive bounded observer calibration and service endpoint discovery remain deferred per the standing agreement.
+G5K CI PASS and **G5-P2 physical PASS** on `ppp0` and `wgc1`. The next dependency is the offline design for bounded positive packet observation and separately scoped operator approval. See [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) for the exact evidence and current gate.
 
 ---
 

@@ -1,18 +1,14 @@
 # Merlin Nexus — current resumable engineering cursor
 
-## G5K STABLE in CI / G5-P2 pending
+## G5K STABLE in CI / G5-P2 physical PASS
 
 Technical SHA e409cad7f07f40c93c8f8739b234c1cca8c1422d, named branch work/g5k-dormant, PREPARED 06fd6cbb42864c013006d44fc62c685455545187. [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648), job 141212508561, passed vet, normal/race tests, plan, static linux/arm64 build, verifier and upload. [Artifact 15294323027](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648/artifacts/15294323027), 1456356 bytes, uploaded ZIP SHA-256 sha256:53f112696d8654a6b19a7a85a84f6f25df3542195566811a524df4689bedd786. Verified binary SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 from the exact CI job. The operator uses the binary digest once after transfer.
 
 Independent check of the downloaded GitHub artifact ZIP passed the repository verifier: archive digest matches the uploaded digest above, binary digest matches the job output, 3,604,632 bytes, static Linux ARM64 ELF. Local emulated ARM64 CLI also rejected three invalid invocations before the diagnostic. Main integration 41e074c0dd6e4b0d968c2506733fe745e88fdc92 differs from the validated candidate in seven Markdown files only. Its automatic [main CI 46222108432](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46222108432) also completed SUCCESS, job 141218921947, all steps green, artifact 15294603653, uploaded digest sha256:17743628a5b0c80a0e8bef64cbf9f0b64a55b8872940a72990ff6bd854a4a3f6, binary SHA-256 dde94892ef4271f7890831a57755ded000bd3c9d11321f419ba7638b977405c3. The binaries embed their own commit. Keep using the independently downloaded candidate artifact above for this G5-P2 procedure.
 
-Operator decision pending. For G5-P2 only, copy the extracted nexus executable into a fresh private /tmp/nexus-g5p2-e409cad directory on the router. After opt-in, from that directory run once:
+## Verified G5-P2 physical evidence
 
-~~~sh
-( printf '%s  nexus\n' '3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45' | sha256sum -c - && chmod 700 nexus && ./nexus r4-dormant-calibration --confirm ); printf 'diagnostic_exit=%s\n' "$?"
-~~~
-
-Return checksum verdict, two JSON fields and exit. Both verified plus exit 0 establishes dormant filter identity, lock and zero initial TPACKET_V1 counters against the named interface indices. Any other outcome remains incomplete. Independent results preserve a verified path on partial failure. No active packet subscription, transmission, marked pilot or policy change. Before/after identity samples cannot exclude transient reuse. Active packet/stop evidence remains separately gated.
+Operator terminal export checked on 2026-11-29 BRT. SHA-256 3418127e1f3de427649b110437453cb33c9c8ab74657f762672317a4782f1a45 for artifact 15294323027 / e409cad7f07f40c93c8f8739b234c1cca8c1422d, `nexus: OK`, `ppp0: verified`, `wgc1: verified`, `diagnostic_exit=0`. G5-P2 physically PASS. The physical result covers the exact locked filter and its readback, zero initial TPACKET_V1 counters on fresh unbound protocol-zero sockets, successful close and the interface identity read before and after each check.
 
 Local Go 1.23.12 targeted tests and race checks passed, including AF_UNIX filter-lock tests. Two positive AF_PACKET cases skipped for unavailable capability in Work. Linux ARMv7 emulation passed the unsupported-platform test. Exploratory i386 runtime and JS/Wasm full-package checks were unavailable. See [previous cursor](https://github.com/Allukardh/Merlin-Nexus/blob/e22bc6aa9cf391030544fb2ca4d90a276166517b/docs/CHAT_HANDOFF.md) for development checkpoints and prior job identity.
 
@@ -37,7 +33,9 @@ G5G/H: exact fixed Cloudflare IPv6 TCP/443 tuple, native index and protocol chec
 
 G5 ownership: separate boot-bound retained guard ledger and shape inspection; no adopted uncertain add, no general release/recovery, ordinary control lock blocked by pilot record. G4 marked native interlock remains. Existing abortive close mitigation is not proof of packet quiescence. Collision semantics, positive route/prohibit proof, durable session integration and retained guard lifetime/release are separate gates. Do not enable marked path solely because observer exists.
 
-Then, contingent on physical dormant calibration, design narrow positive expected packet evidence for actual interface layout and outgoing/incoming metadata, statistics and stop semantics. Active reception and any test traffic need separate explicit approval; plan only until then. No marked pilot or production. If hardware evidence is the only blocker, make a clean handoff instead of generating speculative layers. Reuse approved independent work if genuinely useful; do not add complexity solely to keep Work busy.
+## PREPARED — bounded positive packet observation design
+
+Base b6473b82280324bf8d1c8da3ea3c35d4a22394b7. First action after recording the physical result is to review the private G5J adapter/controller and R3 path evidence, then propose one bounded positive test with path identity, outgoing/incoming metadata, final statistics and stop evidence. Offline design only. Active reception and test traffic require specific operator approval. Marked native interlock and production remain closed.
 
 ## Deferred highest-priority quality evolution
 
