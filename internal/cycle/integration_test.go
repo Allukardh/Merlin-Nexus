@@ -73,11 +73,17 @@ func (k *fullKernel)firewall(bin string,a []string)(string,error){
  if len(a)<3||a[0]!="-t"{return "",errors.New("invalid table command")}
  f:=k.tables[bin+"/"+a[1]];if f==nil{return "",errors.New("unknown table")};a=a[2:]
  if a[0]=="-S"{
-  out:="-P "+f.parent+" ACCEPT\n";var keys []string
+  var out strings.Builder
+  out.WriteString("-P ");out.WriteString(f.parent);out.WriteString(" ACCEPT\n")
+  keys:=make([]string,0,len(f.chains))
   for key:=range f.chains{keys=append(keys,key)};sort.Strings(keys)
-  for _,key:=range keys{if key!=f.parent{out+="-N "+key+"\n"}}
-  for _,key:=range keys{for _,row:=range f.chains[key]{out+="-A "+key+" "+strings.Join(row," ")+"\n"}}
-  return out,nil
+  for _,key:=range keys{if key!=f.parent{out.WriteString("-N ");out.WriteString(key);out.WriteByte('\n')}}
+  for _,key:=range keys{for _,row:=range f.chains[key]{
+   out.WriteString("-A ");out.WriteString(key);out.WriteByte(' ')
+   for i,arg:=range row{if i>0{out.WriteByte(' ')};out.WriteString(arg)}
+   out.WriteByte('\n')
+  }}
+  return out.String(),nil
  }
  k.writes++
  if len(a)<2{return "",errors.New("missing chain")}
