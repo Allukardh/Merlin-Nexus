@@ -33,23 +33,13 @@ G5G/H: exact fixed Cloudflare IPv6 TCP/443 tuple, native index and protocol chec
 
 G5 ownership: separate boot-bound retained guard ledger and shape inspection; no adopted uncertain add, no general release/recovery, ordinary control lock blocked by pilot record. G4 marked native interlock remains. Existing abortive close mitigation is not proof of packet quiescence. Collision semantics, positive route/prohibit proof, durable session integration and retained guard lifetime/release are separate gates. Do not enable marked path solely because observer exists.
 
-## G5-P3 — candidate verified, approved physical run pending
+## G5-P3 — physical preflight stopped; PREPARED passive diagnosis
 
-Candidate [c3a53d69c50fe3cf0016070a931e4abfc92e17f4](https://github.com/Allukardh/Merlin-Nexus/tree/c3a53d69c50fe3cf0016070a931e4abfc92e17f4) on `work/g5p3-observer`, based on 08a4ccfcd514383b3e3024a71e4372ec0497f3db. Exact [CI 46225809258](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46225809258) / job 141230492440 passed vet, full normal and race tests, offline plan, static Linux ARM64 build, verifier and upload. [Artifact 15296881000](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46225809258/artifacts/15296881000) was independently downloaded and verified against GitHub's ZIP SHA-256 75430f4b5c30733b157ac73e0ba6dd472b43a3f29262be253c8c21b3977cf95c. Executable SHA-256 ec1a1a6346b635bc6c3c005392e78d545aa474c90def6ebb5c390eacb7fdff48, 3604632 bytes. Local focused normal and race tests passed. The local ARMv7 fallback cross-build passed. Physical socket and capture behavior remain to be measured. Candidate remains on its named ref during physical validation.
+The 2026-11-29 BRT operator export confirms SHA-256 ec1a1a6346b635bc6c3c005392e78d545aa474c90def6ebb5c390eacb7fdff48, `nexus: OK`, `issue: unmarked_route_unverified`, `connect_invoked: false`, `connected: false`, `complete: false`, all five packet counters zero, `stats_verified: false` and `diagnostic_exit=2`. Code exits at its first preflight, before opening either TCP or packet socket. The bundled issue covers address inventory, source eligibility, command/output failure, route device/mark/source checks and deadline. The router result cannot distinguish them. G5-P3 positive reception and stop acceptance remain open. This operator trial is exhausted. G5-P2 physical PASS remains.
 
-Using WinSCP, transfer the extracted `nexus` to a fresh private `/tmp/nexus-g5p3-c3a53d6` directory. Run the approved single trial as the router operator.
+Exact technical candidate [c3a53d6](https://github.com/Allukardh/Merlin-Nexus/tree/c3a53d69c50fe3cf0016070a931e4abfc92e17f4), prior [CI 46225809258](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46225809258), archive 15296881000 and original command in the [immutable prior handoff](https://github.com/Allukardh/Merlin-Nexus/blob/01dc1dc662e062cbea9b0834f577e61a36335bcc/docs/CHAT_HANDOFF.md). Preserve that branch and artifact as the original evidence.
 
-~~~sh
-(
-  cd /tmp/nexus-g5p3-c3a53d6 &&
-  printf '%s  nexus\n' 'ec1a1a6346b635bc6c3c005392e78d545aa474c90def6ebb5c390eacb7fdff48' | sha256sum -c - &&
-  chmod 700 nexus &&
-  ./nexus r4-observer-calibration --confirm
-)
-printf 'diagnostic_exit=%s\n' "$?"
-~~~
-
-Return the checksum verdict, JSON and exit code. Acceptance requires `complete: true`, `connected: true`, positive outgoing SYN and incoming SYN+ACK counts, verified statistics, zero drops, matching observed/kernel counts and exit 0. An unverified route exits without invoking TCP. Other incomplete outcomes require review before any rerun.
+PREPARED on main 01dc1dc662e062cbea9b0834f577e61a36335bcc and technical base c3a53d69c50fe3cf0016070a931e4abfc92e17f4. Operator requested independent offline work. First action is to extract the existing unmarked route preflight into a reusable strict read-only diagnostic and test which classifications are justified. Verify a pinned candidate and provide a passive-only operator step after offline work. No repeat handshake, marking or policy modifications from this result. Keep the exact before-connect route check for any future authorized active calibration.
 
 Start with one positively observable transaction on wgc1. R3 recorded successful tunnel TCP in the marked path and WAN timeouts. It does not establish that an unmarked wgc1 connection will work. Operator approved this scope on 2026-11-29 BRT. PREPARED at 7e342557f34401f4dbd19a7b87fd8389aa928e94. Implement the read-only route and exact socket gate before the one-path observer CLI. Preserve the candidate on a named remote ref before cumulative CI. Before any connect, require a read-only check of the existing unmarked, output-device-scoped native route, an eligible source address, stable interface identity and exact TCP socket state with mark zero and device binding verified. Keep that socket open after reserving its local port so the immutable filter encodes its actual IPv6 tuple. Reject ambiguous source or route, identity drift, failed readback and any need for route, mark or firewall changes. If the unmarked route cannot be established, stop before traffic and revisit the experiment. The first trial has no WAN fallback.
 
@@ -61,7 +51,7 @@ Approved operator scope is one outbound IPv6 TCP handshake from the router on wg
 | Stop and accounting | Read back the new socket subscription and original interface/filter after stop. Drain until an empty nonblocking read. Final TPACKET_V1 counters must match the accepted record count with zero drops. Require successful closes and no incomplete stage. |
 | Scope of result | Publish only direction/flag counts and closed stage outcomes. This checks the stop transition and accounting in this trial. A separate test with a subsequently generated positive control would be needed to establish rejection of new matching arrivals after stop. Zero matching observations on any other interface establish nothing about leakage. |
 
-A timeout, absent SYN+ACK, loss, wrong metadata, changed interface or incomplete drain remains incomplete. A prior observation can remain useful on partial failure. Firmware index replacement between samples, header transformations and offload are residual limitations. Physical ppp0 packet observation and marked/native pilot admission remain separate gates. The exact candidate and command are pinned above.
+A timeout, absent SYN+ACK, loss, wrong metadata, changed interface or incomplete drain remains incomplete. A prior observation can remain useful on partial failure. Firmware index replacement between samples, header transformations and offload are residual limitations. Physical ppp0 packet observation and marked/native pilot admission remain separate gates. The original candidate and command are retained in the previous handoff.
 
 ## Deferred highest-priority quality evolution
 
