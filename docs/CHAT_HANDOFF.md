@@ -59,6 +59,10 @@ Candidate [06a42293d5f57ae1831875d2049041d2d415015f](https://github.com/Allukard
 
 Local focused normal tests, ten race repetitions, package vet and static ARM64 test compilation passed. Exact [CI 46288806574](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46288806574) / job 141427460961 passed full vet/normal/race, plan, static ARM64 build, verifier and archive upload. [Artifact 15320929359](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46288806574/artifacts/15320929359) independently downloaded and verified. Archive SHA-256 b7c558d5e04682d3232299b1bd29ed5286b5d0233594d6f4759b4d89f2a0cc96, executable SHA-256 3d804a7a81a07c582b675d13ecefd879c21af91262d1c83b0392533d0e5d8e32, 3604632 bytes. The code is held on the named candidate branch with CI complete. It has no callable router entry. **First unfinished gate** is a native-compatible evidence contract for independent lookup retirement and the associated review of cached or queued traffic and mark preservation. Keep the mark admission interlock until those safety conditions have evidence.
 
+
+
+**PREPARED for lookup retirement evidence.** Main base 59dcec884402ba22ab43e23e268f5c9a36ff4684, technical candidate 06a42293d5f57ae1831875d2049041d2d415015f, CI 46288806574. Derive the limits of native evidence for cached/queued TCP and mark preservation. Keep the current marked interlock. Verify the candidate and use physically recorded facts plus pinned kernel sources. Improve the offline contract only where the evidence supports it. No new router scope.
+
 ### Guarded pilot lifecycle and evidence boundary
 
 | Decision point | Required evidence | Modeled outcome |
