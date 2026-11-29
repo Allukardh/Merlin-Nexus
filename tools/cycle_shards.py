@@ -9,7 +9,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-SHARDS = 4
+SHARDS = 8
 PACKAGE = "github.com/Allukardh/Merlin-Nexus/internal/cycle"
 NAME = re.compile(r"(?:Test|Example|Fuzz)[A-Za-z0-9_]*\Z")
 # Exact profile CI 46306793722, race top-level durations. New or unlisted
@@ -68,7 +68,7 @@ def parse_list(lines):
 
 
 def make_plan(names, count=SHARDS):
-    if len(names) < count or len(set(names)) != len(names) or any(not NAME.fullmatch(n) for n in names):
+    if not isinstance(count, int) or count < 1 or len(names) < count or len(set(names)) != len(names) or any(not NAME.fullmatch(n) for n in names):
         raise ValueError("invalid test inventory")
     groups = [[] for _ in range(count)]
     costs = [0.0] * count
