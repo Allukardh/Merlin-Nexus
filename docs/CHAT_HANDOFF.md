@@ -73,6 +73,12 @@ Source review at upstream Linux `v4.19.183` (not the installed vendor binary): [
 
 Retirement evidence on the ASUS remains unproven. Next offline design question is whether an independently verified egress restriction can cover the exact pilot packets under cached routing and mark transformation, including firmware acceleration and final egress, without expanding the existing marked pilot scope. A new rule shape or another empty sample is not sufficient. If no such evidence is available, keep lookup and guards retained under durable ownership and treat any reboot or physical operation as separately scoped. Keep the G4 interlock.
 
+#### Egress restriction feasibility on the observed firmware
+
+Pinned the [Merlin 3006.102.9 source tag](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/tree/69838e4a60564e5550e97f11d8a8cf2c6260c4f0) and read its [RT-AX88U Pro target configuration](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/blob/69838e4a60564e5550e97f11d8a8cf2c6260c4f0/release/src-rt-5.04behnd.4916/targets/94912GW/94912GW.RT-AX88U_PRO#L395-L426). The source enables IPv6 Flow Cache support and declares the Runner acceleration module. Build flags alone do not establish the running feature state or whether this exact locally generated flow traverses and stays in the software hooks. The previous real-router inventory proves IPv6 mangle/filter tables were present. That fact does not establish which path a queued skb or an offloaded flow takes.
+
+A tuple-scoped wrong-egress deny in the software path would address route-cache or mark changes only for packets that preserve the matched tuple and actually traverse that hook after the deny is installed. It would need positive evidence for the routed and denied controls, stability before socket creation and throughout retirement, address/port transformations and applicable acceleration paths. A packet that has already passed a hook or a cached/offloaded path cannot be accounted for by a new rule's empty counter. A later drain snapshot, an opaque acceleration toggle and a synthetic route result cannot supply that missing evidence. No new live filter, accelerator change or candidate binary was scheduled. Maintain durable retained state whenever native retirement cannot be established. Any future physical trial remains separate and needs a scope review.
+
 ### Guarded pilot lifecycle and evidence boundary
 
 | Decision point | Required evidence | Modeled outcome |
