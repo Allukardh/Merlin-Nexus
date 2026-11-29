@@ -1,8 +1,8 @@
 # Merlin Nexus — current handoff
 
-## Current resume cursor — IN PROGRESS
+## Current resume cursor — AWAITING PHYSICAL EVIDENCE
 
-CI optimization STABLE. Native listing `3315214a` full CI SUCCESS. Latest passive diagnostic candidate `b6786ae7` on `work/g5-integrated`, CI 46322262064 in progress. Main holds G5K/optimized CI, not candidate. Read latest IN PROGRESS section at end first.
+CI optimization STABLE. Passive diagnostic `b6786ae7` full CI SUCCESS (46322262064). Awaiting operator G5-P4 passive JSON and exit status; exact binary and one-shot procedure at end. No further native admission, no speculative changes. Main holds G5K/optimized CI, candidate preserved.
 
 ## Closed offline stage
 
@@ -106,3 +106,18 @@ Exact 3315214a9e03eec03d6bf0272f5ac1ab0f546b3a CI 46321514141 all 12 jobs SUCCES
 
 ## IN PROGRESS — confirmed passive firewall diagnostic and CI stacking clarification
 Operator corrected voice transcription: 'seis' meant C-I, not six stages. No numeric batch limit or target was requested. Use faster GitHub Actions to validate useful independent batches concurrently where warranted; preserve checkpoints, dependencies and safety gates; no duplicate dispatch, no unverified promotion, no promise of background Chat work. Earlier PREPARED interpretation superseded. Candidate b6786ae78fba9906c4d409132172e2b5a1ca17dd parent 3315214a9e03eec03d6bf0272f5ac1ab0f546b3a tree 7d111deef5afc65f2692dccbd03e7a4b0fff99fd, ref readback verified. Ten paths: cmd/nexus/main.go and pilot_firewall_test.go; measureproof pilot_capability_linux/other.go, pilot_firewall_report.go/test.go, pilot_guard_firewall.go; systemio r4_pilot.go/test.go; G5_GUARD_OWNERSHIP.md. Confirmed diagnostic r4-pilot-firewall --confirm; fixed read /proc/net/ip6_tables_matches before/after existing stable collector, output policy/count/security status and registered tcp/comment labels only; partial results fail overall when unstable or missing read; absence is observation, not proof of unsupported module. No raw rules, addresses, fingerprints, extension probe or installation, socket, journal, mutation, native admission. Existing fixed CLI confirmation and unsupported platform behavior. Tests for parser bounds/grammar, redaction, partial/drift/cancel, allowlist and CLI. CI 46322262064 in progress, no green claim or local tests. Previous exact CI 46321514141 SUCCESS 254s, artifact 15333819445, ZIP digest 5b53c431e37555d8b23f595891883658cf4b5326741ccdf3db16929bda432d5c, binary 9798fa0c658434e86a2ceba0062a8cc7b5c553e70526bd66f1cb39657f4ee25f and revision verified job 141531624632, no independent archive download. Next verify exact new CI/artifact, then give operator minimal separate passive physical opt-in with actual binary hash and isolated directory. Counts cannot resolve semantics of nonempty OUTPUT; registration does not establish userspace extension availability or effective egress; additional evidence may be needed. No old battery repeats, no router action now. Do not create speculative dependency layers merely to fill CI wait.
+
+## STABLE candidate / AWAITING PHYSICAL EVIDENCE — G5-P4 passive firewall listing and registration
+Exact b6786ae78fba9906c4d409132172e2b5a1ca17dd CI 46322262064 all 12 jobs SUCCESS, 271s. Artifact [15335045715](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46322262064/artifacts/15335045715), nexus-linux-arm64-offline-preview, nonexpired, 1463277 bytes, uploaded ZIP digest b1caf56a6382c5f913cfad131ea81e8744ba43495bfb1b5f2d80a753680cf7c8. Exact binary SHA256 46562fe2438333a80fdf05795016d54bf18f99f4ae3dbc5e34c341af3250c3cd and vcs.revision verified in job 141534073314; archive not independently downloaded. Main before checkpoint 36a40305. Release only for operator's separate passive opt-in; no native marked gate change. Transfer only extracted nexus into a new isolated /tmp/nexus-g5p4-b6786ae/ via WinSCP, not existing control root. One destination hash check before chmod and one invocation. Suggested shell after transfer:
+```sh
+(
+  cd /tmp/nexus-g5p4-b6786ae || exit 1
+  printf '%s  %s\n' '46562fe2438333a80fdf05795016d54bf18f99f4ae3dbc5e34c341af3250c3cd' nexus | sha256sum -c - || exit 1
+  chmod 700 nexus || exit 1
+  ./nexus r4-pilot-firewall --confirm
+  rc=$?
+  printf 'diagnostic_exit=%s\n' "$rc"
+  exit "$rc"
+)
+```
+Return actual terminal JSON and exit status, including nonzero. No new TCP/AF_PACKET socket, no packet capture, no mutation of rules or controller state, no deliberate loading of unlisted tables/extensions, no installation or reboot; only temporary preview file and mode change. Existing command subprocesses read listings; table inventory precheck cannot exclude external unload races. G5-P0/P1/P2 complete; P3 retired. Report stable listing and matches separately; missing registration is not unsupported, registration is not proof of userspace module/revision or insertion support. Output policy/count does not establish semantics of nonempty OUTPUT, traversal, baseline reconstruction, egress or continuity; determine next concrete evidence from actual result. Do not invent a rule grammar, fingerprint or ownership token. New physical evidence is material now, no independent useful technical batch identified that would not presuppose it; avoid additional speculative layers or duplicate CI to fill waiting. No physical execution by assistant. Operator corrected 'seis' to CI, standing concurrent validation autonomy added to WORKING_AGREEMENT.md. No fixed numeric quota, no weakening gates, no asynchronous Chat promise.
