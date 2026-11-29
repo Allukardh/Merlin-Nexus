@@ -1,3 +1,9 @@
+# Status — current engineering state (2026-11-28 BRT)
+
+**G5I/G5J CI PASS; G5-P0/P1 physical PASS; production CLOSED.** Technical ref ea04f97f48fe431e82e8a9eeff861fa313400435; [CI 46215273121](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46215273121) all steps successful; artifact 15292181262. Exact hash and evidence: [current handoff](docs/CHAT_HANDOFF.md). No unpublished candidate outstanding. Next proposed G5K/G5-P2 dormant locked filter/statistics calibration, no active packet capture, no marked measurement, no production. F0–F4 and legacy retirement M0–M5 complete, R1–R3 physically passed within scope; WAN TCP IPv6 reachability unresolved. Current evidence overrides historical headings below. Work handoff governed by START_HERE and continuity standard. Old history retained below; read selectively.
+
+---
+
 # Status — 2026-11-26 evening
 
 **Phase 2 integrated backend simulated PASS; production gate CLOSED.** Nexus 0.1.0-dev remains a preview. No installation, physical tests, old addon removal or kill-switch changes. MWG6 considered complete and DNS resolved per operator; preserve current production setup until migration. AVP-vNext historically paused. Original refs and succession notices in docs/PROVENANCE.md and CHAT_HANDOFF.md.
@@ -792,3 +798,7 @@ G5J private synchronous controller prepares both sockets before either activatio
 
 ## G5I/G5J exact publication gate
 Technical ref ea04f97f48fe431e82e8a9eeff861fa313400435 confirmed main; exact CI 46215273121 https://github.com/Allukardh/Merlin-Nexus/actions/runs/46215273121 in_progress, no conclusion/artifact verified. First verify CI/artifact, then prepare scoped calibration of dormant filter/stats and distinct bounded observer reception, no reuse of old binary, no redundant physical tests. No new capture or marked execution. Docs-only checkpoint.
+
+
+## 2026-11-28 — G5I/G5J CI confirmed; Work migration checkpoint
+Technical ea04f97f48fe431e82e8a9eeff861fa313400435, CI 46215273121 completed SUCCESS all steps, artifact 15292181262 present, non-expired at inspection. Job 141197840862 reports exact executable SHA-256 f991c87b642f522123b4580e447875fcbf4cb842feb348cd39f8994e7291b147, 3604632 bytes, static Linux ARM64 and exact clean VCS metadata. Uploaded ZIP SHA-256 4732cecec2c3dce15692ab6e87127148e2c1d07e9fc1902116a99bc5876bcccf, 1448886 bytes; archive not independently downloaded. Prior checkpoint 70f38369ef1f4c10f2e57b83ba4870e0f3515b7d only docs after code. G5I/G5J private native window code is validated in CI, not physically exercised. G5-P0/P1 physical PASS unchanged. Current handoff compacted with pinned historical links and Work/credit-resilient checkpoints. Next proposed dormant calibration entry, actual positive AF_PACKET lock/stats still pending, no capture or marked native execution authorized. No technical change, no new physical action, no CI duplicate. See START_HERE and CHAT_HANDOFF for exact state and first atomic action.
