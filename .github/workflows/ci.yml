@@ -25,7 +25,57 @@ on:
 permissions:
   contents: read
 jobs:
+  tests:
+    name: Tests (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, race]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.mod
+      - name: Run complete suite and profile cycle
+        shell: bash
+        env:
+          TEST_MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          flags=(-count=1)
+          if [[ "$TEST_MODE" == race ]]; then
+            flags+=(-race -timeout=25m)
+          fi
+          # go test runs each package in its own process. Split cycle out
+          # only to obtain a package-local profile; all other packages run.
+          go list ./... > "$RUNNER_TEMP/nexus-packages.txt"
+          cycle="$(go list ./internal/cycle)"
+          grep -Fx "$cycle" "$RUNNER_TEMP/nexus-packages.txt" >/dev/null
+          mapfile -t others < <(grep -Fxv "$cycle" "$RUNNER_TEMP/nexus-packages.txt")
+          test "${#others[@]}" -gt 0
+          echo "Cycle package: $cycle; other packages: ${#others[@]}"
+          go test "${flags[@]}" "${others[@]}"
+          profile="$RUNNER_TEMP/nexus-cycle-$TEST_MODE"
+          status=0
+          go test "${flags[@]}" -json -cpuprofile "$profile.cpu" -memprofile "$profile.mem" -o "$profile.test" ./internal/cycle > "$profile.jsonl" || status=$?
+          python3 tools/report_cycle_timing.py "$profile.jsonl" || exit 1
+          if [[ "$status" != 0 ]]; then
+            cat "$profile.jsonl"
+            exit "$status"
+          fi
+          echo 'CPU profile (flat)'
+          go tool pprof -top -nodecount=35 "$profile.test" "$profile.cpu"
+          echo 'CPU profile (cumulative)'
+          go tool pprof -top -cum -nodecount=35 "$profile.test" "$profile.cpu"
+          echo 'Allocation profile'
+          go tool pprof -top -alloc_space -nodecount=35 "$profile.test" "$profile.mem"
   verify:
+    # The offline artifact remains gated by both full test modes.
+    needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -33,15 +83,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          # This standard-library-only module has go.mod but no go.sum.
           cache: true
           cache-dependency-path: go.mod
       - run: go vet ./...
-      # Reuse compilation caches, not previous test outcomes.
-      - run: go test -count=1 ./...
-      # The cumulative simulator suite can exceed Go\'s default 10m
-      # package timeout under race instrumentation. Keep every test.
-      - run: go test -race -count=1 -timeout=25m ./...
       - run: go run ./cmd/nexus plan --input testdata/example-plan.json
       - name: Build offline ARM64 preview
         run: |
