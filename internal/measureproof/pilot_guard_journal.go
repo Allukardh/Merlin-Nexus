@@ -119,7 +119,13 @@ func (f guardJournalFile) loadGuard() (*guardJournalRecord, error) {
 }
 
 func (f guardJournalFile) replaceGuard(old *guardJournalRecord, next guardJournalRecord) error {
-	if !legalGuardJournalChange(old, next) {
+		return f.replaceGuardWith(old, next, f.write)
+}
+
+// The private writer seam models uncertain completion; callers must stop on
+// any error, not retry a journal mutation based on a subsequent read.
+func (f guardJournalFile) replaceGuardWith(old *guardJournalRecord, next guardJournalRecord, write func(string) error) error {
+	if write == nil || !legalGuardJournalChange(old, next) {
 		return errRuleOwnership
 	}
 	if old == nil {
@@ -134,7 +140,7 @@ func (f guardJournalFile) replaceGuard(old *guardJournalRecord, next guardJourna
 			return errRuleOwnership
 		}
 	}
-	return f.write(encodeGuardJournal(next))
+	return write(encodeGuardJournal(next))
 }
 
 type guardObservedShape uint8
@@ -159,30 +165,59 @@ const (
 	guardPendingRetained guardPendingClass = "guard_retained_shape_observed"
 )
 
-// Observation is independently acquired (never populated from the journal).
-// Exact means tuple, token, rule, hook and position all match the observed
-// runtime shape; it does not mean uninterrupted protection or ownership.
+// Query identity lives in the journal, not the observation. The observer
+// independently enumerates the effective hook and scope, including rules
+// matching the intended semantics anywhere in that hook. The slot is the
+// expected insertion position (or observed exact position if present).
+// An absent rule has no observed tuple, token or rule digest.
 type guardPendingObservation struct {
 	marker runlock.MeasurementMarkerState
-	identity guardJournalRecord
+	boot string
+	baseline [32]byte
+	index uint32
+	hook [32]byte
+	position uint32
+	complete bool
+	// Exact means one matching rule, no conflicting/duplicate rule; Other
+	// covers conflicting, ambiguous or displaced rules. This must come
+	// from complete independent enumeration, not a single matched row.
 	rpdb pilotShape
 	guard guardObservedShape
+	matches uint32
+	local, target netip.AddrPort
+	rule, token [32]byte
+}
+
+func (o guardPendingObservation) matchesScope(r guardJournalRecord) bool {
+	return o.boot == r.scope.boot && o.baseline == r.scope.baseline &&
+		o.index == r.scope.index && o.hook == r.hook && o.position == r.position
+}
+
+func (o guardPendingObservation) matchesShape(r guardJournalRecord) bool {
+	switch o.guard {
+	case guardShapeAbsent:
+		return o.matches == 0 && o.local == (netip.AddrPort{}) && o.target == (netip.AddrPort{}) &&
+			o.rule == ([32]byte{}) && o.token == ([32]byte{})
+	case guardShapeExact:
+		return o.matches == 1 && o.local == r.scope.local && o.target == r.scope.target &&
+			o.rule == r.rule && o.token == r.token
+	default:
+		return false
+	}
 }
 
 // Pure read-only classification. No class confers a recovery capability,
 // even if both sides of an interrupted install show the expected shape.
 func classifyGuardPending(r guardJournalRecord, o guardPendingObservation) guardPendingClass {
 	if !r.valid() || (o.marker != runlock.MarkerAbsent && o.marker != runlock.MarkerPresent) ||
-		o.guard == guardShapeUnknown || o.guard > guardShapeOther || o.rpdb == pilotUnknown {
+		!o.complete || o.guard == guardShapeUnknown || o.guard > guardShapeOther ||
+		o.rpdb == pilotUnknown || o.rpdb > pilotActive {
 		return guardPendingInvalid
 	}
 	if o.marker == runlock.MarkerAbsent {
 		return guardPendingOrphan
 	}
-	// The observed phase has no authority; compare only identity.
-	seen := o.identity
-	seen.phase = r.phase
-	if seen != r || o.guard == guardShapeOther {
+	if !o.matchesScope(r) || !o.matchesShape(r) {
 		return guardPendingMismatch
 	}
 	if r.phase == guardAdding && o.rpdb == pilotActive &&
