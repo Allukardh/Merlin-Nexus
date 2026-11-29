@@ -59,6 +59,18 @@ Candidate [06a42293d5f57ae1831875d2049041d2d415015f](https://github.com/Allukard
 
 Local focused tests passed. Exact cumulative [CI 46288806574](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46288806574) started. Next verify exact CI and record what the required independent retirement proof would entail. The offline fixture's packet-stop evidence is not evidence that TCP or the wire is quiescent.
 
+### Guarded pilot lifecycle and evidence boundary
+
+| Decision point | Required evidence | Modeled outcome |
+| --- | --- | --- |
+| Before staging | Fresh fixed-cell baseline, separate WAN and tunnel sources, exact native RPDB shape, no prior journal, exclusive lock and exclusion marker supplied by the caller | Stage the two exact guards before attempting the lookup add. Keep an uncertain add in its write-ahead phase. |
+| Before admitting TCP | Guards previously yielded explicit kernel prohibition for the base and low-bit marks. Active lookup and boot match the durable record before and after the checks. Mark-zero WAN is unchanged. Base mark selects the same wgc1 source with and without output-interface binding. The low-bit variant is explicitly prohibited. Trusted trial has armed its observer. | The callback grants admission once. Missing or changed results prevent admission. |
+| After observer setup or a denied admission | Trusted synchronous trial did not begin TCP, and the journal/shape still support safe deletion of the owned lookup | Attempt lookup retirement with the same lock and a fresh cleanup budget. Re-prove the pair and unchanged WAN. |
+| After granting admission | Trusted socket owner can account for the only attempt and its cleanup. Independent retirement evidence is required before the coordinator invokes any lookup deletion. | If the evidence is missing, preserve the lookup, guards and ownership record. A confirmed retirement preserves the guards and durable pending state. |
+| After deleting the lookup | Exact guard-only shape plus fresh successful prohibition and unmarked WAN checks | Report retained only after verification. An uncertain delete or failed post-check stays in the deleting phase. |
+
+The test port provides the independent retirement result deliberately. It has no native caller. A future native retirement proof must address cached or queued TCP, mark preservation and firmware drift, separately from a clean packet-observer drain. The lab's positive-control receiver validates the filter's stop transition on that guest only. Closing a descriptor, elapsed time, a successful handshake and zero observed packets each lack the evidence needed to clear this gate. Keep guard removal and reboot scope separate. Preserve independent checks for control-lock admission and native mark collision. The next work is to derive a bounded native-compatible evidence contract without changing the G4 marked interlock, using R3's already measured lookup behavior and limiting future physical checks to unresolved observations.
+
 ## Offline Linux WireGuard evidence
 
 QEMU 10.0.13, Alpine Linux 6.18.65-0-virt, x86-64, VM with no external NIC and no default route. Two private namespaces use a veth underlay and real WireGuard links. The fixed destination was assigned to the private peer inside that VM. Work's host blocked AF_NETLINK/AF_PACKET even inside a user namespace, so the guest was used to exercise the real kernel interfaces without changing the host network. Compared source against both published candidates before compiling static local x86-64 executables.
