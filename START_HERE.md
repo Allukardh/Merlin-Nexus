@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — operator-prioritized CI cycle performance optimization.** Four-shard `cc00e404` CI 46309333816 SUCCESS 414s; eight-shard `f83630f6` CI 46317096775 SUCCESS 286s, identical 244/379 events, zero skips/fails. Eight runners now balance normal 216.064s vs longest race shard 195.218s. New test-only fixture candidate `bf95653b` on `work/ci-cycle-performance` CI 46318065816 queued, keeps eight shards, reduces measured fullKernel.firewall listing allocations and adds differential equivalence test. Verify exact CI, 245 top-level/383 total events expected, compare timings/artifact. Then consolidate verified workflow, fixture and final doc in main preserving G5K; no more race-only shards absent evidence. G5 `d6c4ee45` full CI SUCCESS preserved; resume after optimization. No router action. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — CI optimization consolidated; exact main validation pending.** Eight-shard fixture candidate `bf95653b` CI 46318065816 SUCCESS in 268s, 245 top-level/383 total events, zero skips; normal cycle 215.783s, longest race 191.758s. Selected eight race runners with complete unsharded normal and optional additional full cycle race. Performance-only overlay onto main; see [CI_CYCLE_PERFORMANCE.md](docs/CI_CYCLE_PERFORMANCE.md). Verify exact new main CI/artifact before calling optimization complete. G5 `d6c4ee45` remains validated and preserved on `work/g5-guard-ownership`; resume G5 once main optimization validated, reconcile divergent files and preserve G5K. No router action. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 

@@ -22,10 +22,16 @@ on:
       - 'STATUS.md'
       - 'docs/**/*.md'
   workflow_dispatch:
+    inputs:
+      full_cycle_race:
+        description: 'Also run cycle unsharded under race (cross-test process check)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  verify:
+  normal:
+    name: Full normal tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -33,15 +39,98 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          # This standard-library-only module has go.mod but no go.sum.
+          cache: true
+          cache-dependency-path: go.mod
+      - run: go test -count=1 ./...
+  race_other:
+    name: Race (all other packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.mod
+      - name: Run every non-cycle package under race
+        shell: bash
+        run: |
+          set -euo pipefail
+          go list ./... > "$RUNNER_TEMP/nexus-packages.txt"
+          cycle="$(go list ./internal/cycle)"
+          grep -Fx "$cycle" "$RUNNER_TEMP/nexus-packages.txt" >/dev/null
+          mapfile -t others < <(grep -Fxv "$cycle" "$RUNNER_TEMP/nexus-packages.txt")
+          test "${#others[@]}" -gt 0
+          go test -race -count=1 -timeout=25m "${others[@]}"
+      - name: Optional additional unsharded race check
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_cycle_race }}
+        run: go test -race -count=1 -timeout=25m ./internal/cycle
+  cycle_plan:
+    name: Discover and balance all cycle race tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.mod
+      - run: python3 -m unittest discover -s tools -p test_cycle_shards.py
+      - name: Generate exact partition
+        id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -race -list '^(Test|Example|Fuzz)' ./internal/cycle > "$RUNNER_TEMP/cycle-list.txt"
+          python3 tools/cycle_shards.py plan "$RUNNER_TEMP/cycle-list.txt" "$GITHUB_OUTPUT"
+  cycle_race:
+    name: Cycle race (shard ${{ matrix.shard }})
+    needs: cycle_plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.cycle_plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.mod
+      - name: Run and verify complete assigned test trees
+        shell: bash
+        env:
+          EXPECTED: ${{ toJSON(matrix.tests) }}
+          PATTERN: ${{ matrix.pattern }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/cycle-race.jsonl"
+          status=0
+          go test -race -count=1 -timeout=25m -json -run "$PATTERN" ./internal/cycle > "$log" || status=$?
+          if [[ "$status" != 0 ]]; then
+            cat "$log"
+            exit "$status"
+          fi
+          python3 tools/cycle_shards.py verify "$log" "$EXPECTED" || { cat "$log"; exit 1; }
+          python3 tools/report_cycle_timing.py "$log" || { cat "$log"; exit 1; }
+  verify:
+    # No preview if discovery, any shard or either test mode fails.
+    needs: [normal, race_other, cycle_race]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
           cache: true
           cache-dependency-path: go.mod
       - run: go vet ./...
-      # Reuse compilation caches, not previous test outcomes.
-      - run: go test -count=1 ./...
-      # The cumulative simulator suite can exceed Go\'s default 10m
-      # package timeout under race instrumentation. Keep every test.
-      - run: go test -race -count=1 -timeout=25m ./...
       - run: go run ./cmd/nexus plan --input testdata/example-plan.json
       - name: Build offline ARM64 preview
         run: |
