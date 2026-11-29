@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — operator-prioritized CI cycle performance investigation.** G5 temporarily paused, exact technical candidate `d6c4ee45` on `work/g5-guard-ownership` preserved; its CI and predecessor remain running at last check. Separate diagnostic candidate `e5e46aeb` on `work/ci-cycle-performance`, exact CI 46306793722 in progress. Baseline cycle normal 130.798s, race 802.286s. Mandatory tests unchanged in coverage; diagnostic CI separates normal/race runners and profiles complete cycle tests. Next inspect exact profiling logs, optimize measured simulator hotspots, validate coverage and wall time before promotion. Resume G5 from its preserved candidate after performance investigation. No marked native admission or router action. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — operator-prioritized CI cycle performance optimization.** G5 candidate `d6c4ee45` on `work/g5-guard-ownership` now passed exact full CI 46305952517 with artifact. Diagnostic `e5e46aeb` passed CI 46306793722; both modes ran 379 test events, zero skips/failures. New candidate `cc00e404` on `work/ci-cycle-performance` partitions the full cycle race suite into four balanced runner shards, with unfiltered normal tests and every other race package; CI 46309333816 queued at last check. Next verify exact discovery/shard counts and CI/artifact, compare measured wall time, optimize test-only fixture if warranted, record final performance result in dedicated doc and consolidate verified changes. G5 remains paused until this priority completes; resume from preserved G5 candidate. No router action. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
