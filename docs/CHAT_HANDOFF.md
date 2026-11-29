@@ -81,6 +81,19 @@ Candidate [7e07763dfdd40dff9ec7c43d1d93d9d7a2d6cf1d](https://github.com/Allukard
 
 A missing or stale pre-write observation denies admission. Evidence drifting after the journal write preserves the possible-admission state and rules even though the callback returns denial. Drift after TCP admission preserves the lookup and guards with no deletion. The resource-ownership contract covers the exact reserved descriptor until connect. Native capture, hook placement, rule ownership and acceleration handling remain adapter evidence requirements. No adapter or router command was added. Focused tests passed for healthy and failed transitions, invalid socket identity, wrong tuple, stale observation, unknown digest and pre/post-admission drift. Cumulative [CI 46294235626](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46294235626) is running for the exact source.
 
+#### IPv6 route re-evaluation experiment
+
+QEMU 10.0.13, Linux 6.18.65 x86-64, ip6tables 1.8.11 with the nf_tables backend. No external NIC. Two separate private veth peers represented the tunnel and WAN, each serving the same fixture IPv6 destination. Each trial used a distinct fixed TCP source port. Marked route lookup selected the tunnel and unmarked lookup selected the WAN. An exact OUTPUT override removed the mark from selected packets after the socket mark had been verified. The deny was installed before the selected connect and matched both addresses, ports and TCP on non-tunnel output, independent of packet mark.
+
+| Fixture trial | Result |
+| --- | --- |
+| Tunnel-bound TCP, original mark, deny on other egress | Connected. The tunnel peer accepted it and the deny count stayed zero. |
+| Unbound marked TCP, OUTPUT clears mark, no matching deny | Connected. The WAN peer accepted this positive control. |
+| Unbound marked TCP, OUTPUT clears mark, exact deny present | Timed out. The deny counted one packet. The WAN peer accepted only the unrestricted positive control. |
+| Tunnel-bound TCP, OUTPUT clears mark, exact deny present | Timed out. OUTPUT saw the packet and the postrouting deny count stayed zero. Neither peer accepted it. The zero count does not assign a drop location. |
+
+This confirms that the socket mark and initial FIB result are distinct from the packet's effective route after a local mark rewrite. The positive tunnel and positive wrong-egress controls made the software deny count interpretable in this guest. It does not reproduce Merlin legacy hooks, WireGuard egress or Broadcom acceleration. The exact candidate's focused normal tests, ten race repetitions, package vet and ARM64 test compilation passed. No physical operator action is pending.
+
 #### Egress restriction feasibility on the observed firmware
 
 Pinned the [Merlin 3006.102.9 source tag](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/tree/69838e4a60564e5550e97f11d8a8cf2c6260c4f0) and read its [RT-AX88U Pro target configuration](https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/blob/69838e4a60564e5550e97f11d8a8cf2c6260c4f0/release/src-rt-5.04behnd.4916/targets/94912GW/94912GW.RT-AX88U_PRO#L395-L426). The source enables IPv6 Flow Cache support and declares the Runner acceleration module. Build flags alone do not establish the running feature state or whether this exact locally generated flow traverses and stays in the software hooks. The previous real-router inventory proves IPv6 mangle/filter tables were present. That fact does not establish which path a queued skb or an offloaded flow takes.
