@@ -17,9 +17,10 @@ func TestPilotPendingPhaseMatrix(t *testing.T) {
 	m := pilotPendingMismatch
 	a := pilotPendingAddUncertain
 	s := pilotPendingStage
-	wants := [9][4]pilotPendingClass{
+	wants := [11][4]pilotPendingClass{
 		{s, m, m, m}, {a, a, m, m}, {m, s, m, m}, {m, a, a, m}, {m, m, s, m},
 		{m, m, a, a}, {m, m, m, pilotPendingLookup}, {m, m, pilotPendingDelete, pilotPendingDelete}, {m, m, pilotPendingRetained, m},
+		{m, m, m, pilotPendingConnect}, {m, m, pilotPendingConnectDelete, pilotPendingConnectDelete},
 	}
 	for i, row := range wants {
 		r.phase = pilotPhase(i + 1)

@@ -213,3 +213,22 @@ func TestPilotLedgerCanonical(t *testing.T) {
 		t.Fatal("symlink accepted")
 	}
 }
+
+func TestPilotLedgerPhaseVersions(t *testing.T) {
+	_, _, r := pilotLedgerFixture(t)
+	for phase := pilotBegin; phase <= pilotConnectDeleting; phase++ {
+		r.phase = phase
+		raw := encodePilot(r)
+		got, err := decodePilot(raw)
+		wantVersion, wrongVersion := "nexus-r4-pilot-v1", "nexus-r4-pilot-v2"
+		if phase == pilotConnectPossible || phase == pilotConnectDeleting {
+			wantVersion, wrongVersion = wrongVersion, wantVersion
+		}
+		if err != nil || got == nil || *got != r || !strings.HasPrefix(raw, wantVersion+"\n") {
+			t.Fatal(phase, got, err)
+		}
+		if got, err := decodePilot(strings.Replace(raw, wantVersion, wrongVersion, 1)); err == nil || got != nil {
+			t.Fatal("accepted inconsistent format", phase)
+		}
+	}
+}

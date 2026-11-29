@@ -18,18 +18,20 @@ import (
 type pilotPendingClass string
 
 const (
-	pilotPendingInvalid      pilotPendingClass = "invalid_or_changed_evidence"
-	pilotPendingAbsent       pilotPendingClass = "no_pilot_observed"
-	pilotPendingOrphan       pilotPendingClass = "pilot_without_marker"
-	pilotPendingUnrecorded   pilotPendingClass = "unrecorded_or_marker_only"
-	pilotPendingConflict     pilotPendingClass = "other_state_present"
-	pilotPendingBoot         pilotPendingClass = "boot_mismatch"
-	pilotPendingMismatch     pilotPendingClass = "rule_shape_mismatch"
-	pilotPendingAddUncertain pilotPendingClass = "add_unconfirmed"
-	pilotPendingStage        pilotPendingClass = "stage_shape_observed"
-	pilotPendingLookup       pilotPendingClass = "lookup_owned_shape_observed"
-	pilotPendingDelete       pilotPendingClass = "lookup_delete_shape_observed"
-	pilotPendingRetained     pilotPendingClass = "retained_shape_observed"
+	pilotPendingInvalid       pilotPendingClass = "invalid_or_changed_evidence"
+	pilotPendingAbsent        pilotPendingClass = "no_pilot_observed"
+	pilotPendingOrphan        pilotPendingClass = "pilot_without_marker"
+	pilotPendingUnrecorded    pilotPendingClass = "unrecorded_or_marker_only"
+	pilotPendingConflict      pilotPendingClass = "other_state_present"
+	pilotPendingBoot          pilotPendingClass = "boot_mismatch"
+	pilotPendingMismatch      pilotPendingClass = "rule_shape_mismatch"
+	pilotPendingAddUncertain  pilotPendingClass = "add_unconfirmed"
+	pilotPendingStage         pilotPendingClass = "stage_shape_observed"
+	pilotPendingLookup        pilotPendingClass = "lookup_owned_shape_observed"
+	pilotPendingConnect       pilotPendingClass = "connect_possible_lookup_owned"
+	pilotPendingConnectDelete pilotPendingClass = "post_admission_lookup_delete_unconfirmed"
+	pilotPendingDelete        pilotPendingClass = "lookup_delete_shape_observed"
+	pilotPendingRetained      pilotPendingClass = "retained_shape_observed"
 )
 
 type pilotPendingInspection struct {
@@ -92,6 +94,14 @@ func classifyPilotPending(marker runlock.MeasurementMarkerState, r *pilotRecord,
 	case pilotLookupOwned:
 		if out.shape == pilotActive {
 			out.class = pilotPendingLookup
+		}
+	case pilotConnectPossible:
+		if out.shape == pilotActive {
+			out.class = pilotPendingConnect
+		}
+	case pilotConnectDeleting:
+		if out.shape == pilotActive || out.shape == pilotGuardPair {
+			out.class = pilotPendingConnectDelete
 		}
 	case pilotLookupDeleting:
 		if out.shape == pilotActive || out.shape == pilotGuardPair {
