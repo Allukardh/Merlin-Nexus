@@ -12,7 +12,7 @@ import (
 type R4PilotRunner struct{}
 
 func r4PilotAllowed(name string, a []string) bool {
-	if name == "cat" && (slices.Equal(a, []string{"/proc/net/ip6_tables_names"}) || slices.Equal(a, []string{"/proc/net/ip_tables_names"})) {
+	if name == "cat" && (slices.Equal(a, []string{"/proc/net/ip6_tables_names"}) || slices.Equal(a, []string{"/proc/net/ip_tables_names"}) || slices.Equal(a, []string{"/proc/net/ip6_tables_matches"})) {
 		return true
 	}
 	if name == "ip" {

@@ -16,6 +16,7 @@ type pilotFirewallProjection struct {
 	fingerprint [32]byte
 	outputPolicy string
 	outputRows []string
+	securityLoaded bool
 }
 
 func pilotBuiltinChains(table string) (required []string, optional string) {
@@ -170,7 +171,7 @@ func capturePilotFirewall(ctx context.Context, reader EnvironmentReader) (pilotF
 	h := sha256.New()
 	framed(h, "nexus-pilot-ip6tables-listing-v1")
 	framed(h, inventory)
-	var out pilotFirewallProjection
+	out := pilotFirewallProjection{securityLoaded: security}
 	for _, table := range tables {
 		raw, e := read("ip6tables", "-t", table, "-S")
 		if e != nil { return fail() }
@@ -202,7 +203,7 @@ func observePilotFirewall(ctx context.Context, reader EnvironmentReader) (pilotF
 	return a, nil
 }
 
-// Not wired to CLI, V3 classification or admission. A stable listing is
+// Not wired to V3 classification or admission. A stable listing is
 // not independent baseline reconstruction or proof of packet egress.
 func observeNativePilotFirewall(ctx context.Context) (pilotFirewallProjection, error) {
 	return observePilotFirewall(ctx, systemio.R4PilotRunner{})

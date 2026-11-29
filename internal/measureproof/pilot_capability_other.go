@@ -11,3 +11,10 @@ func RunPilotCapability(ctx context.Context) (PilotCapabilityReport, error) {
 func RunDormantCalibration(ctx context.Context) (DormantCalibrationReport, error) {
 	return DormantCalibrationReport{PPP0: "unsupported", WGC1: "unsupported"}, errDormantCalibration
 }
+
+// No native firewall diagnostic on unsupported platforms.
+func RunPilotFirewallDiagnostic(ctx context.Context) (PilotFirewallReport, error) {
+	out := newPilotFirewallReport()
+	out.Listing, out.Matches = "unsupported", "unsupported"
+	return out, errPilotFirewallDiagnostic
+}

@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"syscall"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
 // RunPilotCapability is the only exported native pilot diagnostic. It never
@@ -26,4 +28,10 @@ func RunPilotCapability(ctx context.Context) (PilotCapabilityReport, error) {
 			return "subsystem_or_readback_unverified"
 		}
 	})
+}
+
+// RunPilotFirewallDiagnostic observes only loaded IPv6 tables and match
+// registration. It never invokes a rule mutator, socket or controller.
+func RunPilotFirewallDiagnostic(ctx context.Context) (PilotFirewallReport, error) {
+	return pilotFirewallReport(ctx, systemio.R4PilotRunner{})
 }
