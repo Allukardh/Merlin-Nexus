@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-G5K CI PASS and **G5-P2 physical PASS** on `ppp0` and `wgc1`. The next dependency is the offline design for bounded positive packet observation and separately scoped operator approval. See [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) for the exact evidence and current gate.
+G5K CI PASS and **G5-P2 physical PASS** on `ppp0` and `wgc1`. The next dependency is operator approval of the proposed one-path G5-P3 calibration scope. See [CHAT_HANDOFF.md](docs/CHAT_HANDOFF.md) for the exact evidence and current gate.
 
 ## Mandatory fast startup
 
