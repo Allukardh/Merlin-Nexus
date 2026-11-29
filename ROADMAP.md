@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**G5-P2 physical PASS. G5-P3 candidate CI PASS and physical observation pending.** The approved single-handshake calibration uses an unmarked wgc1 route and an exact tuple filter. Run only the pinned candidate after verifying its binary SHA-256 at destination. See [the current handoff](docs/CHAT_HANDOFF.md) for the command, evidence and first unfinished gate.
+**G5-P2 physical PASS. G5-P3 physical preflight stopped before any connect.** The exact active candidate passed positive observation and the stop transition in an isolated Linux WireGuard fixture. A separate read-only candidate is in cumulative CI to distinguish address, route lookup and table results on the ASUS. See [the current handoff](docs/CHAT_HANDOFF.md) for evidence and the first unfinished gate.
 
 ---
 
