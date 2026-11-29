@@ -71,6 +71,19 @@ Local focused tests passed. Exact cumulative [CI 46288806574](https://github.com
 
 The test port provides the independent retirement result deliberately. It has no native caller. A future native retirement proof must address cached or queued TCP, mark preservation and firmware drift, separately from a clean packet-observer drain. The lab's positive-control receiver validates the filter's stop transition on that guest only. Closing a descriptor, elapsed time, a successful handshake and zero observed packets each lack the evidence needed to clear this gate. Keep guard removal and reboot scope separate. Preserve independent checks for control-lock admission and native mark collision. The next work is to derive a bounded native-compatible evidence contract without changing the G4 marked interlock, using R3's already measured lookup behavior and limiting future physical checks to unresolved observations.
 
+### Independent kernel lookup verification
+
+QEMU 10.0.13, Linux 6.18.65 x86-64, iproute2 6.17.0, guest with no external NIC and dummy ppp0/wgc1, documentation-prefix sources and only a host route for the fixture target in each tested table. All test rules existed only inside the disposable guest. No traffic generator or TCP session ran in this fixture.
+
+| Guest stage | Mark zero | Base mark | Low-bit variant |
+| --- | --- | --- | --- |
+| Baseline | ppp0 | ppp0 | ppp0 |
+| Both guards, before lookup | ppp0 | Explicit prohibit, exit 2 | Explicit prohibit, exit 2 |
+| Lookup active | ppp0 | wgc1 with the same source with and without oif | Explicit prohibit, exit 2 |
+| Lookup removed and guards retained | ppp0 | Explicit prohibit, exit 2 | Explicit prohibit, exit 2 |
+
+The existing Go parser accepted all eight positive route responses, all five explicit prohibition results and both exact rule shapes from the guest transcript. This validates selector precedence and the evidence grammar on that guest. It does not validate native collision admission, wire egress, residual packet containment, or retirement on the ASUS firmware. The latest focused normal tests, ten focused race repetitions, package vet and static ARM64 test cross-build passed on the exact candidate tree. No operator action is pending.
+
 ## Offline Linux WireGuard evidence
 
 QEMU 10.0.13, Alpine Linux 6.18.65-0-virt, x86-64, VM with no external NIC and no default route. Two private namespaces use a veth underlay and real WireGuard links. The fixed destination was assigned to the private peer inside that VM. Work's host blocked AF_NETLINK/AF_PACKET even inside a user namespace, so the guest was used to exercise the real kernel interfaces without changing the host network. Compared source against both published candidates before compiling static local x86-64 executables.
