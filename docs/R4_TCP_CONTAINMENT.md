@@ -52,3 +52,7 @@ Separate operator opt-in by running the following in an existing router shell. N
 ~~~
 
 Only collect kernel identity, table names and executable paths, no public/private addresses, keys, NVRAM or packet data. Assess actual availability before adapting inventory grammar; missing optional tables not presumed supported or empty. This does not authorize guard installation, active traffic, capture, reboot or production. Keep raw console logs out of Git, record sanitized results only.
+
+
+## G5D pilot-specific read-only inspection
+Candidate 9f8bcd420fd4f43febb7db07f3e194b580d329ea adds exact phase/shape classification and independent observation under existing shared lock; ordinary inspection/recovery refuses pilot presence. The retained shape is observational only, not positive routing or packet-drain proof. G5-P0 still proposed; no output yet. Prior passive command above remains the next capability observation; no transfer or earlier battery repetition. Native execution remains blocked.
