@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**Return to Chat — exact egress evidence stage closed offline, review reconciled.** Candidate `7e07763` on `work/g5-egress-contract` passed cumulative CI (all seven Work CI runs and artifacts independently checked on return). Main holds G5K and handoff; latest technical branch differs by exactly six Go blobs. Use that technical base, NOT main alone. First incomplete offline dependency: durable ownership of the exact egress guard, followed by independent ASUS firmware evidence. Marked native interlock remains; no repeat G5-P0/P1/P2 or retired G5-P3. See [current handoff](docs/CHAT_HANDOFF.md). Preserve the established ordinary Chat collaboration, reporting, autonomous pace and interruption-safe checkpoints.
+**IN PROGRESS — durable exact egress guard ownership.** Last verified technical base `7e07763` on `work/g5-egress-contract`; new offline v3 journal candidate `40b79917` on `work/g5-guard-ownership`, exact CI 46305303653 in progress at last observation. Main still holds G5K plus documentation. Use the candidate for next engineering review, not main alone; no promotion before CI/artifact and remaining observer/transition gates. Next: verify exact CI, refine independent absence/presence observation and test write uncertainty and exclusion, then integrate fresh admission/retirement evidence. Marked native interlock remains; independent ASUS evidence pending; no repeat G5-P0/P1/P2 or retired G5-P3. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
