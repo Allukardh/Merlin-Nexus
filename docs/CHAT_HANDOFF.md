@@ -79,6 +79,14 @@ Pinned the [Merlin 3006.102.9 source tag](https://github.com/Asuswrt-Merlin/asus
 
 A tuple-scoped wrong-egress deny in the software path would address route-cache or mark changes only for packets that preserve the matched tuple and actually traverse that hook after the deny is installed. It would need positive evidence for the routed and denied controls, stability before socket creation and throughout retirement, address/port transformations and applicable acceleration paths. A packet that has already passed a hook or a cached/offloaded path cannot be accounted for by a new rule's empty counter. A later drain snapshot, an opaque acceleration toggle and a synthetic route result cannot supply that missing evidence. No new live filter, accelerator change or candidate binary was scheduled. Maintain durable retained state whenever native retirement cannot be established. Any future physical trial remains separate and needs a scope review.
 
+#### Independent software egress experiment
+
+QEMU 10.0.13, Linux 6.18.65 x86-64, ip6tables 1.8.11 with the nf_tables backend. Isolated guest with no external NIC, private veth pair, synthetic IPv6 addresses and fixed peer in a second namespace. The fixture did not use the ASUS interfaces, firmware legacy ip6tables, actual VPN, real destinations or acceleration.
+
+- An IPv6 software POSTROUTING deny matched output interface, both addresses, TCP and both ports, without a mark selector. The same TCP tuple was denied with mark zero and base mark, and the rule counted exactly two drops. The neighboring source-port control connected and was the peer's only accepted socket.
+- A separate UDP control exercised the queue boundary without relying on TCP retransmission. An artificial egress qdisc delay left one datagram queued after POSTROUTING. A same-tuple deny was installed while the queue showed one packet and zero transmitted. The peer received that already-queued datagram. A later datagram on the same tuple was denied, the peer received no second datagram, and the new rule counted one drop.
+- These controls establish the scope of the guest software hook and demonstrate why a late rule cannot retroactively protect packets already below it. They justify testing any prospective deny before admission, and retaining the gate where protection through route/mark changes, vendor acceleration and actual egress remains unproven. No code changes to the candidate from this experiment.
+
 ### Guarded pilot lifecycle and evidence boundary
 
 | Decision point | Required evidence | Modeled outcome |
