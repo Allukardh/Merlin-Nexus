@@ -12,11 +12,20 @@ import (
 var errPacketCapability = errors.New("dormant packet socket capability not established")
 
 // This is NOT a capture socket. Protocol zero receives no packets. No bind,
-// filter, membership, receive, transmit or promiscuous mode operation exists
+// membership, receive, transmit or promiscuous mode operation exists
 // here. The proc entry precheck avoids deliberately requesting an absent
 // subsystem; it is not a race-free guarantee against module autoload.
 // Remains private until separately authorized physical capability testing.
-func probeNativePacketCapability(ctx context.Context) (err error) {
+func probeNativePacketCapability(ctx context.Context) error {
+	return withDormantPacketSocket(ctx, func(int) error { return nil })
+}
+
+// The private callback may inspect or install a restrictive filter only.
+// It does not receive an owned descriptor; this function always closes it.
+func withDormantPacketSocket(ctx context.Context, inspect func(int) error) (err error) {
+	if inspect == nil {
+		return errPacketCapability
+	}
 	if e := ctx.Err(); e != nil {
 		return e
 	}
@@ -32,6 +41,12 @@ func probeNativePacketCapability(ctx context.Context) (err error) {
 			err = errors.Join(err, errPacketCapability, e)
 		}
 	}()
+	if !dormantPacketSocket(fd) {
+		return errPacketCapability
+	}
+	if e := inspect(fd); e != nil {
+		return e
+	}
 	if !dormantPacketSocket(fd) {
 		return errPacketCapability
 	}
