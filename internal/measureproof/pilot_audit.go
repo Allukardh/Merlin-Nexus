@@ -26,16 +26,24 @@ var errPilotAudit = errors.New("pilot baseline evidence incomplete or changed")
 // Do not deliberately query an unlisted table: legacy iptables may try
 // to load a module when a table is unavailable. The list is an observation,
 // not a race-free guarantee or proof that an absent table is unsupported.
-// Require every table needed by this audit and refuse unknown inventories.
-func pilotTablesLoaded(raw string) bool {
-	want := map[string]bool{"filter": true, "mangle": true, "raw": true, "nat": true, "security": true}
+// G5-P0 observed filter/mangle/raw/nat loaded for both families. Security
+// is optional: observe its presence, never deliberately query it if absent.
+func pilotTablesLoaded(raw string) (security, ok bool) {
+	want := map[string]bool{"filter": true, "mangle": true, "raw": true, "nat": true}
+	if !validRead(NativeRead{true, raw}) {
+		return false, false
+	}
 	for _, row := range nativeRows(raw) {
+		if row == "security" && !security {
+			security = true
+			continue
+		}
 		if !want[row] {
-			return false
+			return false, false
 		}
 		delete(want, row)
 	}
-	return len(want) == 0
+	return security, len(want) == 0
 }
 
 func auditPilot(ctx context.Context, reader EnvironmentReader, clock func() time.Time) (pilotAudit, error) {
@@ -60,8 +68,13 @@ func auditPilot(ctx context.Context, reader EnvironmentReader, clock func() time
 		var zero [32]byte
 		fail := func(stage string) ([32]byte, error) { return zero, fmt.Errorf("%w: %s", errPilotAudit, stage) }
 		tables, e := read("cat", "/proc/net/ip6_tables_names")
-		if e != nil || !pilotTablesLoaded(tables) {
+		security, ok := pilotTablesLoaded(tables)
+		if e != nil || !ok {
 			return fail("IPv6 firewall table inventory")
+		}
+		tables4, e := read("cat", "/proc/net/ip_tables_names")
+		if _, ok := pilotTablesLoaded(tables4); e != nil || !ok {
+			return fail("IPv4 firewall table inventory")
 		}
 		env, e := readEnvironment(ctx, reader, c.iface, c.target, clock)
 		if e != nil {
@@ -72,11 +85,16 @@ func auditPilot(ctx context.Context, reader EnvironmentReader, clock func() time
 			return fail("local IPv6 table")
 		}
 		h := sha256.New()
-		framed(h, "nexus-r4-pilot-baseline-v1")
+		framed(h, "nexus-r4-pilot-baseline-v2")
 		framed(h, string(env.digest[:]))
 		framed(h, local)
 		framed(h, tables)
-		for _, table := range []string{"nat", "security"} {
+		framed(h, tables4)
+		additional := []string{"nat"}
+		if security {
+			additional = append(additional, "security")
+		}
+		for _, table := range additional {
 			s, e := read("ip6tables", "-t", table, "-S")
 			if e != nil {
 				return fail("IPv6 firewall " + table)
@@ -104,6 +122,10 @@ func auditPilot(ctx context.Context, reader EnvironmentReader, clock func() time
 		finalTables, e := read("cat", "/proc/net/ip6_tables_names")
 		if e != nil || strings.TrimSpace(finalTables) != strings.TrimSpace(tables) {
 			return fail("IPv6 firewall table inventory changed")
+		}
+		finalTables4, e := read("cat", "/proc/net/ip_tables_names")
+		if e != nil || strings.TrimSpace(finalTables4) != strings.TrimSpace(tables4) {
+			return fail("IPv4 firewall table inventory changed")
 		}
 		framed(h, rules)
 		copy(zero[:], h.Sum(nil))

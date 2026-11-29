@@ -7,13 +7,12 @@ import (
 	"slices"
 )
 
-// R4PilotRunner observes only the closed WGC1/Cloudflare pilot. The two
-// extra firewall tables can be unavailable on firmware; that is not proof
-// of an empty table. This runner has no mutation or socket capability.
+// R4PilotRunner observes only the closed WGC1/Cloudflare pilot. The optional
+// security table may not be loaded; that is not proof of an empty table. This runner has no mutation or socket capability.
 type R4PilotRunner struct{}
 
 func r4PilotAllowed(name string, a []string) bool {
-	if name == "cat" && slices.Equal(a, []string{"/proc/net/ip6_tables_names"}) {
+	if name == "cat" && (slices.Equal(a, []string{"/proc/net/ip6_tables_names"}) || slices.Equal(a, []string{"/proc/net/ip_tables_names"})) {
 		return true
 	}
 	if name == "ip" {

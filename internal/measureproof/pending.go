@@ -20,6 +20,7 @@ const (
 	pendingMarkerOnly  pendingClass = "marker_only_baseline"
 	pendingOrphan      pendingClass = "journal_without_marker"
 	pendingController  pendingClass = "controller_state_present"
+	pendingPilot       pendingClass = "pilot_record_present"
 	pendingInvalid     pendingClass = "invalid_or_changed_evidence"
 	pendingBoot        pendingClass = "boot_mismatch"
 	pendingUnconfirmed pendingClass = "unconfirmed_creation"
@@ -120,6 +121,10 @@ func inspectPending(ctx context.Context, root string, reader EnvironmentReader) 
 		if marker == runlock.MarkerInvalid {
 			return errRuleOwnership
 		}
+		if !pilotAbsent(root) {
+			out.class = pendingPilot
+			return nil
+		}
 		if !controllerAbsent(root) {
 			out.class = pendingController
 			return nil
@@ -164,7 +169,7 @@ func inspectPending(ctx context.Context, root string, reader EnvironmentReader) 
 			return errRuleOwnership
 		}
 		after, e := j.load()
-		if e != nil || !samePendingRecord(before, after) || boot != finalBoot || raw != finalRaw || !controllerAbsent(root) || ctx.Err() != nil {
+		if e != nil || !samePendingRecord(before, after) || boot != finalBoot || raw != finalRaw || !controllerAbsent(root) || !pilotAbsent(root) || ctx.Err() != nil {
 			return errRuleOwnership
 		}
 		out = classifyPending(marker, before, strings.TrimSpace(boot), raw)

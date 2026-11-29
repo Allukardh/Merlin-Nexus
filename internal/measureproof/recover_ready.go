@@ -21,7 +21,7 @@ type readyRecovery struct {
 
 func readReady(ctx context.Context, root string, p EnvironmentReader) (readyRecovery, error) {
 	var out readyRecovery
-	if p == nil || ctx.Err() != nil || !(ruleFile{root}).private() || !controllerAbsent(root) {
+	if p == nil || ctx.Err() != nil || !(ruleFile{root}).private() || !controllerAbsent(root) || !pilotAbsent(root) {
 		return out, errRuleOwnership
 	}
 	s, e := (sessionFile{root}).load()
@@ -84,7 +84,7 @@ type readyCleanupPort struct {
 
 func (p readyCleanupPort) check(ctx context.Context) bool {
 	s, e := (sessionFile{p.root}).load()
-	return e == nil && s != nil && *s == p.session && controllerAbsent(p.root) && ctx.Err() == nil
+	return e == nil && s != nil && *s == p.session && controllerAbsent(p.root) && pilotAbsent(p.root) && ctx.Err() == nil
 }
 func (p readyCleanupPort) change(ctx context.Context, c cycleCell, op ruleOperation) error {
 	if !p.check(ctx) || c != p.session.cell || op != deleteLookup && op != deleteGuard {

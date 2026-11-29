@@ -13,7 +13,7 @@ func TestR4PilotAllowlist(t *testing.T) {
 		ok   bool
 	}{
 		{"cat", []string{"/proc/net/ip6_tables_names"}, true},
-		{"cat", []string{"/proc/net/ip_tables_names"}, false},
+		{"cat", []string{"/proc/net/ip_tables_names"}, true},
 		{"cat", []string{"/proc/net/ip6_tables_names", "/etc/passwd"}, false},
 		{"ip", []string{"-6", "route", "show", "table", "local"}, true},
 		{"ip", []string{"-6", "route", "get", "2606:4700:4700::1111", "mark", "0"}, true},

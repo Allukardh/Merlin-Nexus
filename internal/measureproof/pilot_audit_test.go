@@ -10,6 +10,7 @@ import (
 func pilotAuditFixture() *envReader {
 	r := nativeFixture("wgc1")
 	r.reads["cat /proc/net/ip6_tables_names"] = "security\nnat\nraw\nmangle\nfilter\n"
+	r.reads["cat /proc/net/ip_tables_names"] = "raw\nnat\nmangle\nfilter\n"
 	r.reads["ip -6 route show table local"] = "local 2001:db8::2 dev wgc1 proto kernel metric 0\nmulticast ff00::/8 dev wgc1 metric 256"
 	r.reads["ip6tables -t nat -S"] = "-P OUTPUT ACCEPT"
 	r.reads["ip6tables -t security -S"] = "-P OUTPUT ACCEPT"
@@ -79,7 +80,7 @@ func (r *changingPilotReader) Run(ctx context.Context, name string, args ...stri
 }
 
 func TestPilotAuditDriftAndCancellation(t *testing.T) {
-	for _, key := range []string{"ip6tables -t security -S", "ip6tables -t nat -S", "ip6tables -t filter -S"} {
+	for _, key := range []string{"ip6tables -t security -S", "ip6tables -t nat -S", "ip6tables -t filter -S", "cat /proc/net/ip_tables_names"} {
 		r := &changingPilotReader{envReader: pilotAuditFixture(), key: key}
 		if _, e := auditPilot(context.Background(), r, nativeClock(time.Unix(1000, 0))); e == nil {
 			t.Fatal(key)
@@ -94,7 +95,7 @@ func TestPilotAuditDriftAndCancellation(t *testing.T) {
 }
 
 func TestPilotAuditMissingTableStopsBeforeQueries(t *testing.T) {
-	for _, raw := range []string{"filter\nmangle\nraw\nnat", "filter\nmangle\nraw\nnat\nsecurity\nunknown", "filter\nmangle\nraw\nnat\nsecurity\nsecurity", ""} {
+	for _, raw := range []string{"filter\nmangle\nraw", "filter\nmangle\nraw\nnat\nsecurity\nunknown", "filter\nmangle\nraw\nnat\nsecurity\nsecurity", ""} {
 		r := pilotAuditFixture()
 		r.reads["cat /proc/net/ip6_tables_names"] = raw
 		if _, e := auditPilot(context.Background(), r, nativeClock(time.Unix(1000, 0))); e == nil || len(r.calls) != 1 {
@@ -104,5 +105,34 @@ func TestPilotAuditMissingTableStopsBeforeQueries(t *testing.T) {
 	r := &changingPilotReader{envReader: pilotAuditFixture(), key: "cat /proc/net/ip6_tables_names"}
 	if _, e := auditPilot(context.Background(), r, nativeClock(time.Unix(1000, 0))); e == nil {
 		t.Fatal("changed inventory admitted")
+	}
+}
+
+func TestPilotAuditObservedMerlinInventory(t *testing.T) {
+	r := pilotAuditFixture()
+	r.reads["cat /proc/net/ip6_tables_names"] = "nat\nraw\nmangle\nfilter\n"
+	delete(r.reads, "ip6tables -t security -S")
+	v, e := auditPilot(context.Background(), r, nativeClock(time.Unix(1000, 0)))
+	if e != nil || v.digest == ([32]byte{}) {
+		t.Fatal(v, e)
+	}
+	for _, call := range r.calls {
+		if call == "ip6tables -t security -S" {
+			t.Fatal("queried unloaded table")
+		}
+	}
+	full := pilotAuditFixture()
+	w, e := auditPilot(context.Background(), full, nativeClock(time.Unix(1000, 0)))
+	if e != nil || w.digest == v.digest {
+		t.Fatal("inventory not bound", e)
+	}
+}
+func TestPilotAuditInvalidIPv4Inventory(t *testing.T) {
+	for _, raw := range []string{"raw\nnat\nfilter", "raw\nnat\nmangle\nfilter\nunknown", "raw\nnat\nmangle\nfilter\nfilter", ""} {
+		r := pilotAuditFixture()
+		r.reads["cat /proc/net/ip_tables_names"] = raw
+		if _, e := auditPilot(context.Background(), r, nativeClock(time.Unix(1000, 0))); e == nil || len(r.calls) != 2 {
+			t.Fatal(e, r.calls)
+		}
 	}
 }
