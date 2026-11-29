@@ -11,9 +11,10 @@ import (
 
 type pilotSessionFixture struct {
 	*pilotFake
-	fault      string
-	copy       pilotSessionBaseline
-	retireSeen bool
+	fault       string
+	copy        pilotSessionBaseline
+	retireSeen  bool
+	egressReads int
 }
 
 func (p *pilotSessionFixture) verifyPilotEnvironment(_ context.Context, b pilotSessionBaseline, shape pilotShape) error {
@@ -23,9 +24,40 @@ func (p *pilotSessionFixture) verifyPilotEnvironment(_ context.Context, b pilotS
 	return nil
 }
 
-func (p *pilotSessionFixture) provePilotRetirement(ctx context.Context, b pilotSessionBaseline) error {
+func (p *pilotSessionFixture) socket() socketIdentity {
+	cell := containmentCells(containmentPilot)[0]
+	return socketIdentity{
+		device: cell.iface, index: p.copy.index, mark: cell.mark,
+		source: netip.AddrPortFrom(p.copy.source, 45101), ipv6Only: true,
+	}
+}
+
+func (p *pilotSessionFixture) verifyPilotEgress(_ context.Context, scope pilotEgressScope) (pilotEgressEvidence, error) {
+	p.egressReads++
+	cell := containmentCells(containmentPilot)[0]
+	want := pilotEgressScope{p.copy.record.boot, p.copy.record.baseline, p.copy.index, p.socket().source, cell.target}
+	if scope != want || p.fault == "egress_unverified" {
+		return pilotEgressEvidence{}, errPilotAdmission
+	}
+	result := pilotEgressEvidence{scope, [32]byte{1}, p.copy.at}
+	switch {
+	case p.fault == "egress_wrong_tuple":
+		result.scope.local = netip.AddrPortFrom(p.copy.source, 45102)
+	case p.fault == "egress_stale":
+		result.at = result.at.Add(-time.Second)
+	case p.fault == "egress_empty_identity":
+		result.identity = [32]byte{}
+	case p.fault == "egress_drift_before_connect" && p.egressReads == 2,
+		p.fault == "egress_drift_after_connect" && p.egressReads == 3:
+		result.identity = [32]byte{2}
+	}
+	return result, nil
+}
+
+func (p *pilotSessionFixture) provePilotRetirement(ctx context.Context, b pilotSessionBaseline, evidence pilotEgressEvidence) error {
 	p.retireSeen = true
-	if ctx.Err() != nil || p.copy != b || p.fault == "retirement" {
+	if ctx.Err() != nil || p.copy != b || evidence.scope.local != p.socket().source ||
+		evidence.identity != ([32]byte{1}) || p.fault == "retirement" {
 		return errPilotRetire
 	}
 	return nil
@@ -81,6 +113,14 @@ func TestGuardedPilotSession(t *testing.T) {
 		{"guard_enoent", pilotPairOwned, false, false, errPilotAdmission},
 		{"unowned_lookup", pilotLookupAdding, false, false, errPilotAdmission},
 		{"environment", pilotRetained, false, true, errPilotAdmission},
+		{"wrong_socket_mark", pilotRetained, false, true, errPilotAdmission},
+		{"peer_already_set", pilotRetained, false, true, errPilotAdmission},
+		{"egress_unverified", pilotRetained, false, true, errPilotAdmission},
+		{"egress_wrong_tuple", pilotRetained, false, true, errPilotAdmission},
+		{"egress_stale", pilotRetained, false, true, errPilotAdmission},
+		{"egress_empty_identity", pilotRetained, false, true, errPilotAdmission},
+		{"egress_drift_before_connect", pilotConnectPossible, false, false, errPilotRetire},
+		{"egress_drift_after_connect", pilotConnectPossible, true, false, errPilotRetire},
 		{"wan_drift", pilotRetained, false, true, errPilotAdmission},
 		{"bound_source", pilotRetained, false, true, errPilotAdmission},
 		{"other_device", pilotRetained, false, true, errPilotAdmission},
@@ -112,14 +152,21 @@ func TestGuardedPilotSession(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			var connects int
-			got, err := runGuardedPilot(ctx, port, ledger, base, func() time.Time { return now }, func(_ context.Context, admit func() error) error {
+			got, err := runGuardedPilot(ctx, port, ledger, base, func() time.Time { return now }, func(_ context.Context, admit func(socketIdentity) error) error {
 				if tc.fault == "observer_setup" {
 					return errPilotTrial
 				}
 				if tc.fault == "cancel_before_connect" {
 					cancel()
 				}
-				if err := admit(); err != nil {
+				socket := port.socket()
+				switch tc.fault {
+				case "wrong_socket_mark":
+					socket.mark = 0
+				case "peer_already_set":
+					socket.peer = containmentCells(containmentPilot)[0].target
+				}
+				if err := admit(socket); err != nil {
 					return err
 				}
 				saved, e := ledger.load()
@@ -129,7 +176,7 @@ func TestGuardedPilotSession(t *testing.T) {
 				connects++
 				switch tc.fault {
 				case "double_admit":
-					if admit() == nil {
+					if admit(socket) == nil {
 						t.Fatal("second admission accepted")
 					}
 				case "foreign_after_trial":
@@ -163,7 +210,7 @@ func TestGuardedPilotSession(t *testing.T) {
 					t.Fatal("pre-connect retirement adopted post-admission state")
 				}
 			}
-			wantRetireProof := tc.admitted && tc.fault != "foreign_after_trial"
+			wantRetireProof := tc.admitted && tc.fault != "foreign_after_trial" && tc.fault != "egress_drift_after_connect"
 			if port.retireSeen != wantRetireProof {
 				t.Fatal("retirement proof calls", port.retireSeen)
 			}
@@ -195,8 +242,8 @@ func TestGuardedPilotUncertainAdmissionWrite(t *testing.T) {
 		base := pilotSessionBaseline{record, netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("2001:db8::2"), 7, now}
 		port := &pilotSessionFixture{pilotFake: fake, copy: base}
 		j := uncertainAdmissionLedger{f, persist}
-		out, err := runGuardedPilot(context.Background(), port, j, base, func() time.Time { return now }, func(_ context.Context, admit func() error) error {
-			err := admit()
+		out, err := runGuardedPilot(context.Background(), port, j, base, func() time.Time { return now }, func(_ context.Context, admit func(socketIdentity) error) error {
+			err := admit(port.socket())
 			if err == nil {
 				t.Fatal("admitted after uncertain write")
 			}

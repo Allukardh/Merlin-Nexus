@@ -40,9 +40,36 @@ type pilotSessionPort interface {
 	// Compare an independent current snapshot against the baseline, allowing
 	// only the expected owned overlay shown by shape.
 	verifyPilotEnvironment(context.Context, pilotSessionBaseline, pilotShape) error
-	// Independent proof that the owned lookup can be retired after admission.
-	// A successful connect, descriptor close or elapsed time is insufficient.
-	provePilotRetirement(context.Context, pilotSessionBaseline) error
+	// Independently verify the mark-independent egress restriction for the
+	// prepared tuple, including the effective runtime path. A rule listing,
+	// synthetic route result or empty counter cannot supply this evidence.
+	verifyPilotEgress(context.Context, pilotEgressScope) (pilotEgressEvidence, error)
+	// Independently verify protection across the trial and safe retirement
+	// of its owned lookup. Endpoint snapshots do not establish continuity.
+	provePilotRetirement(context.Context, pilotSessionBaseline, pilotEgressEvidence) error
+}
+
+// Scope is derived from the freshly bound TCP socket before it connects.
+type pilotEgressScope struct {
+	boot     string
+	baseline [32]byte
+	index    uint32
+	local    netip.AddrPort
+	target   netip.AddrPort
+}
+
+type pilotEgressEvidence struct {
+	scope pilotEgressScope
+	// Identity covers both the owned restriction and the verified runtime
+	// egress configuration. It is independent of this read's timestamp.
+	identity [32]byte
+	at       time.Time
+}
+
+func (p pilotEgressEvidence) current(scope pilotEgressScope, earliest, now time.Time) bool {
+	age := now.Sub(p.at)
+	return p.scope == scope && p.identity != ([32]byte{}) && !p.at.IsZero() &&
+		!p.at.Before(earliest) && age >= 0 && age <= MaxEnvironmentAge
 }
 
 type pilotSessionRules struct {
@@ -78,9 +105,11 @@ func pilotOwnedLookup(ctx context.Context, rules pilotSessionRules, ledger pilot
 }
 
 // The trusted trial must arm the exact observer before invoking admit and
-// connect at most once, synchronously, only after admit succeeds. The trial
-// owns its TCP and packet sockets. Returning nil means positive observation.
-type pilotSessionTrial func(context.Context, func() error) error
+// connect at most once, synchronously, only after admit succeeds for the
+// identity read from that exact prepared socket. The trial must keep that
+// descriptor and its tuple reserved through connect. It owns its TCP and
+// packet sockets. Returning nil means positive observation.
+type pilotSessionTrial func(context.Context, func(socketIdentity) error) error
 
 type pilotSessionResult struct {
 	connectAdmitted bool
@@ -103,13 +132,17 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 
 	called, admissionWriteAttempted := false, false
 	var admitErr error
-	trialErr := trial(ctx, func() error {
+	var egress pilotEgressEvidence
+	trialErr := trial(ctx, func(socket socketIdentity) error {
 		if called {
 			admitErr = errPilotAdmission
 			return admitErr
 		}
 		called = true
-		if ctx.Err() != nil || !baseline.fresh(clock(), cell) || !pilotOwnedLookup(ctx, rules, ledger, pilotLookupOwned) ||
+		socketCell := cycleCell{iface: cell.iface, target: cell.target, mark: cell.mark}
+		if ctx.Err() != nil || !baseline.fresh(clock(), cell) ||
+			!socketMatches(socket, socketCell, baseline.source, baseline.index) || socket.peer.IsValid() ||
+			!pilotOwnedLookup(ctx, rules, ledger, pilotLookupOwned) ||
 			port.verifyPilotEnvironment(ctx, baseline, pilotActive) != nil ||
 			!rules.routeIs(ctx, 0, false, "ppp0", baseline.wan) ||
 			!rules.routeIs(ctx, cell.mark, false, cell.iface, baseline.source) ||
@@ -119,15 +152,28 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 			admitErr = errPilotAdmission
 			return admitErr
 		}
+		scope := pilotEgressScope{baseline.record.boot, baseline.record.baseline, baseline.index, socket.source, cell.target}
+		before, err := port.verifyPilotEgress(ctx, scope)
+		if err != nil || ctx.Err() != nil || !before.current(scope, baseline.at, clock()) ||
+			!pilotOwnedLookup(ctx, rules, ledger, pilotLookupOwned) {
+			admitErr = errPilotAdmission
+			return admitErr
+		}
 		record := baseline.record
 		record.phase = pilotLookupOwned
 		admissionWriteAttempted = true
-		if movePilot(ledger, &record, pilotConnectPossible) != nil ||
+		if movePilot(ledger, &record, pilotConnectPossible) != nil || ctx.Err() != nil {
+			admitErr = errPilotAdmission
+			return admitErr
+		}
+		after, err := port.verifyPilotEgress(ctx, scope)
+		if err != nil || !after.current(scope, before.at, clock()) || after.identity != before.identity ||
 			!pilotOwnedLookup(ctx, rules, ledger, pilotConnectPossible) ||
 			ctx.Err() != nil || !baseline.fresh(clock(), cell) {
 			admitErr = errPilotAdmission
 			return admitErr
 		}
+		egress = after
 		out.connectAdmitted = true
 		return nil
 	})
@@ -141,7 +187,10 @@ func runGuardedPilot(ctx context.Context, port pilotSessionPort, ledger pilotLed
 		return out, errors.Join(errPilotRetire, admitErr)
 	}
 	if out.connectAdmitted {
-		if !pilotOwnedLookup(cleanup, rules, ledger, pilotConnectPossible) || port.provePilotRetirement(cleanup, baseline) != nil {
+		current, err := port.verifyPilotEgress(cleanup, egress.scope)
+		if err != nil || !current.current(egress.scope, egress.at, clock()) || current.identity != egress.identity ||
+			!pilotOwnedLookup(cleanup, rules, ledger, pilotConnectPossible) ||
+			port.provePilotRetirement(cleanup, baseline, egress) != nil {
 			return out, errPilotRetire
 		}
 	}
