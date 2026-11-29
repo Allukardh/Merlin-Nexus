@@ -1,6 +1,6 @@
-# Roadmap — current frontier (2026-11-28 BRT)
+# Roadmap — current frontier (2026-11-29 BRT)
 
-**G5I/G5J CI PASS, G5-P0/P1 physical PASS.** First unfinished gate: proposed G5K/G5-P2 dormant filter lock/statistics calibration with exact interface identity, tests and CI; scoped physical opt-in after artifact verification. Then positive bounded observer calibration if separately authorized; native guard collision, retained lifecycle and socket admission gates remain independent. No marked pilot/capture/production authorized. Preserve native-first and the highest deferred actual-service endpoint discovery/shared-cache study for PS5/Genshin and OLED C2, not implement prematurely. F0–F4 and early legacy retirement M0–M5 complete. See [current handoff](docs/CHAT_HANDOFF.md). Historical roadmap entries below record chronology, not active instructions.
+G5K passed cumulative [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648) at e409cad7f07f40c93c8f8739b234c1cca8c1422d. G5-P0/P1 physically accepted within their original scope. First incomplete gate is **G5-P2 operator opt-in and physical dormant calibration**. See [current handoff](docs/CHAT_HANDOFF.md) for binary identity, command, expected results and limits. Positive bounded observer calibration and service endpoint discovery remain deferred per the standing agreement.
 
 ---
 

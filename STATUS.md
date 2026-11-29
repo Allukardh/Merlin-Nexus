@@ -1,6 +1,6 @@
-# Status — current engineering state (2026-11-28 BRT)
+# Status — current engineering state (2026-11-29 BRT)
 
-**G5I/G5J CI PASS; G5-P0/P1 physical PASS; production CLOSED.** Technical ref ea04f97f48fe431e82e8a9eeff861fa313400435; [CI 46215273121](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46215273121) all steps successful; artifact 15292181262. Exact hash and evidence: [current handoff](docs/CHAT_HANDOFF.md). No unpublished candidate outstanding. Next proposed G5K/G5-P2 dormant locked filter/statistics calibration, no active packet capture, no marked measurement, no production. F0–F4 and legacy retirement M0–M5 complete, R1–R3 physically passed within scope; WAN TCP IPv6 reachability unresolved. Current evidence overrides historical headings below. Work handoff governed by START_HERE and continuity standard. Old history retained below; read selectively.
+G5K passed cumulative [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648) at e409cad7f07f40c93c8f8739b234c1cca8c1422d. G5-P0/P1 physically accepted within their original scope. First incomplete gate is **G5-P2 operator opt-in and physical dormant calibration**. See [current handoff](docs/CHAT_HANDOFF.md) for binary identity, command, expected results and limits. WAN IPv6 TCP reachability remains unresolved. Production closed.
 
 ---
 

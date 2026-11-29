@@ -2,13 +2,9 @@
 
 Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP-vNext and MWG6. This repo, not a chat export, local container or session memory, is the portable source of continuity.
 
-## G5K candidate in validation — current resume point
+## Current frontier
 
-PREPARED base 06fd6cbb42864c013006d44fc62c685455545187. Source and tests are recoverable on [work/g5k-dormant at e409cad](https://github.com/Allukardh/Merlin-Nexus/commit/e409cad7f07f40c93c8f8739b234c1cca8c1422d). [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648) started for that exact commit. Resume by checking this run and its artifact, or fixing the first failed step. Physical G5-P2 still awaits exact binary verification and operator opt-in. The G5I/G5J handoff below is the preceding stable baseline.
-
-## Previous frontier — G5I/G5J CI PASS; dormant physical calibration next
-
-Technical code ea04f97f48fe431e82e8a9eeff861fa313400435; [CI 46215273121](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46215273121) SUCCESS, all steps green. [Artifact 15292181262](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46215273121/artifacts/15292181262) available at checkpoint. G5-P0/P1 physical PASS already recorded. Private filter/observer implementation G5I/G5J validated in CI, not yet physically calibrated; no native marked execution or capture approved. No unpublished candidate outstanding at this handoff. Next: develop a narrowly scoped **dormant** locked-filter/statistics calibration entry for ppp0/wgc1, with tests and one cumulative CI; actual router test requires separately scoped operator opt-in. See current [handoff](docs/CHAT_HANDOFF.md) for evidence, exact next actions and remaining gates.
+G5K passed cumulative [CI 46220058648](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46220058648) at e409cad7f07f40c93c8f8739b234c1cca8c1422d. G5-P0/P1 physically accepted within their original scope. First incomplete gate is **G5-P2 operator opt-in and physical dormant calibration**. See [current handoff](docs/CHAT_HANDOFF.md) for binary identity, command, expected results and limits.
 
 ## Mandatory fast startup
 
