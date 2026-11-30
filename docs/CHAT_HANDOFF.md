@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Same-read pair 8b269ae4 CI SUCCESS. Latest bound V4 journal c37c32ea, CI 46333459746 queued. Main holds G5K/optimized CI; read latest section at end. Operator '.' means continue.
+CI optimization STABLE. Bound V4 journal c37c32ea CI SUCCESS. Latest independent V4 pending inspector ef3d47a1, CI 46334368031 in_progress. Main holds G5K/optimized CI; read latest section at end. Operator '.' means continue.
 
 ## Closed offline stage
 
@@ -191,3 +191,6 @@ Exact candidate c37c32ea2357e0bfd8238a2c7007b8d80f326f55 parent 8b269ae42ce07c12
 
 ## STABLE candidate / PREPARED successor — independent V4 pending inspection
 Exact c37c32ea2357e0bfd8238a2c7007b8d80f326f55 CI 46333459746 all 12 SUCCESS 264s, artifact 15339690348 available ZIP digest 228508e855767367824e914374452b464b4e4ef154e709da68d2fc9c175072cf, binary e9ec117170c40a98b64e7a126d58f2a21e76a0b1507f74d3b3e7ef6448730bdf revision verified job 141569611628; no independent archive download. Main prior 62cad06d. Next private read-only V4 inspector uses actual independent invariant collector with no journal selectors or expected hashes, cooperative shared lock, stable marker/journal identity and boundary boot/RPDB reads. Reuse phase classifier with explicit separate scope comparison, no historical digest fabrication. Partial/invalid/drifting states fail closed, no recovery permission. Tests actual collector + temporary files/lock, phase matrix, external drift, orphan/legacy/lock/journal/marker refusal. No CLI or physical action, no writer or admission. Next same-process V4 stage integration, full runtime and firmware grammar/egress evidence remain gates.
+
+## IN PROGRESS — independent V4 pending inspection
+Exact candidate ef3d47a1a10e6abbafda45d2b0140fad81957a73 parent c37c32ea2357e0bfd8238a2c7007b8d80f326f55 tree 8b3d3db59a2d3dd8f96ba5e3331f7660f0643700, verified branch readback. Four paths pilot_guard_journal.go, pilot_guard_bound_pending.go/test.go and docs/G5_GUARD_OWNERSHIP.md. Shared phase/shape classifier explicitly separates V3 scope match from V4 invariant match. V4 inspection uses actual independent invariant collector with no expected record data, two full captures, stable noncreating shared lock/marker/journal metadata and exact boundary boot/RPDB reads. Compare invariant digest and observed boot/index/source, tuple/hook/token/rule/position. Historical digest never populated from expected record; partial/unknown/drift fail closed. Tests use actual collector fixtures and temp files/locks: nine phase/shape cases with orphan checks, 24 refusal/drift scenarios. No local tests; exact CI 46334368031 in_progress. Prior c37c32ea exact CI/artifact evidence in PREPARED section; no independent ZIP download. Next verify candidate exact CI/artifact and integrate V4 one-shot stage coordinator with independently observed invariant for partial states; no native writer, CLI, connection, recovery or admission. Actual grammar, runtime/continuity/egress remain gates; no router action or old battery repeat. Main docs only, previous refs preserved.

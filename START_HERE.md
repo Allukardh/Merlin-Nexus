@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 bound V4 dual-domain journal.** Same-read baseline pair `8b269ae4` exact CI 46332420050 SUCCESS (260s). Successor `c37c32ea` on `work/g5-integrated` binds independently observed pre-overlay/active absent-guard identities and actual boot/index/source to exact stage plan, persists both digests in strict V4 on existing pilot path; no V3 conversion. CI 46333459746 queued. Next verify exact CI/artifact, integrate read-only V4 observer and same-process staging without conflating historical and invariant domains. No native writer/admission or router action, actual grammar/continuity/egress remain gates. Operator `.` means continue. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 independent V4 pending inspection.** Bound V4 journal `c37c32ea` exact CI 46333459746 SUCCESS (264s). Successor `ef3d47a1` on `work/g5-integrated` inspects actual invariant collector under shared noncreating lock with stable file/marker/boot/RPDB boundaries; no expected identity input to collector, historical digest not fabricated. CI 46334368031 in_progress. Next verify exact CI/artifact, integrate V4 one-shot same-process staging and full invariant comparison, actual firmware syntax and continuity/egress remain gates. No native writer/admission or physical action. Operator `.` means continue. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
