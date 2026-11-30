@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** V4 and cumulative WAN observation `5fefae26` CI 46358482949 SUCCESS; isolated managed capability preview/diff `6f3ec260` CI 46407665544 in progress. No integrated degraded mode. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** managed capability `6f3ec260` CI 46407665544 SUCCESS; PREPARED isolated IPv6 containment preview. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
