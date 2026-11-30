@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Corrected journal 92c2a890 and advancement 368be8dd CI SUCCESS. PREPARED locked recovery observation. Native IPv6 gate OPEN/deferred; no native admission or production.
+CI optimization STABLE. Corrected journal 92c2a890 and advancement 368be8dd CI SUCCESS. Locked recovery reader e69e3545 CI 46421902545 pending. No native admission or production.
 
 ## Closed offline stage
 
@@ -583,3 +583,7 @@ Published and verified `work/wan-capability-journal-advance` exact `368be8dd41c2
 
 ## PREPARED — locked capability recovery observation (2026-11-30)
 Verified corrected journal 92c2a890ce76c214b2c3fa82bfaa085f62d2f556 CI 46420246283 SUCCESS 12/12, artifact 15379330757 SHA256 5578f8a425db7526185e74361ba842b8de4d1e4ecaa14d1eb459d3cbd85f4f1f; ordered advancement 368be8dd41c234ebf8238a38f46c04fa281f91c1 CI 46420687370 SUCCESS 12/12, artifact 15378367889 SHA256 e2bc0aa0aeebb7649bc9ba5f979b3f8244b98c14066cb9f31b8729f94a83f624. Nonexpired metadata; archives not downloaded. Main base 75ee647d630490390850c934b4835cc82a0a04ba. Next: shared-lock read-only observation of exact journal and committed side, typed recovery adapter with fresh independent audit contract, no default trust or writes. Test lock contention, stale/foreign/ambiguous state, digest and receipt binding. No router action, native admission closed. Publish candidate and CI.
+
+
+## CANDIDATE — locked capability recovery reader (2026-11-30)
+Published and verified `work/wan-capability-recovery-reader` exact `e69e3545e0033829a1aa149c1fdc96393ed87c67`, parent 368be8dd. CI [46421902545](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46421902545) queued. Three files: internal/cycle/capability_recovery_reader.go/test and docs/WAN_DEGRADED_RECOVERY.md. Shared lock, exact journal fingerprint and typed reconstruction, canonical before/after committed bytes including legacy indented encoding; explicit independent audit callback, documentary identity binding, historical receipt contradictions and phase mapping, reread both records before advisory evaluation. Three test groups cover prior/desired side, lock contention, changed evidence, stale journal, guard contradiction, missing independent proof. No native audit implementation or operational writer; existing lock metadata updated as usual, no state/journal changes. No local tests (prior clone DNS limitation not retried). Callback is a trusted read-only contract, not native proof, and rereads cannot exclude transient noncooperating external changes. Next verify exact CI/artifact, then integrated simulation with fault injection at each durable boundary, covering ambiguous persist, partial guards and release. No router action or production admission. Native IPv6 physical gate OPEN/deferred.
