@@ -1,0 +1,55 @@
+package cycle
+
+import (
+	"encoding/json"
+	"testing"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/decision"
+	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+	"github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+
+func TestCapabilityCyclePlanBindsExactCommittedPolicy(t *testing.T){
+	for _,contained:=range []bool{false,true}{
+		j,_,p,_,_:=capabilityNativeFixture(t,contained)
+		b,a,s,v:=wanFamilyWindowFixture(t,contained)
+		raw:=j.Before
+		if contained{raw=j.After}else{
+			v.ClientIPv6=decision.WANFamilyEvidence{Health:decision.Down,PathVerified:true}
+		}
+		up:=routing.Family{Health:decision.Up,AvgMS:20}
+		v6:=up
+		if contained{v6=routing.Family{Health:decision.Unknown}}
+		age:=int64(30)
+		s.Result.Measurements=[]routing.Measurement{
+			{Name:"wan",IPv4:up,IPv6:v6},
+			{Name:"wgc2",IPv4:up,IPv6:up,HandshakeAgeSec:&age},
+		}
+		policy:=decision.WANRecoveryPolicy{AllowIPv4Only:true,RecoverySamples:2,MaxAgeSec:60,MaxGapSec:30}
+		got,e:=prepareCapabilityCycleWindow(p,policy,raw,b,a,s,&v,220,capabilityCycleHistory{})
+		if e!=nil{t.Fatal(e)}
+		env,e:=runtime.DecodeCapabilityTransition(got.Envelope)
+		if e!=nil{t.Fatal(e)}
+		prior,e:=decodeCapabilityCyclePrior(raw);if e!=nil{t.Fatal(e)}
+		if env.Request.Binding.BeforeDigest!=prior.digest||env.Request.Binding.LastSampleUnix!=prior.sample||got.Assessment.Candidate!=decision.WANIPv4Candidate{t.Fatal(got,env.Request.Binding)}
+		want:="guarded_change";if contained{want="no_policy_change"}
+		if env.Preview.Action!=want||len(got.Selection.Desired.Devices)!=2||got.Selection.Desired.Devices[0].IPv6!=routing.IPv6Contain||got.Selection.Desired.Devices[1].Destination!="wgc2"{t.Fatal(env.Preview.Action,got.Selection)}
+		// A mismatched sample/record identity cannot produce an envelope.
+		for _,name:=range []string{"boot","intent","replay","noncanonical","base"}{
+			bad:=append([]byte(nil),raw...)
+			bb,aa,ss:=b,a,s
+			switch name{
+			case "boot":aa.boot="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+			case "intent":aa.snapshot.IntentFingerprint="wrong"
+			case "replay":ss.Result.FinishedAt=prior.sample
+			case "noncanonical":bad=append(bad,'\n')
+			case "base":
+				aa.snapshot.Inventory.Hosts=append(aa.snapshot.Inventory.Hosts[:0:0],aa.snapshot.Inventory.Hosts...)
+				aa.snapshot.Inventory.Hosts[0].Interface="wgc5"
+			}
+			if out,e:=prepareCapabilityCycleWindow(p,policy,bad,bb,aa,ss,&v,220,capabilityCycleHistory{});e==nil||out.Envelope!=nil{t.Fatal(name,out,e)}
+		}
+		// Verify prior bytes were not changed in the pure planning path.
+		if contained{var r runtime.CapabilityRecord;if e=json.Unmarshal(raw,&r);e!=nil||r.Input.Devices[0].IPv6!=routing.IPv6Contain{t.Fatal(r,e)}}else{var r runtime.Record;if e=json.Unmarshal(raw,&r);e!=nil||r.LastSampleUnix!=prior.sample{t.Fatal(r,e)}}
+	}
+}
