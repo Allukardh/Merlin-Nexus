@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** V4 candidate `b9811321` CI 46335344771 SUCCESS, 12/12 jobs. Operator accepts degraded IPv4-only native WAN, outside-VPN external IPv6 unavailable; preserve healthy dual-stack VPN. Native dual-stack physical validation OPEN/deferred, no dependency on ISP action. Resume offline design from `work/g5-integrated`, including automatic native recovery detection and guarded restoration after initial physical acceptance; no degraded implementation, native marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** V4 b9811321 CI SUCCESS; new pure advisory WAN family policy candidate `054970a8` CI 46357363900 pending, not integrated. Native IPv6 physical gate OPEN/deferred, no marked admission or production. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
