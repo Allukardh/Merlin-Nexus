@@ -37,7 +37,7 @@ type LAN struct {
 	Local6 []string
 }
 
-type policy struct{ IP,MAC,V4,V6,Destination,Override string; Mark int }
+type policy struct{ IP,MAC,V4,V6,Destination,Override string; Mark int; Contain6 bool }
 
 var ifacePattern=regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,15}$`)
 func parseProjection(p routing.KernelProjection)(map[string]policy,error){
@@ -104,6 +104,11 @@ func Build(old,next routing.KernelProjection,lan LAN,slot string)(Plan,error){
 	l6,err:=prefixes(lan.Local6,false);if err!=nil{return out,err}
 	before,err:=parseProjection(old);if err!=nil{return out,err}
 	after,err:=parseProjection(next);if err!=nil{return out,err}
+	return buildPolicyPlan(before,after,lan,l4,l6,slot)
+}
+
+func buildPolicyPlan(before,after map[string]policy,lan LAN,l4,l6 []string,slot string)(Plan,error){
+	out:=Plan{Slot:slot}
 	for _,p:=range after{if p.V4==lan.Interface || p.V6==lan.Interface{return out,fmt.Errorf("LAN cannot be external egress")}}
 	for _,p:=range before{if p.V4==lan.Interface || p.V6==lan.Interface{return out,fmt.Errorf("LAN cannot be external egress")}}
 	f4:=Chain{Binary:"iptables",Table:"filter",Parent:"FORWARD",Name:"NX4F"+slot}
@@ -112,7 +117,7 @@ func Build(old,next routing.KernelProjection,lan LAN,slot string)(Plan,error){
 	t4:=Chain{Binary:"iptables",Table:"filter",Parent:"FORWARD",Name:"NX4TX"}
 	t6:=Chain{Binary:"ip6tables",Table:"filter",Parent:"FORWARD",Name:"NX6TX"}
 	// RETURN is only from our child chain, so native firewall still decides.
-	guard:=func(c *Chain,mac string,v4 bool,egress string,temporary bool){
+	guard:=func(c *Chain,mac string,v4 bool,egress string,temporary,contain6 bool){
 		b:=[]string{"-i",lan.Interface,"-m","mac","--mac-source",mac}
 		local:=l6
 		if v4{local=l4}
@@ -123,14 +128,15 @@ func Build(old,next routing.KernelProjection,lan LAN,slot string)(Plan,error){
 			for _,prefix:=range []string{"224.0.0.0/4","255.255.255.255/32"}{
 				c.Rules=append(c.Rules,with(b,"-d",prefix,"-j","RETURN"))
 			}
-		}else{b=with(b,"-d",ipv6.GlobalIPv6)}
-		if !temporary{b=with(b,"!","-o",egress)}
+		}else if !contain6{b=with(b,"-d",ipv6.GlobalIPv6)}
+		if !temporary&&!contain6{b=with(b,"!","-o",egress)}
 		c.Rules=append(c.Rules,with(b,"-j","DROP"))
 	}
 	for _,mac:=range macs(after){
 		p:=after[mac]
-		guard(&f4,mac,true,p.V4,false)
-		guard(&f6,mac,false,p.V6,false)
+		guard(&f4,mac,true,p.V4,false,false)
+		guard(&f6,mac,false,p.V6,false,p.Contain6)
+		if p.Contain6{continue}
 		b:=[]string{"-i",lan.Interface,"-m","mac","--mac-source",mac}
 		for _,prefix:=range l6{m6.Rules=append(m6.Rules,with(b,"-d",prefix,"-j","RETURN"))}
 		m6.Rules=append(m6.Rules,with(b,"-d",ipv6.GlobalIPv6,"-j","MARK","--set-xmark",fmt.Sprintf("0x%x/0x%x",p.Mark,ipv6.MarkMask)))
@@ -140,8 +146,8 @@ func Build(old,next routing.KernelProjection,lan LAN,slot string)(Plan,error){
 	for _,mac:=range macs(union){
 		if before[mac]==after[mac]{continue}
 		out.AffectedMACs=append(out.AffectedMACs,mac)
-		guard(&t4,mac,true,"",true)
-		guard(&t6,mac,false,"",true)
+		guard(&t4,mac,true,"",true,false)
+		guard(&t6,mac,false,"",true,before[mac].Contain6||after[mac].Contain6)
 	}
 	out.Final=[]Chain{f4,f6,m6}
 	out.Temporary=[]Chain{t4,t6}

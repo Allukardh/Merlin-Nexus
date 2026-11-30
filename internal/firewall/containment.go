@@ -30,18 +30,9 @@ type ContainmentPreview struct {
 // No INPUT, OUTPUT, L2, native policy or unmanaged-device changes are made.
 func PreviewIPv6Containment(in routing.CapabilityInput, lan LAN) (ContainmentPreview, error) {
 	var out ContainmentPreview
-	if lan.Interface != "br0" {
-		return out, fmt.Errorf("containment supports only the verified br0 scope")
-	}
-	local, err := prefixes(lan.Local6, false)
+	local, err := containmentPrefixes(lan)
 	if err != nil {
 		return out, err
-	}
-	for _, raw := range local {
-		p := netip.MustParsePrefix(raw) // validated by prefixes
-		if !p.Addr().IsGlobalUnicast() && !p.Addr().IsLinkLocalUnicast() {
-			return out, fmt.Errorf("local IPv6 exception must be unicast: %s", raw)
-		}
 	}
 	rows, err := routing.PreviewCapabilities(in)
 	if err != nil {
@@ -64,4 +55,21 @@ func PreviewIPv6Containment(in routing.CapabilityInput, lan LAN) (ContainmentPre
 		out.FilterRules = append(out.FilterRules, with(match, "-j", "DROP"))
 	}
 	return out, nil
+}
+
+func containmentPrefixes(lan LAN) ([]string,error) {
+	if lan.Interface != "br0" {
+		return nil, fmt.Errorf("containment supports only the verified br0 scope")
+	}
+	local, err := prefixes(lan.Local6, false)
+	if err != nil {
+		return nil, err
+	}
+	for _, raw := range local {
+		p := netip.MustParsePrefix(raw) // validated by prefixes
+		if !p.Addr().IsGlobalUnicast() && !p.Addr().IsLinkLocalUnicast() {
+			return nil, fmt.Errorf("local IPv6 exception must be unicast: %s", raw)
+		}
+	}
+	return local,nil
 }
