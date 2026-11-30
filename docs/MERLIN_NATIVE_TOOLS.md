@@ -142,3 +142,49 @@ Actual RDM upload (978 bytes) inspected directly. /opt storage: 3.6G total, 40.8
 ```
 
 No capture, native rule changes, new production dependency, router mutation by assistant or new CI. No raw terminal identifiers or storage mount name committed. Prior namespace gate remains retired.
+
+## Entware diagnostic dependency simulation — PASS
+
+Actual 5046-byte RDM export read from mounted attachment. Each of seven individual metadata requests returned expected aarch64-3.10 package and not-installed status. Combined `opkg --noaction install` completed simulation_exit=0. Simulation reports download operations, not proof that packages are installed. Exact planned additions (six utilities, eight libraries):
+
+| Package | Version | Role |
+| --- | --- | --- |
+| tcpdump | 4.99.7-1 | diagnostic |
+| ss | 4.4.0-11 | diagnostic |
+| conntrack | 1.4.8-1 | diagnostic |
+| strace | 6.18-2 | diagnostic |
+| coreutils-stat | 9.11-1 | diagnostic |
+| coreutils-timeout | 9.11-1 | diagnostic |
+| libpcap | 1.10.7-1 | library |
+| libnl-tiny | 2025.12.02~40493a65-1 | library |
+| libnfnetlink | 1.0.2-1 | library |
+| libmnl | 1.0.5-2 | library |
+| libnetfilter-conntrack | 1.1.1-1 | library |
+| libnetfilter-cttimeout | 1.0.0-2 | library |
+| libnetfilter-cthelper | 1.0.0-2 | library |
+| libnetfilter-queue | 1.0.5-4 | library |
+
+All seven direct metadata entries depend on libc/libssp/librt/libpthread (timeout repeats librt). tcpdump also requires libpcap; ss requires libnl-tiny; conntrack requires libnetfilter-conntrack/cttimeout/cthelper/queue; stat and timeout require coreutils. Existing coreutils 9.9-2 satisfies metadata's unversioned dependency in this plan; no upgrade shown. No conflicts, removals or upgrades reported. Actual installation may still fail or differ; no force options, no blanket upgrade, no silent retries.
+
+Next operator action is scoped installation of the six explicitly requested tools using existing indexes, with dependencies resolved by opkg, followed by installed inventory even if error, and package file listing on success (paths to be confirmed before version or diagnostic invocations). Operator opts in by executing. Do not initiate capture, ptrace, conntrack modification, service changes or replace native tools. Diagnostic packages only, not runtime dependencies of Nexus.
+
+```sh
+(
+  echo '=== INSTALL DIAGNOSTIC TOOLS ==='
+  /opt/bin/opkg install tcpdump ss conntrack strace coreutils-stat coreutils-timeout
+  rc=$?
+  printf 'install_exit=%s\n' "$rc"
+  echo '=== INSTALLED PACKAGES ==='
+  /opt/bin/opkg list-installed
+  printf 'packages_exit=%s\n' "$?"
+  [ "$rc" -eq 0 ] || exit "$rc"
+  echo '=== DIAGNOSTIC PACKAGE FILES ==='
+  for pkg in tcpdump ss conntrack strace coreutils-stat coreutils-timeout; do
+    echo "=== $pkg ==="
+    /opt/bin/opkg files "$pkg" || exit 1
+  done
+  echo '=== END ==='
+)
+```
+
+If install fails, return output including partial inventory and stop. No automatic removal/rollback or retry. Compare actual packages/versions with plan, confirm actual executable paths and harmless version checks, then separately scope positive-capture/grammar evidence. Namespace calibration remains retired; no marked admission. No CI for this documentation-only checkpoint.
