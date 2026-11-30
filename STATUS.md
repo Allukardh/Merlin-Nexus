@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** ordered advancement 368be8dd CI SUCCESS; locked recovery reader `e69e3545` CI 46421902545 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
+**Current G5 frontier:** locked recovery reader `e69e3545` CI 46421902545 SUCCESS; PREPARED integrated capability interruption simulation. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
 
 ---
 

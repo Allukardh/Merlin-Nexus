@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Corrected journal 92c2a890 and advancement 368be8dd CI SUCCESS. Locked recovery reader e69e3545 CI 46421902545 pending. No native admission or production.
+CI optimization STABLE. Locked recovery reader e69e3545 CI SUCCESS. PREPARED integrated capability interruption simulation. Native IPv6 gate OPEN/deferred; no native admission or production.
 
 ## Closed offline stage
 
@@ -587,3 +587,7 @@ Verified corrected journal 92c2a890ce76c214b2c3fa82bfaa085f62d2f556 CI 464202462
 
 ## CANDIDATE — locked capability recovery reader (2026-11-30)
 Published and verified `work/wan-capability-recovery-reader` exact `e69e3545e0033829a1aa149c1fdc96393ed87c67`, parent 368be8dd. CI [46421902545](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46421902545) queued. Three files: internal/cycle/capability_recovery_reader.go/test and docs/WAN_DEGRADED_RECOVERY.md. Shared lock, exact journal fingerprint and typed reconstruction, canonical before/after committed bytes including legacy indented encoding; explicit independent audit callback, documentary identity binding, historical receipt contradictions and phase mapping, reread both records before advisory evaluation. Three test groups cover prior/desired side, lock contention, changed evidence, stale journal, guard contradiction, missing independent proof. No native audit implementation or operational writer; existing lock metadata updated as usual, no state/journal changes. No local tests (prior clone DNS limitation not retried). Callback is a trusted read-only contract, not native proof, and rereads cannot exclude transient noncooperating external changes. Next verify exact CI/artifact, then integrated simulation with fault injection at each durable boundary, covering ambiguous persist, partial guards and release. No router action or production admission. Native IPv6 physical gate OPEN/deferred.
+
+
+## PREPARED — integrated capability interruption simulation (2026-11-30)
+Verified recovery reader e69e3545e0033829a1aa149c1fdc96393ed87c67 CI 46421902545 SUCCESS 12/12, artifact 15379173136 nonexpired metadata SHA256 89f1f0dd01c01f4c576e97a0a2ed82d0704b043f027ab49baef5e3d2f23b7824 (archive not downloaded). Main base 0df1e251c058112f1cd220e962ad56845d195a4a. Operator '.' continues offline. Next integrated test-only simulation across journal receipt boundaries with actual typed reconstruction, shared lock reader, temporary persisted bytes and modeled policy/guard observation. Cover interruption before/after effects, ambiguous stages, partial guard/release, committed-side changes and unsafe rollback. Exercise both degradation and recovery; no native or operational writer. Publish candidate and exact CI. Native admission closed, no router action.
