@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** integrated V4 candidate `b9811321` passed all 12 CI jobs in run 46335344771; preserved separately on `work/g5-integrated`. Native WAN IPv6 is BLOCKED: G5-P6O runtime Flow Cache learning OFF did not restore HTTPS; learning restored, HW acceleration remained enabled. No marked admission or production approval; no new physical procedure. See [current handoff](docs/CHAT_HANDOFF.md) and [containment evidence](docs/R4_TCP_CONTAINMENT.md).
+**Current G5 frontier:** integrated V4 candidate `b9811321` all 12 CI jobs SUCCESS run 46335344771. G5-P6P link-local peer and G5-P6Q global-source first-hop PASS; native end-to-end IPv6 still blocked. G5-P6R bounded multi-hop trace prepared. No marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

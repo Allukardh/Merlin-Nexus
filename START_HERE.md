@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**AWAITING G5-P6Q — global-destination first-hop forwarding control.** G5-P6P PASS: 3/3 link-local gateway replies, 0% loss, 5.600ms mean; matching six ICMPv6 records each on ppp0 and lower eth0, no kernel drops reported. Ordinary bidirectional peer IPv6 established; global WAN IPv6 still blocked. Next bounded ppp0-bound native traceroute6 hop limit 1 to two reference targets and correlated ICMPv6 error capture; actual flags/source/hop limit must be verified. No configuration mutation; operator executes only. See [G5-P6Q](docs/R4_TCP_CONTAINMENT.md#g5-p6q--prepared-global-destination-first-hop-forwarding-control). Candidate b9811321 CI 46335344771 preserved, marked admission closed.
+**AWAITING G5-P6R — bounded multi-hop WAN trace.** G5-P6Q PASS: native traceroute6 hop limit1, global WAN source, ICMPv6 Time Exceeded returned by same global ISP first hop for both targets (4.085/1.901ms); 4 ppp0 records, zero reported drops. First-hop global-source return proven; end-to-end and delegated-prefix forwarding remain unproven. Next extend native ppp0 traceroute6 to12 hops, one UDP probe/hop, two targets, optional complementary direct-WAN Windows ICMP trace; no configuration mutation. See [G5-P6R](docs/R4_TCP_CONTAINMENT.md#g5-p6r--prepared-bounded-multi-hop-wan-trace). Candidate b9811321 CI 46335344771 preserved, marked admission closed.
 
 ## Mandatory fast startup
 

@@ -720,3 +720,24 @@ New dimension: UDP traceroute6 hop limit 1, one probe per existing public IPv6 r
   /bin/busybox rmdir "$w"
 )
 ```
+
+
+## G5-P6Q — PASS, global WAN source first-hop response
+Actual mounted 3413-byte RDM read directly. BusyBox v1.25.1 traceroute6 help confirms -n/-m/-q/-w/-i, UDP default base port33434, optional -s source. Both one-hop probes returned the same globally addressed ISP first hop, Cloudflare 4.085ms, Google 1.901ms, exit0 both. ppp0 capture exit124 expected; 4 captured/4 received by filter/0 reported kernel drops. Each outgoing UDP uses same global WAN source, hlim1, destination port33434, good displayed UDP checksum; each corresponding incoming ICMPv6 Time Exceeded in transit quotes the respective target, outer destination same WAN source, hlim64, good displayed checksum, timings align with traceroute. Output does not expose full quoted UDP tuple; do not claim exact full tuple independent verification. This proves positive global-source IPv6 return from first hop for these errors and first-hop processing, not end-to-end forwarding, delegated LAN prefix return, marked TCP or generic Internet reachability. No raw addresses/log committed. Native flags and actual hlim1 verified. Nexus07 ZIP main Markdown actually reopened; 56 operator turn containers, including BusyBox inventory correction, Entware nickname/policy, two-provider preference, CI concurrency, direct Windows WAN path and ISP MAC binding. No line-by-line audit of all historical tool outputs. Candidate b9811321 unchanged.
+
+## G5-P6R — PREPARED bounded multi-hop WAN trace
+New dimension extends beyond verified first hop. Same native traceroute6 flags and ppp0 binding, up to12 hops, one UDP probe per hop per existing reference, 2s wait, outer30s plus2s kill for each. No capture needed for this topology-oriented comparison; trace output is evidence of responding hops, not proof of exact data-plane path, absent hop forwarding failure or application reachability. Stop at bound, no blind repeated traces. Optional complementary Windows direct-WAN ICMPv6 tracert comparison (different protocol and source, not controlled A/B); execute only if still outside VPN/local proxy policy. No configuration, protection, routing, MAC, packages, firmware or PPP changes. No marked admission or CI/code. Operator execution only. Base 7cd4e229b88f4760bfad71385886069db16a5aac.
+
+```sh
+(
+  for target in 2606:4700:4700::1111 2001:4860:4860::8888; do
+    echo "=== IPv6 PATH $target ==="
+    /opt/libexec/timeout-coreutils -k 2 30 /bin/busybox traceroute6 -n -m 12 -q 1 -w 2 -i ppp0 "$target"
+    echo "trace_exit=$?"
+  done
+)
+```
+
+```powershell
+foreach ($target in @("2606:4700:4700::1111","2001:4860:4860::8888")) { Write-Host "`n=== IPv6 PATH $target ==="; tracert.exe -6 -d -h 12 -w 1000 $target }
+```

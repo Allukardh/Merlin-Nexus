@@ -262,3 +262,7 @@ Runtime disable/enable now physically exercised in G5-P6O: unicast/multicast lea
 
 ## G5-P6P — inbound peer visibility validated
 Native ping6 -I ppp0 -c 3 to actual link-local gateway succeeded 3/3; Entware tcpdump matched 6 ICMPv6 records at both ppp0/eth0, zero reported drops. Native traceroute6 inventoried but actual flags/hop limit semantics not yet verified; see G5-P6Q. Avoid assuming ping6 -t controls IPv6 hop limit (upstream 2025 patch). Severino is Entware, not its tcpdump executable.
+
+
+## G5-P6Q — native traceroute6 validated
+Actual BusyBox help confirms -n -m -q -w -i -s; default UDP base port33434. ppp0-bound one-hop probes to both references observed with global WAN source and actual hlim1; matched destination ICMPv6 Time Exceeded and trace output. See R4_TCP_CONTAINMENT.md. No need for Entware traceroute or ping6 TTL workaround for this control.
