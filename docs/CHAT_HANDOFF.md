@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. Proposed capability record 9ac52316 CI 46418095645 pending. Native IPv6 gate OPEN/deferred, no integrated degraded mode or production.
+CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. Proposed record 9ac52316 and journal compatibility ca2e7857 CI 46418095645/46418346425 pending. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
 
 ## Closed offline stage
 
@@ -559,3 +559,7 @@ Verified a197e5bf9b182c18b933b1354bb601895168110b CI 46416403593 SUCCESS 12/12, 
 
 ## CANDIDATE — proposed capability committed record (2026-11-30)
 Published and verified `work/wan-capability-record` exact `9ac523162fbe673852f039f92fcf3481e2598f52`, parent a197e5bf. CI [46418095645](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46418095645) in progress. Three files: internal/runtime/capability_record.go/test and docs/WAN_DEGRADED_RECOVERY.md. Proposed schema-2 capability_committed state, explicit managed coverage, canonical input, exact desired ledger, named existing A/B final chains and decision metadata. Strict bounded codec/digest; prepares exact successor from legacy or proposed schema-2 record, alternating slot and binding actual prior digest/sample watermark. Preserves unaffected counters and quarantine; clears incompatible stability counters for affected devices, updates switch clock only if destination changes. Four tests cover loss/recovery, tamper, legacy refusal and switch timestamp. No actual state writes, migration, new path or native admission. Local tests not run (prior DNS limitation not retried). Next independently harden existing control.Store.Save against unknown/corrupt journal overwrite, then bind exact proposed bytes/digest and receipts to shared journal under lock. Both candidate CI and physical gates remain pending. No router action.
+
+
+## CANDIDATE — shared journal legacy-write boundary (2026-11-30)
+Published and verified `work/wan-journal-compatibility` exact `ca2e785782e6e27e0beb1689ab1b7d72da5cfe55`, parent 9ac52316. CI [46418346425](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46418346425) queued; prior CI 46418095645 in progress at last observation. Three files: internal/control/journal.go, journal_compatibility_test.go, docs/WAN_DEGRADED_RECOVERY.md. Harden existing Store.Save: explicit unsupported schema refused, existing bytes must decode/validate before replacement; clear also refuses corrupt/unknown existing evidence. Same shared lock and caller phase/ownership checks; not CAS. Two test groups cover preservation and schema-1 compatibility. No actual schema-2 journal writer or new path; no native admission, no router action. Extra bounded reads per save/clear, performance not measured. Older binaries are not retroactively hardened; downgrade must be blocked during pending new-format recovery. Local tests not run. Next verify both exact CI and artifacts, then build exact before/after committed-record payload in the single shared journal with typed version/phase/receipt validation and actual digest binding. Preserve native interlocks and physical acceptance debt; no fake changed intent or parallel journal.
