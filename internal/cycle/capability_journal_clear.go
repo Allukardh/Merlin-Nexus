@@ -32,6 +32,12 @@ func clearCompletedCapabilityJournalLocked(ctx context.Context,r CapabilityRecov
 	for i,v:=range j.Cleanup{if v.Name!=names[i]||v.Status!="deleted"{return fmt.Errorf("unconfirmed cleanup receipt")}}
 	// InspectCapabilityKernel inside the integrated observer rejects any
 	// recreated chain with a deleted receipt and any attached retired chain.
+	return removeCapabilityJournalLocked(ctx,r,j,prior,want,expected,runner,target4,target6,independent,clock,checkpoint)
+}
+
+// Shared removal primitive: only the phase-specific completed-clear and
+// pristine-cancellation checks above/below may call it. Same lock required.
+func removeCapabilityJournalLocked(ctx context.Context,r CapabilityRecoveryReader,j control.CapabilityJournal,prior []byte,want,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,clock *capabilityWriteClock,checkpoint func(string)error)error{
 	// Sync the committed parent before discarding the recovery record.
 	p,err:=os.Open(filepath.Dir(r.Committed.Path))
 	if err!=nil{return err}
