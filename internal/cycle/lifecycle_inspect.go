@@ -48,6 +48,9 @@ func(g MetadataGate)inspectLifecycle(ctx context.Context,c control.Controller,p 
 func(g MetadataGate)inspectLifecycleLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,target4,target6 string)(out LifecycleInspection,err error){
  out.Proposal=lifecycle("blocked","inspection incomplete",false)
  boot,e:=runtime.BootID(g.Files);if e!=nil{return out,e};out.BootID=boot
+ // Schema-2 state is never passed to the legacy planner or recovery
+ // dispatcher. A validated documentary hold is still not live admission.
+ if hold,handled,e:=g.inspectCapabilityStartupLocked(ctx,c,boot);handled||e!=nil{return hold,e}
  prior,e:=g.Store.Load(boot);if e!=nil{return out,e}
  j,e:=c.Journal.Load();if e!=nil{return out,e}
  var ledger kernelrules.Ledger
