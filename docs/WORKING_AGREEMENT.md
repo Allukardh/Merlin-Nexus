@@ -68,3 +68,6 @@ Native-first is an engineering preference, not an absolute restriction. Keep the
 
 ## Diversion during Nexus development — operator update
 Operator reports uninstalling Diversion to avoid interference, intends to consider reinstalling after Nexus is ready. Treat previous active-Diversion statements as historical, do not assume cleanup of all remnants or current DNS state without evidence. No automatic restoration or other addon changes; future reinstall requires coexistence validation (DNS, hooks, firewall and routing) with Nexus. Entware remains available under revised policy.
+
+## Windows PowerShell operator workflow
+Operator prefers paste-ready single-line PowerShell command blocks, with clear output section labels; use this format for ordinary Windows diagnostic batches where readable and safe. Do not compromise error handling or scoped physical safety.
