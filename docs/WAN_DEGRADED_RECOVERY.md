@@ -46,3 +46,6 @@ Both 9ac52316 and ca2e7857 exact CIs SUCCESS 12/12. New control.CapabilityJourna
 
 ## Shared capability journal build correction
 Exact eaf32867 CI 46419872896 FAILED in normal, non-cycle race, and discovery jobs: unused firewall import in internal/control/capability_journal.go:11. Cycle shards and verify skipped; no behavioral result or artifact. Removed only unused import; no logic/test/workflow changes. Corrected exact CI required. Prior ca2e7857 remains green.
+
+## Offline ordered capability journal advancement (candidate)
+Cumulative on corrected 92c2a890 (CI pending at publication). AdvanceCapabilityJournal checks exact observed fingerprint, monotonic timestamp and typed reconstruction before/after. One allowed phase or started/confirmed receipt at a time; immutable proposal preserved, no skipped or rewritten confirmations, no progress from uncertain stage, no direct rollback from ambiguous persist. Three test groups cover forward/rollback, invalid receipts and wrong-side persist edges. Pure documentary contract, not actual observations, IO, executor, partial-stage cancellation or cleanup receipt protocol. Next verify both CIs, then locked observation and simulated fault-injection executor. Native admission remains closed.
