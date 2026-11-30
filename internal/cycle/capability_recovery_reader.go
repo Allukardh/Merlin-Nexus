@@ -83,7 +83,7 @@ func (r CapabilityRecoveryReader) observeBound(expected string, audit func(contr
 
 // Accept legacy Store.Save's indented JSON, or exact canonical schema-2
 // bytes. Compare reconstructed canonical bytes, not just a claimed digest.
-// The schema-2 writer is deliberately still absent.
+// This reader grants no authority to write either schema.
 func (r CapabilityRecoveryReader) readSide(j control.CapabilityJournal) (string,[]byte,error) {
 	raw,err:=systemio.ReadStableRegular(r.Committed.Path,2<<20,true,false)
 	if err!=nil { return "",nil,err }
