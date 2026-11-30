@@ -97,8 +97,9 @@ func TestFreshWANRouterTCPCorroboratedLoss(t *testing.T) {
 		f.Targets = append(f.Targets, TargetEvidence{Target: target, RouteVerified: true, Stats: &probe.PingStats{LossPercent: 100}})
 	}
 	w := discovery.Routes{Interface: "wgc1", ReadOK: true, Coverage: true, Raw: "default dev wgc1"}
-	s.Snapshot.Tunnels = []discovery.Tunnel{{Name: "wgc1", IPv6: w}}
-	current.Tunnels = []discovery.Tunnel{{Name: "wgc1", IPv6: w}}
+	// A positive comparator requires a successful handshake inventory read.
+	s.Snapshot.Tunnels = []discovery.Tunnel{{Name: "wgc1", IPv6: w, HandshakeRead: true, HandshakeUnix: 99}}
+	current.Tunnels = []discovery.Tunnel{{Name: "wgc1", IPv6: w, HandshakeRead: true, HandshakeUnix: 119}}
 	s.Result.Evidence = append(s.Result.Evidence, PathEvidence{Name: "wgc1", IPv6: other})
 	got, err := FreshWANRouterTCP(p, s, current, 130, 0, 300)
 	if err != nil || got.IPv4 != decision.Up || got.IPv6 != decision.Down {
@@ -108,6 +109,17 @@ func TestFreshWANRouterTCPCorroboratedLoss(t *testing.T) {
 	got, err = FreshWANRouterTCP(p, s, current, 130, 0, 300)
 	if err != nil || got.IPv6 != decision.Unknown {
 		t.Fatalf("drifted comparator accepted: %+v / %v", got, err)
+	}
+	current.Tunnels[0].IPv6 = w
+	current.Tunnels[0].HandshakeRead = false
+	got, err = FreshWANRouterTCP(p, s, current, 130, 0, 300)
+	if err != nil || got.IPv4 != decision.Up || got.IPv6 != decision.Unknown {
+		t.Fatalf("comparator with unread handshake accepted: %+v / %v", got, err)
+	}
+	current.Tunnels[0].HandshakeRead = true
+	got, err = FreshWANRouterTCP(p, s, current, 130, 0, 300)
+	if err != nil || got.IPv4 != decision.Up || got.IPv6 != decision.Down {
+		t.Fatalf("valid comparator not restored: %+v / %v", got, err)
 	}
 }
 
