@@ -59,3 +59,6 @@ A message consisting solely of `.` means continue the current Merlin-Nexus work 
 
 ## Merlin shell compatibility (operator correction)
 The operator reports that `command` is not recognized in the actual Merlin environment. Avoid `command -v` in physical shell procedures. Prefer already confirmed utilities or direct bounded invocation with explicit failure checks; do not assume other optional BusyBox applets/builtins are available. Preserve all safety gates and never use an unisolated fallback.
+
+## Firmware-specific native command inventory
+Operator requests research of the actual Merlin BusyBox build before drafting physical shell procedures. Use exact model/firmware, native `/bin/busybox` applet inventory and confirmed execution evidence; source configuration is supplemental, not proof of installed binary. Distinguish builtins, applets, separate firmware binaries, Entware and kernel features. Do not assume flags or shell syntax merely because a command name exists. Refresh after firmware change if relevant. Do not use `command -v` on this router. `/proc/self/ns/net` unavailable on present firmware; no namespace fallback. Record sanitized inventory once when supplied and reuse it across chats.
