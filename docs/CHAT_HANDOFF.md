@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Locked recovery reader e69e3545 CI SUCCESS. PREPARED integrated capability interruption simulation. Native IPv6 gate OPEN/deferred; no native admission or production.
+CI optimization STABLE. Recovery reader e69e3545 CI SUCCESS. Interruption matrix fc0549f3 CI 46423626853 pending; no native admission or production.
 
 ## Closed offline stage
 
@@ -591,3 +591,7 @@ Published and verified `work/wan-capability-recovery-reader` exact `e69e3545e003
 
 ## PREPARED — integrated capability interruption simulation (2026-11-30)
 Verified recovery reader e69e3545e0033829a1aa149c1fdc96393ed87c67 CI 46421902545 SUCCESS 12/12, artifact 15379173136 nonexpired metadata SHA256 89f1f0dd01c01f4c576e97a0a2ed82d0704b043f027ab49baef5e3d2f23b7824 (archive not downloaded). Main base 0df1e251c058112f1cd220e962ad56845d195a4a. Operator '.' continues offline. Next integrated test-only simulation across journal receipt boundaries with actual typed reconstruction, shared lock reader, temporary persisted bytes and modeled policy/guard observation. Cover interruption before/after effects, ambiguous stages, partial guard/release, committed-side changes and unsafe rollback. Exercise both degradation and recovery; no native or operational writer. Publish candidate and exact CI. Native admission closed, no router action.
+
+
+## CANDIDATE — integrated capability interruption matrix (2026-11-30)
+Published and verified `work/wan-capability-interruption` exact `fc0549f35613acf2f6307b36bb88ac02dbe98408`, parent e69e3545. CI [46423626853](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46423626853) in progress. Four files: internal/cycle/capability_recovery_reader.go/test, capability_interruption_test.go, docs/WAN_DEGRADED_RECOVERY.md. Test-only model exercises both loss and recovery with real typed reconstruction/ordered receipts/shared-lock reader, temporary journal and committed files, independently modeled active policy and guard states, before/after persistence, partial guards/releases, uncertain stage, mixed rules and unsafe rollback. Each check verifies journal and committed bytes unchanged. Reader now explicitly holds incomplete stage receipt or unconfirmed guard phase even if audit sees both attached. Fixture indents schema 1 only, preserves canonical schema 2. Two new top-level matrix groups. No native driver, actual transaction execution or writer; no local tests (prior DNS limitation not retried). Next verify exact CI/artifact, then prioritize concrete verified observation producer and bounded integrated execution adapter, avoiding further redundant documentary layers; test actual writer only in temp/simulated environment with explicit interlock. Native IPv6 physical gate OPEN/deferred; no operator action or production admission.
