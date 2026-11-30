@@ -77,3 +77,50 @@ Operator reconfirmed the revised native-first policy and asked to resume physica
   echo '=== ENTWARE INVENTORY END ==='
 )
 ```
+
+## Entware inventory — verified operator evidence (2026-11-29/30 BRT)
+
+RDM export (2634 bytes) confirms /opt is a symlink to tmp/opt, /opt/bin/opkg executable; opkg version 80503d94e356476250adaf1f669ee955ec26de76 (2025-11-05). Package listing and bin/sbin listing both exit 0. 22 installed packages:
+
+```text
+column - 2.41.3-1
+coreutils - 9.9-2
+coreutils-base64 - 9.9-2
+entware-opt - 227000-3
+entware-release - 2025.05-1
+entware-upgrade - 1.0-1
+findutils - 4.10.0-1
+grep - 3.12-1
+libc - 2.27-12
+libgcc - 8.4.0-12
+libpcre2 - 10.47-1
+libpthread - 2.27-12
+librt - 2.27-12
+libsmartcols - 2.41.3-1
+libssp - 8.4.0-12
+libstdcpp - 8.4.0-12
+locales - 2.27-9
+opkg - 2025.11.05~80503d94-1
+terminfo - 6.4-3
+zoneinfo-asia - 2025c-1
+zoneinfo-core - 2025c-1
+zoneinfo-europe - 2025c-1
+```
+
+Observed /opt/bin entries: ash -> /bin/ash; base64 -> /opt/libexec/base64-coreutils; column; diversion; egrep -> /opt/libexec/egrep-gnu; fgrep -> /opt/libexec/fgrep-gnu; find -> /opt/libexec/find-gnu; grep -> /opt/libexec/grep-gnu; locale.new; localedef.new; netstat -> /bin/netstat; opkg; sh -> /bin/sh; xargs -> /opt/libexec/xargs-gnu. /opt/sbin: ifconfig -> /sbin/ifconfig; route -> /sbin/route. No executable permission/behavior inference from name alone. No raw log or owner/host retained. Diversion observed as executable but not listed as opkg package; don't interfere with it. The coreutils package alone is not evidence that every GNU applet is installed. command is a shell builtin on some shells, not a missing package to install; keep using confirmed which or exact paths, no command -v here.
+
+## Entware diagnostic shortlist and feed preflight
+
+Public official catalog https://bin.entware.net/aarch64-k3.10/Packages.html checked: tcpdump 4.99.7-1, ss 4.4.0-11, conntrack 1.4.8-1, strace 6.18-2, coreutils-stat and coreutils-timeout 9.11-1. Actual configured feed/architecture, dependency versions and package compatibility still require physical metadata. These six are useful, absent in installed list and bin/sbin inventory; tcpdump priority for independent bounded capture; ss for socket metadata; conntrack for state inspection only; strace for scoped debugging only; stat for file metadata; timeout for bounded diagnostics. Defer ip-full because it introduces another ip implementation and needs explicit path resolution/override review. No unshare/kernel features inferred, no iptables replacement, no daemon or general upgrade. No package installed yet. Next operator action, scoped to updating package indexes (not installed packages) then displaying metadata and architecture and storage:
+
+```sh
+(
+  /bin/busybox df -h /opt
+  /opt/bin/opkg print-architecture
+  /opt/bin/opkg update || exit 1
+  /opt/bin/opkg info tcpdump ss conntrack strace coreutils-stat coreutils-timeout
+  printf 'metadata_exit=%s\n' "$?"
+)
+```
+
+No actual install, upgrade, packet capture, firewall or service mutation in this step. Index update writes Entware metadata and uses network; operator opts in by executing. If update fails, stop. Review actual dependencies/installed base before any installation. Do not dump opkg config credentials. No new mandatory runtime dependency. 
