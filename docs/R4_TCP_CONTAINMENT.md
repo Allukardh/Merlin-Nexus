@@ -606,3 +606,25 @@ New observation boundary: below ppp0, on the Ethernet/VLAN netdevice carrying cu
 ```powershell
 Write-Host "=== CLOUDFLARE ==="; ping.exe -6 -n 1 -w 1500 2606:4700:4700::1111; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "one.one.one.one:443:[2606:4700:4700::1111]" -sS -I -o NUL https://one.one.one.one/; Write-Host "=== GOOGLE ==="; ping.exe -6 -n 1 -w 1500 2001:4860:4860::8888; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "dns.google:443:[2001:4860:4860::8888]" -sS -I -o NUL https://dns.google/
 ```
+
+## G5-P6M — lower PPPoE observation result
+Actual RDM read directly: unique lower device eth0, EN10MB, snaplen112; eight captured/eight filter/zero reported kernel drops, exit124 expected. Two ICMPv6 echo requests and six TCP SYN records including retransmissions, PPPoE session encapsulation displayed, both Cloudflare/Google targets, no matching replies. This is a separate observation window from P6J, not same-packet correlation across all three interfaces. Extends positive outbound evidence to lower Ethernet netdevice; not physical wire/optical delivery proof or complete receive visibility. No raw packet addresses, ports, MAC, session ID or log published. Operator requests SNBForums research and suspects ASUS.
+
+## G5-P6N — Broadcom acceleration hypothesis (read-only first)
+Research 2026-11-30: https://www.snbforums.com/threads/beta-asuswrt-merlin-386-4-beta-is-now-available.76258/page-6 describes older AX88U Trend Micro/Flow Cache packet-processing issue, mitigated by disabling Flow Cache but not Runner alone; different firmware and symptoms, not proof. https://www.snbforums.com/threads/i-dont-have-nat-acceleration-asus-rt-ax82u.78622/ developer explains Flow Cache and second-level Runner/Archer; https://www.snbforums.com/threads/throughput-bandwidth-of-asuswrt-merlin-supported-routers.95723/ developer shows fc status/enable/disable utility. https://www.snbforums.com/threads/ax88u-pro-need-adaptive-qos-advice-for-5-adults-on-a-300-300-isp.95307/ same model discussion mentions fc controls, not IPv6 defect. https://www.snbforums.com/threads/rt-ax86u-pro-3006-102-8-missing-tcp-mss-clamping-on-pppoe-wan-after-firmware-upgrade.97588/ PPPoE MSS report, different symptoms; small ICMP and TCP SYN failures make MSS less likely. Official changelog https://github.com/Asuswrt-Merlin/asuswrt-merlin.ng/blob/main/Changelog-3006.txt and https://www.snbforums.com/threads/asuswrt-merlin-3006-102-10-beta-is-now-available.98344/ show upcoming beta GPL update for WiFi6, no identified explicit matching fix; 102.9 hardware AQM excludes PPPoE. No verified exact regression or solution. Do not upgrade/downgrade/reset or write NVRAM. First inspect native fc status and individual nonsecret flags; command availability and actual semantics on this firmware pending, blank values not equivalent to zero. GUI System Info HW acceleration optional. If enabled, consider separately scoped short runtime-only disable/restore comparison with operator, exact original state recorded, no persistent force flags or commit, verify restoration; could affect throughput/flows, not yet authorized/executed. If already disabled, no toggle. Keep security and VPN unchanged. No further blind probes. Native WAN blocker and marked admission remain closed; no CI/code changes.
+
+```sh
+(
+  echo '=== FLOW CACHE ==='
+  fcbin=$(/bin/busybox which fc) || { echo 'fc_unavailable'; exit 1; }
+  case "$fcbin" in /bin/fc|/sbin/fc|/usr/bin/fc|/usr/sbin/fc) ;; *) echo 'fc_path_unverified'; exit 1 ;; esac
+  printf 'fc_path=%s\n' "$fcbin"
+  "$fcbin" status
+  printf 'fc_status_exit=%s\n' "$?"
+  echo '=== CONFIGURATION FLAGS (READ ONLY) ==='
+  for key in fc_disable fc_disable_force runner_disable runner_disable_force qos_enable qos_type; do
+    printf '%s=' "$key"
+    nvram get "$key"
+  done
+)
+```
