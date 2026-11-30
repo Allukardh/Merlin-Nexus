@@ -524,3 +524,47 @@ A new intervention, not another identical probe. Operator may choose to disconne
 ```powershell
 foreach ($site in @("www.google.com","www.cloudflare.com")) { foreach ($family in @("-4","-6")) { Write-Host "`n=== $site $family ==="; curl.exe -q $family --noproxy "*" --connect-timeout 4 --max-time 7 -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" "https://$site/"; Write-Host "curl_exit=$LASTEXITCODE" } }
 ```
+
+## G5-P6I — WAN reconnect result
+Actual mounted RDM read directly and Windows screenshot inspected. After reconnect ppp0 UP/LOWER_UP index45 MTU1492 with a different global dynamic address in the same WAN /64, valid_lft259145 preferred_lft172745 seconds; br0 UP index27 MTU1500, changed global /64 LAN subnet, valid/preferred forever. Same link-local RA gateway/default via ppp0, RPDB0 local/32766 main only. Five WGC connected-route entries present; does not independently prove all tunnel handshakes. Windows Google IPv4 HTTP200 curl0 TCP0.170435 TLS0.282608; Cloudflare IPv4 HTTP200 curl0 TCP0.165808 TLS0.235164. IPv6 both curl28 at4000/4005ms respectively HTTP000 TCP/TLS0. WAN reconnection and refreshed prefixes did not fix reachability. No inference of ISP causality, restoration of AiProtection or actual VPN handshakes solely from these files. No raw public/private addresses or identifiers committed. No repeat reconnect or security toggle; native IPv6 remains physical blocker. No CI or code changes.
+
+## G5-P6J — paired LAN/WAN observation
+One new diagnostic dimension rather than another blind probe: simultaneously observe matching IPv6 headers on br0 and ppp0 during the already-direct Windows client's bounded requests to two previously tested public endpoints. Operator opt-in only, prepare both windows first, launch router block then run Windows line only upon READY. Non-promiscuous tcpdump, numeric output, no payload printing (-X/-A), no pcap; snaplen96, max24 matching packets per interface, timeout40s INT plus2s kill. Both directions, no fixed source port/flags/direct IPv6 offset filter, to reduce earlier capture confounders. Header summaries can expose client IPv6 address/port; do not commit raw. Private temporary diagnostic logs removed on normal completion; no recursive deletion, no router policy changes. Readiness and time window are not atomic; capture may end early due to count limit, unrelated matching traffic possible, correlate actual tuples/ICMP identifiers/timing where present. Status124 expected if count not reached, interpret lines and capture counters rather than status alone. Interface observation does not prove physical transmission or complete packet visibility (offload, capture placement, filter behavior, dropped records); no response observed is not proof no response exists anywhere. If LAN request observed but WAN not, investigate forwarding/visibility; if both show correlated requests and no replies, prioritize upstream/provider evidence; if WAN replies but no LAN replies, investigate return forwarding/visibility. Do not infer causality from one absence. Keep AiProtection restored, no VPN or WAN restart, no marked admission, no further repeat without new evidence. If upstream suspected, provide operator concise ISP ticket and optional direct ONT control only with separate approval. No new CI.
+
+```sh
+(
+  umask 077
+  work=/tmp/nexus-g5p6j-$$
+  /bin/busybox mkdir "$work" || exit 1
+  filter='ip6 and (host 2606:4700:4700::1111 or host 2001:4860:4860::8888) and (icmp6 or tcp port 443)'
+  for iface in br0 ppp0; do
+    /opt/libexec/timeout-coreutils -s INT -k 2 40 /opt/bin/tcpdump -p -nn -l -i "$iface" -s 96 -c 24 "$filter" >"$work/$iface" 2>&1 &
+    case "$iface" in br0) lanpid=$! ;; ppp0) wanpid=$! ;; esac
+  done
+  ready=0
+  for attempt in 1 2 3 4 5; do
+    if /bin/busybox grep -q 'listening on br0' "$work/br0" && /bin/busybox grep -q 'listening on ppp0' "$work/ppp0" && kill -0 "$lanpid" 2>/dev/null && kill -0 "$wanpid" 2>/dev/null; then
+      ready=1
+      break
+    fi
+    /bin/busybox sleep 1
+  done
+  if [ "$ready" -eq 1 ]; then
+    echo 'READY: execute Windows probe now'
+  else
+    echo 'NOT READY: do not execute Windows probe'
+  fi
+  wait "$lanpid"
+  printf 'br0_exit=%s\n' "$?"
+  /bin/busybox cat "$work/br0"
+  wait "$wanpid"
+  printf 'ppp0_exit=%s\n' "$?"
+  /bin/busybox cat "$work/ppp0"
+  /bin/busybox rm "$work/br0" "$work/ppp0"
+  /bin/busybox rmdir "$work"
+)
+```
+
+```powershell
+Write-Host "=== CLOUDFLARE ==="; ping.exe -6 -n 1 -w 1500 2606:4700:4700::1111; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "one.one.one.one:443:[2606:4700:4700::1111]" -sS -I -o NUL https://one.one.one.one/; Write-Host "=== GOOGLE ==="; ping.exe -6 -n 1 -w 1500 2001:4860:4860::8888; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "dns.google:443:[2001:4860:4860::8888]" -sS -I -o NUL https://dns.google/
+```
