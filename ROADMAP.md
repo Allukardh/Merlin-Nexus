@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Exact egress evidence stage closed offline.** Candidate `7e07763` on `work/g5-egress-contract` passed cumulative CI and its ARM64 artifact was independently verified. The next offline dependency is durable ownership of the exact egress guard, followed by independent firmware evidence for the ASUS path. The marked interlock remains. See [the current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** integrated V4 candidate `b9811321` passed all 12 CI jobs in run 46335344771. G5-P5 isolated calibration retired on actual firmware; native BusyBox inventory recorded and Entware policy revised. Next assess alternative concrete firmware grammar and positive capture evidence. Marked interlock remains; no native admission. See [current handoff](docs/CHAT_HANDOFF.md) and [native tool inventory](docs/MERLIN_NATIVE_TOOLS.md).
 
 ---
 
