@@ -62,20 +62,25 @@ func capabilitySimSave(r CapabilityRecoveryReader,expected string,j control.Capa
 	if err!=nil||d!=expected{return fmt.Errorf("simulation journal changed")}
 	raw,err:=control.EncodeCapabilityJournal(j)
 	if err!=nil{return err}
-	dir:=filepath.Dir(r.Controller.Journal.Path)
-	f,err:=os.CreateTemp(dir,".cleanup-sim-*")
+	return capabilitySimReplace(r.Controller.Journal.Path,raw)
+}
+
+// Shared test-only atomic replacement for the simulated journal and state.
+func capabilitySimReplace(path string,raw []byte)error{
+	dir:=filepath.Dir(path)
+	f,err:=os.CreateTemp(dir,".capability-sim-*")
 	if err!=nil{return err}
 	defer os.Remove(f.Name())
 	defer f.Close()
 	if _,err=f.Write(raw);err!=nil{return err}
 	if err=f.Sync();err!=nil{return err}
 	if err=f.Close();err!=nil{return err}
-	if err=os.Rename(f.Name(),r.Controller.Journal.Path);err!=nil{return err}
+	if err=os.Rename(f.Name(),path);err!=nil{return err}
 	parent,err:=os.Open(dir)
 	if err!=nil{return err}
 	defer parent.Close()
 	if err=parent.Sync();err!=nil{return err}
-	got,err:=os.ReadFile(r.Controller.Journal.Path)
+	got,err:=os.ReadFile(path)
 	if err!=nil||!reflect.DeepEqual(got,raw){return fmt.Errorf("simulation journal readback mismatch")}
 	return nil
 }
