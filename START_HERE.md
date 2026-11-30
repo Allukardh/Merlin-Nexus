@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 invariant environment evidence.** One-shot temporal staging `7dad616a` exact CI 46327961041 SUCCESS (267s). Successor `b9f855fa` on `work/g5-integrated` reuses baseline producer via private exact overlay projection, independently fingerprints WG public peer/endpoint/allowed IPs, observed IPv4/IPv6 routes and policy, inventories and extra IPv6 tables across two captures. CI 46328713182 in_progress. Distinct from historical audit digest, no synthetic historical route-get, no native admission or writer. Next verify exact CI/artifact, reconcile invariant evidence with pre-overlay baseline and V3 observation contract; actual firmware syntax/continuity/egress remain gates. No router action. Operator `.` means continue. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 same-read pre-overlay baseline pair.** Invariant environment `b9f855fa` exact CI 46328713182 SUCCESS (241s). Successor `8b269ae4` on `work/g5-integrated` calculates historical and invariant identity from shared strict baseline inputs; reads historical route outcomes only before any overlay, preserves both serialization domains. CI 46332420050 in_progress. Next verify exact CI/artifact, then persist both distinct digests explicitly in a versioned guard record, reconcile observer and staged intent contract; native grammar/continuity/egress remain gates. No native writer/admission or router action. Operator `.` means continue. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
