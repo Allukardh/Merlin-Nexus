@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Recovery 803fb4e1 CI SUCCESS. Legacy bridge/refinement a197e5bf CI 46416403593 pending. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
+CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. PREPARED canonical committed capability format and journal boundary. Native IPv6 gate OPEN/deferred; marked admission and production closed.
 
 ## Closed offline stage
 
@@ -551,3 +551,7 @@ Verified recovery candidate 803fb4e18b3e07bfec6ded075ae21c505f15c953 CI 46415055
 
 ## CANDIDATE — legacy committed-state bridge and recovery phase refinement (2026-11-30)
 Published and verified `work/wan-capability-legacy` exact `a197e5bf9b182c18b933b1354bb601895168110b`, parent 803fb4e1. CI [46416403593](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46416403593) queued at first read. Five files: internal/runtime/capability_recovery.go/test (guarded phase requires exact prior policy, regression for premature active desired policy), capability_legacy.go/test, docs/WAN_DEGRADED_RECOVERY.md. LegacyCapabilityInput reconstructs dual-stack preview from validated nonempty schema-1 Record with explicit base/profile metadata, checks consistent WAN interfaces and exact canonical policy/chain body parity; refuses incomplete metadata, unsupported scope and noncanonical legacy targets. EncodeLegacyCapabilityTransition derives actual Digest(record), sample watermark and identity, validates timing, returns only offline bytes; no migration, no native writes or new store. Three new test groups plus phase regression. Shared journal review: current Store.Save stamps schema 1, phase validator and forward payload require dedicated contracts; future explicit version dispatch, exclusive payload/phase, exact committed bytes and stage/guard receipts must share existing lock and journal path. Do not fake intent changes, add second journal or enable native admission. No local tests executed (prior clone DNS limitation not retried). Next verify exact CI/artifact; prioritize actual compatible committed representation and common journal admission/refusal with concrete receipt invariants, followed by integration with verified producer. Native physical gate deferred, no operator action.
+
+
+## PREPARED — canonical capability committed-record format and journal boundary (2026-11-30)
+Verified a197e5bf9b182c18b933b1354bb601895168110b CI 46416403593 SUCCESS 12/12, artifact 15376747104 nonexpired metadata SHA256 be5487caf6a028e2a3909b54c8fd141205e9b074273b87a67a516f7ef12b07bd (archive not downloaded). Main base ac280684b18c5e358bf312ae554b6faa5bf7c392. Next implement versioned canonical committed-policy representation deriving exact desired ledger and firewall bodies, preserving identity, adaptive counters and timestamps, binding actual legacy prior and exact new digest for recovery. Review existing shared journal Save refusal for unknown formats and add compatible fail-closed boundary if justified. No second operational store, no schema migration or live writer admission. Operator '.' continues offline; no router action. Publish candidate and CI.
