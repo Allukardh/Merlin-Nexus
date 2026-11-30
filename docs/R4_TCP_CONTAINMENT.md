@@ -391,3 +391,40 @@ Google Public DNS IPv6 2001:4860:4860::8888 (https://developers.google.com/speed
   done
 )
 ```
+
+## G5-P6C — comparative WAN result and AiProtection hypothesis
+Actual operator RDM inspected: Cloudflare and Google both ordinary and ppp0-bound route-get exit0; same RA gateway, ppp0 and global WAN source (redacted), metric1024. Both ICMP attempts exit124; curl28 after 3068/3087ms respectively, HTTP000, TCP/TLS time0. No matched positive WAN TCP evidence. Route lookup success is not connectivity. Prior fixed-port/capture filter removed; failure persists. Operator screenshot AiProtection master and all three modules ON; 152 historical malicious-site protection events, 0 Two-Way IPS, 0 infected-device prevention, 1 security assessment warning (cause unknown). Counts do not attribute these probes, do not infer no interference. ASUS documentation https://www.asus.com/br/support/faq/1008719/ describes inbound malicious packet and suspicious outbound detection plus event details; exact router-origin IPv6 hook behavior not established. Keep protections enabled while isolating source/routing. User-reported Diversion removal and prior policy unchanged. Similar community report https://www.snbforums.com/threads/router-cant-reach-ipv6-despite-clients-having-full-connectivity.95058/ (2025-06-26) described PPPoE router-origin failures with working clients and successful br0 IPv6 source ping on different model/firmware; hypothesis only, not evidence for this router. No raw WAN/LAN addresses or terminal identity in Git.
+
+## G5-P6D — router-owned LAN source comparison
+Compare router-owned global address on br0 (not any client IP) with previous ppp0-source results. Require unique non-temporary non-deprecated/non-tentative global address in 2000::/3 from actual br0 listing; reject ambiguous selection. Verify source-specific route selects ppp0 before each active diagnostic. Bind source address explicitly using ping6 -I address and curl 8.17 host!address syntax; actual BusyBox address binding and curl option support to be verified. Source-only bind and route lookup do not prove actual egress or prevent concurrent routing changes. No fallback or use of client address, no interface or policy mutation, no capture. Keep AiProtection enabled. If unavailable/refusal, return output rather than repeat. Two bounded ICMP and one HTTPS HEAD per provider, no proxy, pinned host, normal TLS verification, no response payload saved. Router addresses in terminal only, sanitize before Git. Positive result suggests source-dependent behavior; cannot prove ISP or security product cause. Consider client WAN control and narrowly scoped A/B protection test only if needed later, preserve user approval and restore original configuration. No new CI or runtime dependency.
+
+```sh
+(
+  ipbin=$(/bin/busybox which ip) || exit 1
+  curlbin=$(/bin/busybox which curl) || exit 1
+  case "$ipbin" in /bin/ip|/sbin/ip|/usr/bin/ip|/usr/sbin/ip) ;; *) exit 1 ;; esac
+  case "$curlbin" in /bin/curl|/sbin/curl|/usr/bin/curl|/usr/sbin/curl) ;; *) exit 1 ;; esac
+
+  echo '=== ROUTER IPv6 ADDRESSES ==='
+  "$ipbin" -6 addr show dev ppp0 || exit 1
+  lan=$("$ipbin" -6 addr show dev br0 scope global) || exit 1
+  printf '%s\n' "$lan"
+
+  src=$(printf '%s\n' "$lan" | /bin/busybox awk '$1=="inet6" && $2 ~ /^[23][0-9a-fA-F]*:/ && $0 !~ /tentative|dadfailed|deprecated|temporary/ {split($2,a,"/"); n++; s=a[1]} END {if(n==1) print s; else exit 1}') || { echo 'unique_br0_source_unavailable'; exit 1; }
+
+  for provider in cloudflare google; do
+    case "$provider" in
+      cloudflare) target=2606:4700:4700::1111; host=one.one.one.one ;;
+      google) target=2001:4860:4860::8888; host=dns.google ;;
+    esac
+    echo "=== $provider / br0 source ==="
+    route=$("$ipbin" -6 route get "$target" from "$src") || { echo 'source_route_failed'; continue; }
+    printf '%s\n' "$route"
+    case " $route " in *" dev ppp0 "*) ;; *) echo 'source_route_not_ppp0'; continue ;; esac
+    /opt/libexec/timeout-coreutils -k 2 7 /bin/busybox ping6 -I "$src" -c 2 "$target"
+    printf 'ping_exit=%s\n' "$?"
+    /opt/libexec/timeout-coreutils -k 2 9 "$curlbin" -q -6 --http1.1 --noproxy '*' --interface "host!$src" --resolve "$host:443:[$target]" --connect-timeout 4 --max-time 7 -sS -I -o /dev/null -w 'http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n' "https://$host/"
+    printf 'curl_exit=%s\n' "$?"
+  done
+)
+```
