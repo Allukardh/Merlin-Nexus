@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 integrated same-process staging coordinator.** Exact independent candidates `f292fa36` CI 46326107644 and `4b42f615` CI 46326482236 both SUCCESS. Integrated `c2d8fc25` on `work/g5-integrated` overlays two exact staging Go files and adds private coordinator: independently projected IPv6 policy across intermediate states, V3 durable intent and exact pre/post observations, no replay or native writer. Exact CI 46327164564 in_progress. Next verify exact CI/artifact, review journal freshness/one-shot error behavior and full historical baseline/continuity contract before native implementation; no marked admission or router action. Operator `.` means continue. Main holds G5K/optimized CI, all refs preserved. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 one-shot temporal staging gates.** Integrated coordinator `c2d8fc25` exact CI 46327164564 SUCCESS (273s). Successor `7dad616a` on `work/g5-integrated` adds shared atomic one-shot plan latch, exact legacy/V3 journal checks before/after independent proof and bounded observation window, concurrent/uncertain-write/drift/clock tests. CI 46327961041 in_progress. Next verify exact CI/artifact; reconcile full historical environment and continuity contract, native syntax/physical grammar and egress remain open; no native writer/admission or physical action. Operator `.` means continue. Main holds G5K/optimized CI, prior refs preserved. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 

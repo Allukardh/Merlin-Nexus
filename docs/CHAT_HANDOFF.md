@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Both independent G5 candidates f292fa36 and 4b42f615 full CI SUCCESS. Integrated c2d8fc25, CI 46327164564 in_progress. Main holds G5K/optimized CI; read latest section at end. Operator '.' means continue.
+CI optimization STABLE. Integrated c2d8fc25 CI SUCCESS. Latest one-shot temporal candidate 7dad616a, CI 46327961041 in_progress. Main holds G5K/optimized CI; read latest section at end. Operator '.' means continue.
 
 ## Closed offline stage
 
@@ -167,3 +167,6 @@ Exact candidate c2d8fc2575545f6b7e3863ca55a5ded6c480a91c, parent f292fa365404ed1
 
 ## STABLE candidate / PREPARED successor — one-shot staging and temporal journal gates
 Exact c2d8fc2575545f6b7e3863ca55a5ded6c480a91c CI 46327164564 all 12 SUCCESS 273s, artifact 15336119954 available ZIP digest 975839d5b4c994a82b3ef0db210b43ba0f2edba5ac3d4994cabe4615cc3dfd8a, binary 82660c72a3d84d04ea4dc808b23eb49b64a54d4723fe8e60165808eea62303a9 revision verified job 141549795691; no independent archive download. Main prior 57ad6909. Next bind one-shot atomic process-local attempt to plan copies, refuse retry even if initial intent did not persist; recheck exact legacy/V3 journal before and after scope/policy reads, bound elapsed time through final journal check, stop on cancellation/drift. Fault tests for copied plan, journal drift, slow observation and time reversal. No native port, no actual router action, no durable restart authority from RAM latch. Full baseline and continuous egress still open.
+
+## IN PROGRESS — one-shot temporal staging gates
+Exact candidate 7dad616abafd62368b5ddb643d7177f791f6a3f3 parent c2d8fc2575545f6b7e3863ca55a5ded6c480a91c tree 295ea01eae49b4e2460f5712722d7e4060619996, verified branch readback. Four paths pilot_guard_stage.go, pilot_guard_stage_coordinator.go/test.go and docs/G5_GUARD_OWNERSHIP.md. Atomic shared pointer latch consumed before preflight, plan copies cannot replay including initial write error without persistence. Not durable across restart or new plan allocation. Exact legacy lookup-owned or V3 journal checked before/after scope and projected policy reads; bounded elapsed MaxEnvironmentAge with monotonic clock checkpoints through final record check, cancellation rejects. Tests for copied-plan retry after unpersisted write, 16 concurrent copies with single proof invocation, seven journal/temporal boundary fault cases. No local tests; exact CI 46327961041 in_progress. Prior integrated candidate exact SUCCESS and artifact evidence recorded in PREPARED section; no independent ZIP download. No native port, writer, CLI, admission or physical action. Synchronous observation bound is not full independent proof freshness, atomicity or continuous egress; future trusted port and full baseline contract still required. Next verify exact CI/artifact and reconcile full historical environment identity and physical continuity/grammar dependencies, no speculative native activation or repeated P4. Main docs only. Operator shorthand remains period.
