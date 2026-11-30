@@ -502,3 +502,25 @@ Before reconnecting PPPoE or touching WireGuard, collect actual current ppp0/br0
 ```
 
 Review for unexpected active routing rules, route/source/expiry inconsistencies, stale legacy overlays or relevant filter rules/counters. Do not infer causation from table presence alone. If no actionable discrepancy, consider separately scoped WAN session reconnect with explicit operator approval and pre/post evidence; no automatic action or further blind probe. No new CI/code, marked admission remains closed.
+
+## G5-P6H — passive policy/lifetime review result
+Actual mounted RDM and saved WAN HTML inspected directly. ppp0 UP/LOWER_UP MTU1492, global dynamic /64 valid_lft258369s preferred_lft171969s; br0 UP MTU1500 global /64 valid/preferred forever in kernel. Main IPv6 default via link-local gateway on ppp0 proto ra metric1024 expires968s. RPDB exactly priority0 local and32766 main; five WGC-specific route tables present, not selected by any listed explicit RPDB rule; repeated identical WGC local tunnel addresses observed, no causal claim. routes_exit0. Loaded IPv6 nat/raw/mangle/filter, no security listed; all four listing_exit0 and counters_exit0. Filter OUTPUT ACCEPT, two dport53 DNS jumps, OUTPUT policy766 packets; FORWARD DROP default, explicit br0->ppp0 ACCEPT297 packets/28868 bytes, established/related0, invalid drop0, final drop0, ICMP_V60 and WGCF jump0. INPUT final drop0. Native filter ICMP_V6 accepts echo req/reply and error types, INPUT local ICMP chain permits RA and other listed types. Raw policies ACCEPT/no rules; mangle ACCEPT and ten WGC ingress/egress low-bit marking rows as earlier observed, no native OUTPUT mark row; nat WGC masquerades plus ULA-only WAN masquerade. No recognized NXG/pilot overlay in listing. Counters cumulative and snapshot not atomic; not per-probe attribution, no proof of wire delivery or complete absence of other hooks. No obvious explanation in observed policy; no basis to alter firewall. WAN HTML selected PPPoE, WAN enabled/NAT enabled, UPnP disabled, MTU/MRU1492, PPP Echo interval6/max failures10, DNS privacy None, VPN+DHCP connection enabled. No change recommended to these fields. The GUI's earlier expired lease indication cannot establish expiry of WAN IPv6 address; kernel lifetimes are positive, delegated prefix lease itself not independently established. HTML contains account identifier; never commit raw HTML or credential/identifier values, nor raw RDM, addresses or domain filter lists. AiProtection restoration not independently confirmed. No code/CI changes.
+
+## G5-P6I — WAN session reconnect
+A new intervention, not another identical probe. Operator may choose to disconnect/reconnect WAN using Network Map > Internet status > Internet Connection OFF then ON, with local LAN GUI access and no sensitive ongoing activities; no reboot, no PPPoE credential or MTU/DNS/IPv6/VPN/firewall changes. Restore AiProtection master and original modules ON first. Warn whole-house internet interruptions, SSH remote session may drop and all WireGuard sessions may need to reestablish. No automatic restoration claim; verify connected WAN and original VPN status, allow normal reconnection. If WAN fails to reconnect, stop and report; no automatic repeat or extra config changes. After Connected, collect the short router read-only block and repeat the existing one-line Windows ordinary dual-stack controls on same already-direct client. Compare IPv6 valid/default route and client results against P6F/H. Positive post-reconnect reachability suggests session/transient state dependency but does not identify ISP vs router cause. If no improvement, stop blind retries, consider upstream support and targeted evidence; do not disable more protections or marked gate. No packet capture or marked connection in this scope. Operator opts in via GUI action.
+
+```sh
+(
+  ipbin=$(/bin/busybox which ip) || exit 1
+  case "$ipbin" in /bin/ip|/sbin/ip|/usr/bin/ip|/usr/sbin/ip) ;; *) exit 1 ;; esac
+  echo '=== POST-RECONNECT IPv6 ==='
+  "$ipbin" -6 addr show dev ppp0
+  "$ipbin" -6 addr show dev br0
+  "$ipbin" -6 route show table main
+  "$ipbin" -6 rule show
+)
+```
+
+```powershell
+foreach ($site in @("www.google.com","www.cloudflare.com")) { foreach ($family in @("-4","-6")) { Write-Host "`n=== $site $family ==="; curl.exe -q $family --noproxy "*" --connect-timeout 4 --max-time 7 -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" "https://$site/"; Write-Host "curl_exit=$LASTEXITCODE" } }
+```
