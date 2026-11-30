@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Bound V4 staging b9811321 full CI SUCCESS. G5-P5 isolated calibration retired; native inventory recorded and Entware policy revised. Next review real grammar and positive capture alternatives. Main holds G5K/optimized CI; read latest section at end. Operator '.' means offline continue.
+CI optimization STABLE. Bound V4 staging b9811321 full CI SUCCESS. Native WAN IPv6 BLOCKED; G5-P6O learning OFF negative, learning restored; no new physical scope. Preserve work/g5-integrated and read latest section below; main is documentary, not the latest technical tree. Operator '.' means offline continue within existing gates.
 
 ## Closed offline stage
 
@@ -360,3 +360,7 @@ Operator opt-in only. Use local SSH and Windows already outside VPN, prepare bot
 ```powershell
 foreach ($site in @("www.google.com","www.cloudflare.com")) { Write-Host "`n=== $site IPv6 ==="; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" "https://$site/"; Write-Host "curl_exit=$LASTEXITCODE" }
 ```
+
+
+## G5-P6O — actual Flow Cache learning comparison (negative)
+Operator supplied RDM terminal export and Windows screenshot, inspected directly. `/bin/fc disable` reported BLOG learning disabled; unicast and multicast learning Disabled, unicast active145, multicast active0; IPv6 Learning, IPv4/IPv6 multicast acceleration and HW Acceleration remained Enabled, L2/L3 mode. Same two ordinary IPv6 HTTPS tests on Windows outside VPN as planned: Google curl exit28, 4009ms; Cloudflare exit28, 4008ms; both HTTP000, TCP/TLS times 0. Operator then ran `/bin/fc enable`; BLOG learning enabled, unicast/multicast learning Enabled, unicast active5, multicast active0, IPv6 Learning and HW Acceleration Enabled, L2/L3 mode. No post-restore GUI screenshot, no evidence of full hardware bypass or exact state of every flow during Windows tests. Runtime learning OFF did not restore IPv6; deprioritize that hypothesis without excluding all acceleration/firmware behavior. No repeat ON probe required on negative comparison. Do not repeat failed test, toggle Runner independently, flush flows, alter security/QoS/VPN, NVRAM, firmware, ONU, MAC or reconnect without separate evidence and scoped operator approval. Native WAN IPv6 blocker persists; prior ppp0 and lower eth0 observations support outbound path to software capture points, not wire delivery or causal attribution. Next decision: review remaining independent evidence, prioritize ISP IPv6 PPPoE/BNG forwarding and return-route checks or a separately approved independent termination comparison if feasible; operator prefers local diagnosis, direct comparison deferred by MAC binding. No new physical procedure, code or CI. Exact `work/g5-integrated` b9811321b0e822739de54242dded8d3af76fab1b read back, CI 46335344771 completed success, all 12 jobs success, artifact 15340041776 available/non-expired, ZIP digest fb808a82c997ec240af136d053583ca10a3434ca0343639ffc088f464d6b035b (archive not downloaded). Main prior cda77eff6a249826053db8193be0854aa4fa4d35 verified; candidate remains separate. No raw logs, prompts or device identifiers committed.

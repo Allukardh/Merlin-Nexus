@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** integrated V4 candidate `b9811321` passed all 12 CI jobs in run 46335344771. G5-P5 isolated calibration retired on actual firmware; native BusyBox inventory recorded and Entware policy revised. Next assess alternative concrete firmware grammar and positive capture evidence. Marked interlock remains; no native admission. See [current handoff](docs/CHAT_HANDOFF.md) and [native tool inventory](docs/MERLIN_NATIVE_TOOLS.md).
+**Current G5 frontier:** integrated V4 candidate `b9811321` passed all 12 CI jobs in run 46335344771; preserved separately on `work/g5-integrated`. Native WAN IPv6 is BLOCKED: G5-P6O runtime Flow Cache learning OFF did not restore HTTPS; learning restored, HW acceleration remained enabled. No marked admission or production approval; no new physical procedure. See [current handoff](docs/CHAT_HANDOFF.md) and [containment evidence](docs/R4_TCP_CONTAINMENT.md).
 
 ---
 
