@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** capability transaction envelope df943f20 CI SUCCESS; offline recovery assessment `803fb4e1` CI 46415055417 in progress. Phase refinement pending before integration. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** recovery assessment `803fb4e1` CI 46415055417 SUCCESS; PREPARED recovery refinement and legacy state bridge. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
