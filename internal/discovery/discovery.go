@@ -158,8 +158,8 @@ func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader
 	return read(ctx,runner,files,now,false)
 }
 
-// ReadWithoutRequiredWAN6 is limited to a caller that has independently
-// selected a policy with no forwarded WAN IPv6. It still reads the actual
+// ReadWithoutRequiredWAN6 is for diagnostic observation or an independently
+// selected policy with no forwarded WAN IPv6. It still reads the actual
 // IPv6 main table and reports its coverage honestly. A successful read
 // with no default or split-default row is distinct from failed or
 // ambiguous discovery. This is structural discovery, never containment
