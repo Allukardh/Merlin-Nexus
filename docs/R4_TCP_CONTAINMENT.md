@@ -350,3 +350,44 @@ Distinct control for TCP handshake instead of repeating unanswered ICMP. One ope
   /bin/busybox rmdir "$work"
 )
 ```
+
+## G5-P6C — comparative WAN connectivity
+
+
+## G5-P6B — inconclusive TCP control
+Actual operator RDM output: native curl 8.17.0 (arm-buildroot-linux-gnueabi), libcurl 8.17.0/OpenSSL 3.5.8, IPv6 feature, capture_ready=1. curl error 28 after 3092 ms (failed to connect to one.one.one.one:443); out_exit=124, in_exit=124; both ppp0 LINUX_SLL cooked v1, snaplen80, zero captured/received by filter/dropped. No evidence of matched outgoing SYN or incoming SYN-ACK. Does not establish absence of all TCP traffic, filter defect, server fault or ISP restriction. Fixed source port, bind, route, target and filter remain potential contributors. Native curl resolution gate succeeded; exact resolved path was not printed. No packet contents or private raw log committed. User explicitly requests comparative Google and Cloudflare targets, citing possible local routing differences in Brazil. No CI or code changes.
+
+Google Public DNS IPv6 2001:4860:4860::8888 (https://developers.google.com/speed/public-dns/docs/using), HTTPS dns.google (https://developers.google.com/speed/public-dns/docs/doh/); Cloudflare 2606:4700:4700::1111 (https://developers.cloudflare.com/1.1.1.1/ip-addresses/), one.one.one.one. RFC 4443 and RFC 4890 distinguish ICMPv6 protocol requirements and network filtering from empirical echo reachability. Do not equate an unanswered ping with nonfunctional IPv6. User requests both providers in diagnostic comparisons; avoid single-provider assumptions and document route/provider-specific outcomes. This paired test is justified by new comparison dimension, not repeating P6/P6B unchanged. Read ordinary and interface-constrained routes independently; probes only explicitly ppp0-bound, no unbound active fallback. Remove prior capture filters and fixed source port as possible confounders; compare connectivity only, not wire egress proof. Native executable lookup via verified BusyBox which and closed path allowlist. Two echo requests and one HTTPS HEAD per provider, TLS validation unchanged, no DNS dependency (pinned host/address), no proxy, no redirect, response discarded, bounded individual timeouts. Ordinary route-get output may contain source addresses; sanitize summaries, never commit raw. Any result, including HTTP non-200 after successful connection, must be interpreted by layer; time_connect/TLS timings and status separate. Exact provider HTTPS listener availability and local routing not presumed. No firewall or route writes, captures, native marked admission, package changes or namespace fallback. Operator opts in by executing:
+
+```sh
+(
+  ipbin=$(/bin/busybox which ip) || exit 1
+  curlbin=$(/bin/busybox which curl) || exit 1
+  case "$ipbin" in /bin/ip|/sbin/ip|/usr/bin/ip|/usr/sbin/ip) ;; *) echo 'native_ip_unverified'; exit 1 ;; esac
+  case "$curlbin" in /bin/curl|/sbin/curl|/usr/bin/curl|/usr/sbin/curl) ;; *) echo 'native_curl_unverified'; exit 1 ;; esac
+
+  for provider in cloudflare google; do
+    case "$provider" in
+      cloudflare) target=2606:4700:4700::1111; host=one.one.one.one ;;
+      google) target=2001:4860:4860::8888; host=dns.google ;;
+    esac
+    echo "=== $provider / $target ==="
+
+    echo '--- ordinary route lookup ---'
+    "$ipbin" -6 route get "$target"
+    printf 'route_exit=%s\n' "$?"
+
+    echo '--- ppp0 route lookup ---'
+    "$ipbin" -6 route get "$target" oif ppp0
+    printf 'bound_route_exit=%s\n' "$?"
+
+    echo '--- ICMPv6 / ppp0 ---'
+    /opt/libexec/timeout-coreutils -k 2 7 /bin/busybox ping6 -I ppp0 -c 2 "$target"
+    printf 'ping_exit=%s\n' "$?"
+
+    echo '--- HTTPS / ppp0 ---'
+    /opt/libexec/timeout-coreutils -k 2 9 "$curlbin" -q -6 --http1.1 --noproxy '*' --interface 'if!ppp0' --resolve "$host:443:[$target]" --connect-timeout 4 --max-time 7 -sS -I -o /dev/null -w 'http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n' "https://$host/"
+    printf 'curl_exit=%s\n' "$?"
+  done
+)
+```
