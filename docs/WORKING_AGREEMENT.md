@@ -56,3 +56,6 @@ Operator explicitly clarified voice transcription: stack CIs, not six stages. Us
 
 ## 2026-11-29 — operator continuation shorthand
 A message consisting solely of `.` means continue the current Merlin-Nexus work under the established autonomy, checkpoint and safety rules. Do not ask again what it means or treat it as authorization for any new physical scope. Preserve across chats.
+
+## Merlin shell compatibility (operator correction)
+The operator reports that `command` is not recognized in the actual Merlin environment. Avoid `command -v` in physical shell procedures. Prefer already confirmed utilities or direct bounded invocation with explicit failure checks; do not assume other optional BusyBox applets/builtins are available. Preserve all safety gates and never use an unisolated fallback.

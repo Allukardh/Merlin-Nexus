@@ -176,9 +176,7 @@ This is a new physical scope, not authorized by `.` alone. Operator may execute 
 
 ```sh
 (
-  command -v unshare >/dev/null 2>&1 || { echo 'p5=unshare_unavailable'; exit 1; }
-  command -v readlink >/dev/null 2>&1 || { echo 'p5=readlink_unavailable'; exit 1; }
-  parent=$(readlink /proc/self/ns/net) || exit 1
+  parent=$(readlink /proc/self/ns/net) || { echo 'p5=namespace_identity_unavailable'; exit 1; }
   case "$parent" in net:\[*\]) ;; *) echo 'p5=namespace_identity_unavailable'; exit 1 ;; esac
   inventory=$(cat /proc/net/ip6_tables_names) || exit 1
   printf '%s\n' "$inventory" | grep -qx filter || exit 1
@@ -223,6 +221,7 @@ This is a new physical scope, not authorized by `.` alone. Operator may execute 
     echo "p5_grammar=exact"
   ' sh "$parent"
   status=$?
+  [ "$status" -ne 127 ] || echo 'p5=unshare_or_child_command_unavailable'
 
   [ "$(readlink /proc/self/ns/net)" = "$parent" ] || exit 1
   [ "$(cat /proc/net/ip6_tables_names)" = "$inventory" ] || { echo 'p5_parent=inventory_changed'; exit 1; }
@@ -233,3 +232,6 @@ This is a new physical scope, not authorized by `.` alone. Operator may execute 
   exit "$status"
 )
 ```
+
+## G5-P5 shell compatibility correction
+Operator reports `command` is not recognized on the actual Merlin shell. Do not require `command -v` or substitute unverified availability builtins. The revised block directly invokes readlink and unshare, checks their actual result, reports exit 127 as unshare or child command unavailable, and retains the namespace identity and parent-listing safety checks. The original block is superseded; no physical result received, no native mutation or CI. No fallback to parent namespace.
