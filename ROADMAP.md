@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** projection 126c5c05 and mixed firewall `9d00c7e5` CI SUCCESS; PREPARED capability transaction/persistence contract. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** projection 126c5c05 and mixed firewall 9d00c7e5 CI SUCCESS; offline capability transition envelope `df943f20` CI 46413029124 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

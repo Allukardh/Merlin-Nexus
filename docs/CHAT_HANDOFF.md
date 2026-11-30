@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Projection 126c5c05 and mixed firewall 9d00c7e5 CI SUCCESS. PREPARED capability transaction/persistence contract. Native IPv6 gate OPEN/deferred, marked admission and production closed.
+CI optimization STABLE. Projection 126c5c05 and mixed firewall 9d00c7e5 CI SUCCESS. Capability transition envelope df943f20 CI 46413029124 pending. No integrated degraded mode. Native IPv6 gate OPEN/deferred, marked admission and production closed.
 
 ## Closed offline stage
 
@@ -531,3 +531,7 @@ Published and verified `work/wan-capability-firewall` exact `9d00c7e508d7e2db9c8
 
 ## PREPARED — capability transaction and persistence contract (2026-11-30)
 Verified projection 126c5c05 CI 46411328574 SUCCESS, artifact 15374241895 SHA256 b277bb1b70a7a3b549f083121ea8c2acdff6ce671681145ad4f6c9f8b2dda727; cumulative firewall 9d00c7e508d7e2db9c8845ce4b1b75c379839c3c CI 46411661096 SUCCESS, artifact 15375651309 SHA256 944547ee1d4a10542fa8f6930190071dd71dcb2edb424eee479a905f596f0715. Both nonexpired metadata, archives not downloaded. Main base e277136d45c672e76f7ef690d6679fb68e1a0113. Operator '.' continues offline. Next examine existing runtime/control journal and transaction lifecycle, implement isolated canonical capability transition record with exact before/after identity, desired ledger/firewall and explicit schema/version refusal; test no-op, same-WAN changes, tamper and restart compatibility. Avoid introducing a second live journal or bypassing existing native interlocks. No native writes or production admission. Candidate and CI, then next integration review.
+
+
+## CANDIDATE — capability transition envelope (2026-11-30)
+Published and verified `work/wan-capability-transaction` exact `df943f20523909dfbf3d0011b193392f478928b5`, parent 9d00c7e5. CI [46413029124](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46413029124) queued at initial check. Three files: internal/runtime/capability_transition.go/test, docs/WAN_DEGRADED_RECOVERY.md. Pure BuildCapabilityTransition derives all before/after components, exact prior/desired rule ledgers and firewall previews, validates affected scope agreement, stable inventory, syntactically bound boot/intent/profile/before digest and strictly increasing sample time. Equal rule ledger is not no-op when individual capability changes. Experimental versioned JSON envelope reconstructs derived fields on decode and rejects noncanonical bytes, invalid schema and tampering; no authentication or live freshness/ownership proof, no actual committed schema or journal changes. Legacy runtime Store refusal/non-overwrite tested. Four new test entrypoints. No local tests (prior clone DNS limitation not retried). First next action verify exact CI and artifact; then define ordered guard/stage/persist/recovery contract and compatibility of actual shared journal, not a second live store. Physical containment, independent egress/client proof, native admission and unmanaged scope remain open. No router action.
