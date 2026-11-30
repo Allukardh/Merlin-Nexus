@@ -43,6 +43,7 @@ func TestCapabilityRecoveryPhaseMatrix(t *testing.T) {
 		{"prepared",CapabilityPrepared,false,false,CapabilityGuardDetached,CapabilityGuardDetached,"verify_detached_cancellation"},
 		{"partial_guard",CapabilityGuarded,false,false,CapabilityGuardAttached,CapabilityGuardDetached,"hold_for_review"},
 		{"guarded",CapabilityGuarded,false,false,CapabilityGuardAttached,CapabilityGuardAttached,"verify_guarded_rollback"},
+		{"premature_active_policy",CapabilityGuarded,false,true,CapabilityGuardAttached,CapabilityGuardAttached,"hold_for_review"},
 		{"applying",CapabilityApplying,false,true,CapabilityGuardAttached,CapabilityGuardAttached,"verify_guarded_rollback"},
 		{"early_commit",CapabilityApplying,true,true,CapabilityGuardAttached,CapabilityGuardAttached,"hold_for_review"},
 		{"persist_before",CapabilityPersisting,false,true,CapabilityGuardAttached,CapabilityGuardAttached,"verify_persist_retry"},

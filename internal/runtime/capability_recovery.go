@@ -113,7 +113,9 @@ func AssessCapabilityRecovery(raw []byte, o CapabilityRecoveryObservation, now,m
 	switch o.Phase {
 	case CapabilityPrepared:
 		if beforeCommitted&&old&&neither&&o.BeforeSafe { return advice("verify_detached_cancellation") }
-	case CapabilityGuarded,CapabilityApplying:
+	case CapabilityGuarded:
+		if beforeCommitted&&old&&both&&o.BeforeSafe { return advice("verify_guarded_rollback") }
+	case CapabilityApplying:
 		if beforeCommitted&&both&&o.BeforeSafe { return advice("verify_guarded_rollback") }
 	case CapabilityPersisting:
 		if both&&next&&o.AfterSafe {
