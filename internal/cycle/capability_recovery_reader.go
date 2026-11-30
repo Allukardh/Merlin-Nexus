@@ -28,6 +28,12 @@ type CapabilityRecoveryReader struct {
 // committed side, obtains an independent audit, and rereads both files before
 // returning advisory assessment only. No production writer consumes this.
 func (r CapabilityRecoveryReader) Observe(expected string, audit CapabilityAudit, now,maxAge int64) (out runtime.CapabilityRecoveryAssessment,err error) {
+	if audit==nil { return out,fmt.Errorf("explicit audit required") }
+	return r.observeBound(expected,func(_ control.CapabilityJournal)(runtime.CapabilityRecoveryObservation,error){return audit()},now,maxAge)
+}
+
+// observeBound passes the actual locked journal to internal observation adapters.
+func (r CapabilityRecoveryReader) observeBound(expected string, audit func(control.CapabilityJournal)(runtime.CapabilityRecoveryObservation,error), now,maxAge int64) (out runtime.CapabilityRecoveryAssessment,err error) {
 	if expected==""||audit==nil||r.Committed.Path==""||r.Committed.Path==r.Controller.Journal.Path {
 		return out,fmt.Errorf("explicit recovery observation inputs required")
 	}
@@ -43,7 +49,7 @@ func (r CapabilityRecoveryReader) Observe(expected string, audit CapabilityAudit
 	if digest!=expected { return out,fmt.Errorf("observed journal changed") }
 	side,first,err:=r.readSide(*j)
 	if err!=nil { return out,err }
-	o,err:=audit()
+	o,err:=audit(*j)
 	if err!=nil { return out,err }
 	// The adapter binds these documentary fields itself, not from the audit.
 	phase,err:=capabilityObservationPhase(*j,o)
