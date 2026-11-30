@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** interruption matrix fc0549f3 CI SUCCESS; capability-aware route verification `a3e6a68d` CI 46425367779 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
+**Current G5 frontier:** route verifier a3e6a68d CI SUCCESS; exact capability kernel observation `5576e3bb` CI 46426672295 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
 
 ---
 
