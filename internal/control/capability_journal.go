@@ -1,0 +1,138 @@
+package control
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
+	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
+)
+
+const CapabilityJournalSchema = 2
+
+// CapabilityJournal is the schema-2 payload for the SAME journal path.
+// The legacy Store.Load, Save and clear must refuse it. There is intentionally
+// no schema-2 writer yet. The typed cycle adapter must reconstruct all
+// policy from the committed records before any future execution.
+type CapabilityJournal struct {
+	Schema int `json:"schema"`
+	Kind string `json:"kind"`
+	Phase string `json:"phase"`
+	UpdatedUnix int64 `json:"updated_unix"`
+	Identity RecoveryIdentity `json:"identity"`
+	Before json.RawMessage `json:"before"`
+	After json.RawMessage `json:"after"`
+	Envelope json.RawMessage `json:"envelope"`
+	EnvelopeDigest string `json:"envelope_digest"`
+	BeforeLedger kernelrules.Ledger `json:"before_ledger"`
+	AfterLedger kernelrules.Ledger `json:"after_ledger"`
+	Firewall FirewallRecord `json:"firewall"`
+	Stages []StageEvidence `json:"stages,omitempty"`
+	Guards []StageEvidence `json:"guards,omitempty"`
+	Releases []StageEvidence `json:"releases,omitempty"`
+}
+
+func (r CapabilityJournal) Validate() error {
+	if r.Schema!=CapabilityJournalSchema || r.Kind!="capability_transaction" || r.UpdatedUnix<=0 ||
+		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest {
+		return fmt.Errorf("invalid capability journal header")
+	}
+	if err:=r.Identity.Validate();err!=nil { return err }
+	for _,v:=range []struct{raw json.RawMessage; digest string}{
+		{r.Before,r.Identity.BeforeDigest},{r.After,r.Identity.AfterDigest},{r.Envelope,r.EnvelopeDigest},
+	} {
+		d,err:=compactDigest(v.raw)
+		if err!=nil||d!=v.digest { return fmt.Errorf("capability journal payload digest mismatch") }
+	}
+	if err:=r.BeforeLedger.Validate();err!=nil { return err }
+	if err:=r.AfterLedger.Validate();err!=nil { return err }
+	f:=r.Firewall
+	if len(f.Before)!=3||len(f.After.Final)!=3||len(f.After.Temporary)!=2||len(f.After.AffectedMACs)==0 {
+		return fmt.Errorf("incomplete capability firewall")
+	}
+	slot:=f.After.Slot
+	if slot!="A"&&slot!="B" { return fmt.Errorf("invalid capability slot") }
+	oldSlot:="A";if slot=="A" { oldSlot="B" }
+	for i,prefix:=range []string{"NX4F","NX6F","NX6M"} {
+		if f.Before[i].Name!=prefix+oldSlot||f.After.Final[i].Name!=prefix+slot {
+			return fmt.Errorf("invalid final chain order")
+		}
+	}
+	if f.After.Temporary[0].Name!="NX4TX"||f.After.Temporary[1].Name!="NX6TX" { return fmt.Errorf("invalid guard order") }
+	// Reuse the existing exact descriptor and ordered stage checks, not
+	// the schema-1 transaction admission or recovery entrypoints.
+	legacyShape:=Record{Firewall:&f,Stages:r.Stages}
+	if err:=legacyShape.validateStages();err!=nil { return err }
+	allStaged:=len(r.Stages)==5
+	for _,v:=range r.Stages { allStaged=allStaged&&v.Status=="created_complete" }
+	ordered:=func(receipts []StageEvidence,done string) error {
+		if len(receipts)>2 { return fmt.Errorf("too many guard receipts") }
+		for i,v:=range receipts {
+			if v.Name!=f.After.Temporary[i].Name || (v.Status!="started"&&v.Status!=done) ||
+				(i<len(receipts)-1&&v.Status!=done) { return fmt.Errorf("invalid ordered guard receipt") }
+		}
+		return nil
+	}
+	if err:=ordered(r.Guards,"attached");err!=nil { return err }
+	if err:=ordered(r.Releases,"detached");err!=nil { return err }
+	allGuarded:=len(r.Guards)==2&&r.Guards[1].Status=="attached"
+	allReleased:=len(r.Releases)==2&&r.Releases[1].Status=="detached"
+	switch r.Phase {
+	case "capability_prepare":
+		if len(r.Guards)!=0||len(r.Releases)!=0 { return fmt.Errorf("premature guard receipt") }
+	case "capability_guard":
+		if !allStaged||len(r.Releases)!=0 { return fmt.Errorf("incomplete staging or premature release") }
+	case "capability_apply","capability_verify","capability_persist","capability_rollback":
+		if !allStaged||!allGuarded||len(r.Releases)!=0 { return fmt.Errorf("guarded phase requires both confirmed guards") }
+	case "capability_release_after","capability_release_before":
+		if !allStaged||!allGuarded { return fmt.Errorf("release requires historical guard receipts") }
+	case "capability_cleanup_after","capability_cleanup_before":
+		if !allStaged||!allGuarded||!allReleased { return fmt.Errorf("cleanup requires confirmed release") }
+	default:
+		return fmt.Errorf("unknown capability journal phase")
+	}
+	return nil
+}
+
+// EncodeCapabilityJournal encodes an offline journal record, not a write.
+func EncodeCapabilityJournal(r CapabilityJournal) ([]byte,error) {
+	if err:=r.Validate();err!=nil { return nil,err }
+	raw,err:=json.Marshal(r)
+	if err!=nil { return nil,err }
+	if len(raw)>maxJournalBytes { return nil,fmt.Errorf("capability journal exceeds limit") }
+	return raw,nil
+}
+
+func DecodeCapabilityJournal(raw []byte) (CapabilityJournal,error) {
+	var r CapabilityJournal
+	if len(raw)==0||len(raw)>maxJournalBytes { return r,fmt.Errorf("invalid capability journal length") }
+	if err:=json.Unmarshal(raw,&r);err!=nil { return CapabilityJournal{},err }
+	want,err:=EncodeCapabilityJournal(r)
+	if err!=nil { return CapabilityJournal{},err }
+	if !bytes.Equal(want,raw) { return CapabilityJournal{},fmt.Errorf("noncanonical capability journal") }
+	return r,nil
+}
+
+func CapabilityJournalFingerprint(r CapabilityJournal) (string,error) {
+	raw,err:=EncodeCapabilityJournal(r)
+	if err!=nil { return "",err }
+	return fmt.Sprintf("%x",sha256.Sum256(raw)),nil
+}
+
+// LoadCapability reads from the existing Store.Path without changing it.
+// Only explicit callers may use this reader; the legacy Load still refuses
+// schema 2. A successful structural read does not authorize recovery.
+func (s Store) LoadCapability() (*CapabilityJournal,error) {
+	if s.Path=="" { return nil,fmt.Errorf("empty journal path") }
+	raw,err:=systemio.ReadStableRegular(s.Path,maxJournalBytes,true,false)
+	if errors.Is(err,os.ErrNotExist) { return nil,nil }
+	if err!=nil { return nil,err }
+	r,err:=DecodeCapabilityJournal(raw)
+	if err!=nil { return nil,errors.Join(ErrRecoveryRequired,err) }
+	return &r,nil
+}
