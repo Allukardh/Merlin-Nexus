@@ -124,3 +124,21 @@ Public official catalog https://bin.entware.net/aarch64-k3.10/Packages.html chec
 ```
 
 No actual install, upgrade, packet capture, firewall or service mutation in this step. Index update writes Entware metadata and uses network; operator opts in by executing. If update fails, stop. Review actual dependencies/installed base before any installation. Do not dump opkg config credentials. No new mandatory runtime dependency. 
+
+## Entware feed preflight — actual result and dependency simulation
+
+Actual RDM upload (978 bytes) inspected directly. /opt storage: 3.6G total, 40.8M used, 3.4G available, 1% use. opkg architectures all 100 and aarch64-3.10 160. Official https://bin.entware.net/aarch64-k3.10/Packages.gz index update succeeded. Multi-argument `opkg info` returned only tcpdump, metadata_exit=0; do not infer other packages' metadata. Actual tcpdump 4.99.7-1, aarch64-3.10, not-installed, 455814 bytes package; depends libc, libssp, librt, libpthread, libpcap. Four base libs listed in previous installed inventory; libpcap not listed then. Check actual libpcap and other package dependencies individually; no repeat index update. Operator reports Diversion uninstalled to avoid interference, may reinstall after Nexus ready; this supersedes earlier installed assumption, not independently audited for remnants or DNS/policy state. Preserve other existing addons, do not remove/reinstall anything automatically; later verify coexistence. No package install in current evidence. Next use opkg documented --noaction test-only option (source https://lxr.openwrt.org/source/opkg-lede/src/opkg-cl.c; exact installed version support still to be observed) for combined diagnostic package plan; report output before real install, no force flags or upgrade. If option unsupported or simulation fails, stop, do not substitute actual installation. Individual metadata queries resolve previous multi-name omission. Exact proposed block:
+
+```sh
+(
+  for pkg in tcpdump libpcap ss conntrack strace coreutils-stat coreutils-timeout; do
+    echo "=== $pkg ==="
+    /opt/bin/opkg info "$pkg" || exit 1
+  done
+  echo '=== INSTALL SIMULATION ==='
+  /opt/bin/opkg --noaction install tcpdump ss conntrack strace coreutils-stat coreutils-timeout
+  printf 'simulation_exit=%s\n' "$?"
+)
+```
+
+No capture, native rule changes, new production dependency, router mutation by assistant or new CI. No raw terminal identifiers or storage mount name committed. Prior namespace gate remains retired.
