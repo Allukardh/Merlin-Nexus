@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** record and journal compatibility ca2e7857 CI SUCCESS; corrected capability journal `92c2a890` and ordered advancement `368be8dd` CI 46420246283/46420687370 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
+**Current G5 frontier:** corrected journal 92c2a890 and advancement `368be8dd` CI SUCCESS; PREPARED locked capability recovery observation. Native IPv6 gate OPEN/deferred; no production or marked admission.
 
 ---
 
