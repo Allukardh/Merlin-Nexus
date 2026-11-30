@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** V4 b9811321 CI SUCCESS; new pure advisory WAN family policy candidate `054970a8` CI 46357363900 pending, not integrated. Native IPv6 physical gate OPEN/deferred, no marked admission or production. See [current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** V4 b9811321 CI SUCCESS; advisory WAN family policy `054970a8` and cumulative per-family TCP diagnostics `e39cba85`, CI 46357363900/46357648444 in progress; not integrated. Native IPv6 physical gate OPEN/deferred, no marked admission or production. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
