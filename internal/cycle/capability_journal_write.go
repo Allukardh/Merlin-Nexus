@@ -45,6 +45,13 @@ func advanceCapabilityJournalFile(ctx context.Context,c control.Controller,expec
 // intentionally private; a future controller must bind independent evidence
 // and the committed side within that same lock before requesting a write.
 func advanceCapabilityJournalFileLocked(ctx context.Context,s control.Store,expected string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+	return advanceCapabilityJournalFileWithCheckpoints(ctx,s,expected,step,now,nil)
+}
+
+// The optional per-call checkpoint is used only by tests to model
+// interruption at exact write boundaries. No global fault state or public
+// option; the ordinary writer always supplies nil.
+func advanceCapabilityJournalFileWithCheckpoints(ctx context.Context,s control.Store,expected string,step CapabilityJournalStep,now int64,checkpoint func(string)error)(control.CapabilityJournal,error){
 	var zero control.CapabilityJournal
 	if err:=ctx.Err();err!=nil{return zero,err}
 	if err:=capabilityJournalPrivateParent(s.Path);err!=nil{return zero,err}
@@ -66,6 +73,7 @@ func advanceCapabilityJournalFileLocked(ctx context.Context,s control.Store,expe
 	if _,err=f.Write(nextRaw);err!=nil{return zero,err}
 	if err=f.Sync();err!=nil{return zero,err}
 	if err=f.Close();err!=nil{return zero,err}
+	if checkpoint!=nil{if err=checkpoint("before_replace");err!=nil{return zero,err}}
 	// Recheck canonical bytes and parent just before rename. The lock
 	// serializes cooperating writers; this is not protection against
 	// privileged/same-UID concurrent replacement of trusted parent paths.
@@ -75,6 +83,7 @@ func advanceCapabilityJournalFileLocked(ctx context.Context,s control.Store,expe
 	if err!=nil{return zero,err}
 	if !bytes.Equal(again,priorRaw){return zero,fmt.Errorf("capability journal changed before replacement")}
 	if err=os.Rename(tmp,s.Path);err!=nil{return zero,err}
+	if checkpoint!=nil{if err=checkpoint("after_replace");err!=nil{return zero,err}}
 	// Errors after rename are ambiguous: do not return a successful
 	// record, undo, clear, or retry. Re-observe the actual file.
 	parent,err:=os.Open(dir)
@@ -82,6 +91,7 @@ func advanceCapabilityJournalFileLocked(ctx context.Context,s control.Store,expe
 	syncErr:=parent.Sync()
 	closeErr:=parent.Close()
 	if err=errors.Join(syncErr,closeErr);err!=nil{return zero,err}
+	if checkpoint!=nil{if err=checkpoint("after_sync");err!=nil{return zero,err}}
 	raw,err:=systemio.ReadStableRegular(s.Path,8<<20,true,false)
 	if err!=nil{return zero,err}
 	if !bytes.Equal(raw,nextRaw){return zero,fmt.Errorf("capability journal readback mismatch")}

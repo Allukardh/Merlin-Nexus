@@ -79,9 +79,8 @@ func capabilitySimPersistReleaseOne(ctx context.Context,r CapabilityRecoveryRead
 	g4,g6,side,err:=audit()
 	if err!=nil{return false,err}
 	advance:=func(step CapabilityJournalStep)error{
-		next,err:=AdvanceCapabilityJournal(*j,d,step,j.UpdatedUnix+1)
+		next,err:=advanceCapabilityJournalFileLocked(ctx,r.Controller.Journal,d,step,j.UpdatedUnix+1)
 		if err!=nil{return err}
-		if err=capabilitySimSave(r,d,next);err!=nil{return err}
 		j=&next
 		d,err=control.CapabilityJournalFingerprint(next)
 		return err

@@ -117,9 +117,7 @@ func TestCapabilitySimUnchangedVPNAtEverySwitchMutation(t *testing.T){
 			if checks!=f.mutations+1{t.Fatal("not all mutation boundaries checked")}
 			cur,err:=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
 			d=capabilitySimFingerprint(t,r)
-			next,err:=AdvanceCapabilityJournal(*cur,d,CapabilityJournalStep{Kind:"phase",Phase:"capability_rollback"},cur.UpdatedUnix+1)
-			if err!=nil{t.Fatal(err)}
-			if err=capabilitySimSave(r,d,next);err!=nil{t.Fatal(err)}
+			if _,err=advanceCapabilityJournalFile(context.Background(),r.Controller,d,CapabilityJournalStep{Kind:"phase",Phase:"capability_rollback"},cur.UpdatedUnix+1);err!=nil{t.Fatal(err)}
 			if err=capabilitySimSwitch(context.Background(),r,f,capabilitySimFingerprint(t,r),true);err!=nil{t.Fatal(err)}
 			if checks!=f.mutations+1{t.Fatal("rollback mutation boundary missed")}
 		})

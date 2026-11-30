@@ -134,9 +134,8 @@ func capabilitySimSwitch(ctx context.Context,r CapabilityRecoveryReader,f *capab
 	// In the real controller safety must be independently re-established.
 	// This model never writes committed state or releases either guard.
 	if rollback{return nil}
-	nextJournal,err:=AdvanceCapabilityJournal(*j,d,CapabilityJournalStep{Kind:"phase",Phase:"capability_verify"},j.UpdatedUnix+1)
-	if err!=nil{return err}
-	return capabilitySimSave(r,d,nextJournal)
+	_,err=advanceCapabilityJournalFileLocked(ctx,r.Controller.Journal,d,CapabilityJournalStep{Kind:"phase",Phase:"capability_verify"},j.UpdatedUnix+1)
+	return err
 }
 
 func TestCapabilitySimSwitchThroughWholeTransaction(t *testing.T){
@@ -156,9 +155,7 @@ func TestCapabilitySimSwitchThroughWholeTransaction(t *testing.T){
 				cur,err:=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
 				phase:="capability_persist";if rollback{phase="capability_rollback"}
 				d:=capabilitySimFingerprint(t,r)
-				updated,err:=AdvanceCapabilityJournal(*cur,d,CapabilityJournalStep{Kind:"phase",Phase:phase},cur.UpdatedUnix+1)
-				if err!=nil{t.Fatal(err)}
-				if err=capabilitySimSave(r,d,updated);err!=nil{t.Fatal(err)}
+				if _,err=advanceCapabilityJournalFile(context.Background(),r.Controller,d,CapabilityJournalStep{Kind:"phase",Phase:phase},cur.UpdatedUnix+1);err!=nil{t.Fatal(err)}
 				if rollback{if err=capabilitySimSwitch(context.Background(),r,f,capabilitySimFingerprint(t,r),true);err!=nil{t.Fatal(err)}}
 				release:=&capabilityReleaseSim{capabilityKernelFake:f.capabilityKernelFake,journal:r.Controller.Journal}
 				for i:=0;i<4;i++{

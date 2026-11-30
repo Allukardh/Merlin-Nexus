@@ -53,18 +53,6 @@ func(f *capabilityCleanupSim)Run(ctx context.Context,n string,args ...string)(st
 	return "",fmt.Errorf("unexpected simulated chain")
 }
 
-// Atomic replacement in the test directory, with actual file and parent
-// sync, compare before write and exact readback. This is not a Store API.
-func capabilitySimSave(r CapabilityRecoveryReader,expected string,j control.CapabilityJournal)error{
-	current,err:=r.Controller.Journal.LoadCapability()
-	if err!=nil||current==nil{return fmt.Errorf("missing simulation journal")}
-	d,err:=control.CapabilityJournalFingerprint(*current)
-	if err!=nil||d!=expected{return fmt.Errorf("simulation journal changed")}
-	raw,err:=control.EncodeCapabilityJournal(j)
-	if err!=nil{return err}
-	return capabilitySimReplace(r.Controller.Journal.Path,raw)
-}
-
 // Shared test-only atomic replacement for the simulated journal and state.
 func capabilitySimReplace(path string,raw []byte)error{
 	dir:=filepath.Dir(path)
@@ -119,9 +107,8 @@ func capabilitySimCleanupOne(ctx context.Context,r CapabilityRecoveryReader,f *c
 	if started{i--}
 	if i==len(names){return true,nil}
 	advance:=func(status string)error{
-		next,err:=AdvanceCapabilityJournal(*j,d,CapabilityJournalStep{Kind:"cleanup",Name:names[i],Status:status},j.UpdatedUnix+1)
+		next,err:=advanceCapabilityJournalFileLocked(ctx,r.Controller.Journal,d,CapabilityJournalStep{Kind:"cleanup",Name:names[i],Status:status},j.UpdatedUnix+1)
 		if err!=nil{return err}
-		if err=capabilitySimSave(r,d,next);err!=nil{return err}
 		j=&next
 		d,err=control.CapabilityJournalFingerprint(next)
 		return err
