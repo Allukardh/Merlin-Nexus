@@ -254,3 +254,50 @@ Actual RDM export: `/proc/self/ns` exists, `/proc/self/ns/net` reports No such f
 
 ## Actual Merlin BusyBox inventory and revised Entware policy (2026-11-29 BRT)
 Operator supplied actual /bin/busybox output, 1945 bytes; sanitized parsed inventory has 157 distinct applets, BusyBox v1.25.1 (2026-09-23 15:42:31 EDT). Canonical full list and confirmed limits in [MERLIN_NATIVE_TOOLS.md](MERLIN_NATIVE_TOOLS.md), no raw log/identity. Operator explicitly welcomes Entware diagnostic package installs and challenges absolute independence when a runtime tool offers superior technical quality. Supersedes earlier categorical no mandatory Entware decision: native-first remains default, evaluate justified optional or required runtime dependencies individually with lifecycle/fail-closed/compatibility review before adoption, no silent installs or automatic live execution. No current runtime dependency adopted, no install performed. G5-P5 isolated calibration remains retired, no parent fallback; no evidence that userspace tools can restore missing kernel features. Next assess concrete G5 grammar and positive capture options (including Entware tcpdump as independent diagnostic candidate, not verified availability/install), prepare minimal scoped operator action if needed. No new CI; docs only. Previous exact b9811321 CI 46335344771 SUCCESS and artifact unchanged. Operator '.' still means offline continuation.
+
+## G5-P6 — independent WAN capture positive control
+
+
+## Entware executable validation — PASS
+Actual 2128-character RDM export read directly. All eight recorded statuses zero: tcpdump_exit, ss_exit, conntrack_exit, strace_exit, stat_exit, stat_read_exit, timeout_exit, timeout_run_exit. tcpdump 4.99.7, libpcap 1.10.7 (64-bit time_t, compiled with TPACKET_V3), 64-bit executable. ss iproute2-ss4.4.0-11-entware; conntrack 1.4.8; strace 6.18 (no-m32-mpers); GNU stat and timeout 9.11. stat -c '%F %a' /tmp returned directory 777; timeout 2 /bin/busybox true exit0. Executable paths in preceding table verified. No active capture, socket enumeration, tracing, conntrack mutation or kernel TPACKET_V3 behavior established by version output. No new dependency adopted, no repeat verification. Operator reiterates use Entware as practical diagnostic resource whenever useful. Next separately scoped G5-P6 as documented in R4_TCP_CONTAINMENT.md. No raw log or shell identity committed.
+
+Operator opt-in required by execution, not an automatic consequence of diagnostic tool installation. Scope: ppp0 only, fixed existing public diagnostic IPv6 target, one ordinary unmarked IPv6 echo request bound to ppp0 (intentionally WAN, no VPN or client traffic generated), two tcpdump subscriptions non-promiscuous with direction request/reply and exact address/type filters, max one matching record each, snaplen 64, 15s timeout INT with 2s kill escalation, no packet output or pcap file. Logs contain only stderr diagnostics/statistics; private fresh tmp directory, exact cleanup after children finish. No firewall/RPDB/mark changes, no native marked connection, no package/service changes. Actual ping6 help checked for -I/-c before capture, no command -v. Upstream tcpdump semantics https://man7.org/linux/man-pages/man8/tcpdump.8.html; exact -Q support and timeout behavior on ASUS not yet proven. Readiness is positive listening message and running timeout wrapper, not atomic guarantee capture still alive; filter may match unrelated concurrent traffic to same public endpoint, no per-attempt ICMP ID correlation. Intended positive control only, not exact attribution or no-leak/continuity proof. Direct IPv6 header offset excludes extension headers. If either process fails or no readiness, no ping; after both start, wait bounded by timeout. Return both capture counters/status and ping status. A PASS requires ready=1, ping_exit=0, both capture exits 0, one captured each and no reported kernel drops. If not, record limitations and no automatic rerun. This is WAN ICMP control, NOT positive TCP/WireGuard egress proof or permission for marked pilot. Next evaluate WGC positive control without repeating retired mark-zero bound TCP test, and separate grammar gate. No native writer/CLI or new CI.
+
+```sh
+(
+  target=2606:4700:4700::1111
+  help=$(/bin/busybox ping6 --help 2>&1)
+  case "$help" in *-I*) ;; *) echo 'p6=ping6_interface_option_unverified'; exit 1 ;; esac
+  case "$help" in *-c*) ;; *) echo 'p6=ping6_count_option_unverified'; exit 1 ;; esac
+  umask 077
+  work=/tmp/nexus-g5p6-$$
+  /bin/busybox mkdir "$work" || exit 1
+  /opt/libexec/timeout-coreutils -s INT -k 2 15 /opt/bin/tcpdump -p -nn -i ppp0 -Q out -s 64 -c 1 "ip6 and icmp6 and dst host $target and ip6[40] = 128" >/dev/null 2>"$work/out" &
+  out=$!
+  /opt/libexec/timeout-coreutils -s INT -k 2 15 /opt/bin/tcpdump -p -nn -i ppp0 -Q in -s 64 -c 1 "ip6 and icmp6 and src host $target and ip6[40] = 129" >/dev/null 2>"$work/in" &
+  inpid=$!
+  ready=0
+  for attempt in 1 2 3 4 5; do
+    if /bin/busybox grep -q 'listening on ppp0' "$work/out" && /bin/busybox grep -q 'listening on ppp0' "$work/in" && kill -0 "$out" 2>/dev/null && kill -0 "$inpid" 2>/dev/null; then
+      ready=1
+      break
+    fi
+    /bin/busybox sleep 1
+  done
+  printf 'capture_ready=%s\n' "$ready"
+  if [ "$ready" -eq 1 ]; then
+    /opt/libexec/timeout-coreutils -k 2 5 /bin/busybox ping6 -I ppp0 -c 1 "$target" >/dev/null 2>&1
+    printf 'ping_exit=%s\n' "$?"
+  else
+    echo 'ping=not_run'
+  fi
+  wait "$out"
+  printf 'out_exit=%s\n' "$?"
+  /bin/busybox cat "$work/out"
+  wait "$inpid"
+  printf 'in_exit=%s\n' "$?"
+  /bin/busybox cat "$work/in"
+  /bin/busybox rm "$work/out" "$work/in"
+  /bin/busybox rmdir "$work"
+)
+```
