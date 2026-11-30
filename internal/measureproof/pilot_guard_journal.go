@@ -209,6 +209,12 @@ func (o guardPendingObservation) matchesShape(r guardJournalRecord) bool {
 // Pure read-only classification. No class confers a recovery capability,
 // even if both sides of an interrupted install show the expected shape.
 func classifyGuardPending(r guardJournalRecord, o guardPendingObservation) guardPendingClass {
+	return classifyGuardPendingWithScope(r, o, o.matchesScope(r))
+}
+
+// The phase/shape matrix is shared, but the identity domains are not.
+// V4 computes its independent scope comparison outside this function.
+func classifyGuardPendingWithScope(r guardJournalRecord, o guardPendingObservation, scopeMatches bool) guardPendingClass {
 	if !r.valid() || (o.marker != runlock.MarkerAbsent && o.marker != runlock.MarkerPresent) ||
 		!o.complete || o.guard == guardShapeUnknown || o.guard > guardShapeOther ||
 		o.rpdb == pilotUnknown || o.rpdb > pilotActive {
@@ -217,7 +223,7 @@ func classifyGuardPending(r guardJournalRecord, o guardPendingObservation) guard
 	if o.marker == runlock.MarkerAbsent {
 		return guardPendingOrphan
 	}
-	if !o.matchesScope(r) || !o.matchesShape(r) {
+	if !scopeMatches || !o.matchesShape(r) {
 		return guardPendingMismatch
 	}
 	if r.phase == guardAdding && o.rpdb == pilotActive &&
