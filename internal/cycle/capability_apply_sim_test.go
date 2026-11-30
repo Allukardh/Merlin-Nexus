@@ -22,6 +22,7 @@ type capabilityApplySim struct{
 	journal control.Store
 	mutations,failAt int
 	failAfter bool
+	afterMutation func()error
 }
 func capabilitySimRuleArgs(r kernelrules.Rule,op string)[]string{
 	v:=[]string{string(r.Family),"rule",op,"pref",fmt.Sprint(r.Priority),"from",r.Source}
@@ -89,6 +90,7 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 	f.mutations++
 	if f.mutations==f.failAt&&!f.failAfter{return "",fmt.Errorf("injected before switch effect")}
 	effect()
+	if f.afterMutation!=nil{if err=f.afterMutation();err!=nil{return "",err}}
 	if f.mutations==f.failAt&&f.failAfter{return "",fmt.Errorf("injected after switch effect")}
 	return "",nil
 }
