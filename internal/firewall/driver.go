@@ -109,6 +109,14 @@ func (d Driver) Inspect(ctx context.Context,c Chain)(Observation,error){
 	var out Observation
 	if err:=validateSpec(c);err!=nil{return out,err}
 	raw,err:=d.run(ctx,c,"-S");if err!=nil{return out,err}
+	return InspectTable(c,raw)
+}
+
+// InspectTable applies the same strict grammar to one captured table.
+// Reusing a capture avoids comparing chains read at different instants.
+func InspectTable(c Chain,raw string)(Observation,error){
+	var out Observation
+	if err:=validateSpec(c);err!=nil{return out,err}
 	if strings.TrimSpace(raw)==""{return out,fmt.Errorf("empty table observation")}
 	parentSeen:=false
 	parentRows:=0

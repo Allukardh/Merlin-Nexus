@@ -1,0 +1,133 @@
+package cycle
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/control"
+	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
+	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
+	"github.com/Allukardh/Merlin-Nexus/internal/preflight"
+	"github.com/Allukardh/Merlin-Nexus/internal/runtime"
+	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
+)
+
+// CapabilityKernelObservation is limited to exact reserved rules and
+// expected chain bodies, references, order and historical receipt scope.
+// It deliberately cannot set AuditComplete or either side's safety.
+type CapabilityKernelObservation struct {
+	ActiveSide string
+	Ledger kernelrules.Ledger
+	Active runtime.CapabilityActivePolicy
+	Guard4,Guard6 runtime.CapabilityGuardState
+}
+
+type capabilityKernelCapture [5]string
+
+func readCapabilityKernel(ctx context.Context,r systemio.Runner)(capabilityKernelCapture,error){
+	var out capabilityKernelCapture
+	for i,cmd:=range [][]string{
+		{"ip","-4","rule","show"},{"ip","-6","rule","show"},
+		{"iptables","-t","filter","-S"},{"ip6tables","-t","filter","-S"},{"ip6tables","-t","mangle","-S"},
+	}{
+		if err:=ctx.Err();err!=nil{return out,err}
+		raw,err:=r.Run(ctx,cmd[0],cmd[1:]...)
+		if err!=nil{return out,err}
+		if strings.TrimSpace(raw)==""{return out,fmt.Errorf("empty kernel capture")}
+		out[i]=raw
+	}
+	return out,ctx.Err()
+}
+
+// InspectCapabilityKernel performs read-only observations, intended under
+// the shared control lock. Exact double captures reject visible drift,
+// not transient or external noncooperating mutations. Unknown or partial
+// objects are never adopted. Cleanup without complete objects is still
+// unsupported until a dedicated cleanup receipt protocol exists.
+func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal)(CapabilityKernelObservation,error){
+	var zero CapabilityKernelObservation
+	if r==nil{return zero,fmt.Errorf("missing kernel reader")}
+	if err:=ValidateCapabilityJournal(j);err!=nil{return zero,err}
+	first,err:=readCapabilityKernel(ctx,r)
+	if err!=nil{return zero,err}
+	second,err:=readCapabilityKernel(ctx,r)
+	if err!=nil{return zero,err}
+	if first!=second{return zero,fmt.Errorf("kernel capture changed")}
+	f:=j.Firewall
+	all:=append(append(append([]firewall.Chain(nil),f.Before...),f.After.Final...),f.After.Temporary...)
+	known:=map[string]int{}
+	for _,c:=range all{
+		k:=2
+		if c.Binary=="ip6tables"{k=3;if c.Table=="mangle"{k=4}}
+		known[c.Name]=k
+	}
+	for k:=2;k<=4;k++{
+		// Reject Nexus objects or references outside the exact table/name
+		// scope, including a dangling reference not declared in the table.
+		for _,line:=range strings.Split(first[k],"\n"){
+			v:=strings.Fields(line)
+			if len(v)<2{continue}
+			check:=func(name string)bool{return !strings.HasPrefix(name,"NX")||known[name]==k}
+			if !check(v[1]){return zero,fmt.Errorf("unowned Nexus object %s",v[1])}
+			for i:=2;i+1<len(v);i++{
+				if (v[i]=="-j"||v[i]=="--jump"||v[i]=="-g"||v[i]=="--goto")&&!check(v[i+1]){
+					return zero,fmt.Errorf("unowned Nexus reference %s",v[i+1])
+				}
+			}
+		}
+	}
+	observed:=map[string]firewall.Observation{}
+	markOwned:=map[string]bool{}
+	for i,c:=range all{
+		o,err:=firewall.InspectTable(c,first[known[c.Name]])
+		if err!=nil{return zero,err}
+		if i<3{
+			if !o.Complete{return zero,fmt.Errorf("prior chain incomplete: %s",c.Name)}
+		}else{
+			n:=i-3
+			if n<len(j.Stages)&&j.Stages[n].Status=="created_complete"{
+				if !o.Complete{return zero,fmt.Errorf("confirmed chain incomplete: %s",c.Name)}
+			}else if o.Exists||n<len(j.Stages){
+				return zero,fmt.Errorf("unconfirmed stage: %s",c.Name)
+			}
+		}
+		observed[c.Name]=o
+		if c.Table=="mangle"&&o.Complete{markOwned[c.Name]=true}
+	}
+	if len(preflight.MarkConflicts(first[4],markOwned))!=0{return zero,fmt.Errorf("native mark collision")}
+	guard:=func(c firewall.Chain)(runtime.CapabilityGuardState,error){
+		o:=observed[c.Name]
+		if !o.Attached{return runtime.CapabilityGuardDetached,nil}
+		if !o.Complete||!o.First{return "",fmt.Errorf("guard not first: %s",c.Name)}
+		return runtime.CapabilityGuardAttached,nil
+	}
+	g4,err:=guard(f.After.Temporary[0]);if err!=nil{return zero,err}
+	g6,err:=guard(f.After.Temporary[1]);if err!=nil{return zero,err}
+	o:=runtime.CapabilityRecoveryObservation{Guard4:g4,Guard6:g6}
+	if _,err=capabilityObservationPhase(j,o);err!=nil{return zero,err}
+	matches:=func(active,inactive []firewall.Chain,l kernelrules.Ledger)bool{
+		if l.Verify(first[0],first[1])!=nil{return false}
+		for i,c:=range active{
+			pos:=1
+			if i==0&&g4==runtime.CapabilityGuardAttached||i==1&&g6==runtime.CapabilityGuardAttached{pos=2}
+			v:=observed[c.Name]
+			if !v.Complete||!v.Attached||v.Position!=pos||observed[inactive[i].Name].Attached{return false}
+		}
+		return true
+	}
+	old:=matches(f.Before,f.After.Final,j.BeforeLedger)
+	next:=matches(f.After.Final,f.Before,j.AfterLedger)
+	if old==next{return zero,fmt.Errorf("mixed or unknown active policy")}
+	side:="before";chains,l:=f.Before,j.BeforeLedger
+	if next{side="after";chains,l=f.After.Final,j.AfterLedger}
+	switch j.Phase{
+	case "capability_prepare","capability_guard","capability_release_before","capability_cleanup_before":
+		if !old{return zero,fmt.Errorf("unexpected desired policy in prior phase")}
+	case "capability_persist","capability_release_after","capability_cleanup_after":
+		if !next{return zero,fmt.Errorf("unexpected prior policy in desired phase")}
+	}
+	return CapabilityKernelObservation{ActiveSide:side,Ledger:l,
+		Active:runtime.CapabilityActivePolicy{IPv4:chains[0].Rules,IPv6:chains[1].Rules,Mark6:chains[2].Rules},
+		Guard4:g4,Guard6:g6},nil
+}
