@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Record and journal compatibility ca2e7857 CI SUCCESS. Capability journal eaf32867 CI FAIL (unused import); corrected 92c2a890 CI 46420246283 pending. PREPARED receipt advancement; no native admission or production.
+CI optimization STABLE. Record and journal compatibility ca2e7857 CI SUCCESS. Corrected journal 92c2a890 and advancement 368be8dd CI 46420246283/46420687370 pending; original eaf32867 failed unused import. No native admission or production.
 
 ## Closed offline stage
 
@@ -575,3 +575,7 @@ Published and verified `work/wan-capability-journal` exact `eaf328677c94ff2c34c6
 
 ## CORRECTED / PREPARED — capability journal build and receipt advancement (2026-11-30)
 Exact eaf32867 CI 46419872896 FAILED normal, non-cycle race and discovery; all three logs identify only unused firewall import in internal/control/capability_journal.go:11. Shards and verify skipped, no artifact, behavioral tests unverified. Removed import only plus docs in `92c2a890ce76c214b2c3fa82bfaa085f62d2f556` on work/wan-capability-journal; branch verified, CI [46420246283](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46420246283) in progress. Prior ca2e7857 remains green. Continue independent cumulative offline phase/receipt advancement contract while CI runs: exact observed fingerprint, immutable payload, one ordered receipt or allowed phase step, no skip/rewrite, no native writes. Validate typed reconstruction before and after. No approval or admission claim. No local tests (prior DNS limitation not retried); no router action.
+
+
+## CANDIDATE — ordered capability journal advancement (2026-11-30)
+Published and verified `work/wan-capability-journal-advance` exact `368be8dd41c234ebf8238a38f46c04fa281f91c1`, parent corrected 92c2a890. CI [46420687370](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46420687370) queued; corrected CI 46420246283 still in progress at last check. Three files: internal/cycle/capability_journal_advance.go/test and docs/WAN_DEGRADED_RECOVERY.md. Pure single-step phase/receipt advancement requires exact observed fingerprint, nondecreasing timestamp, typed reconstruction before and after, immutable proposal; no skipped or rewritten confirmations, no advancement after uncertain creation, no rollback directly from ambiguous persist, no cross-side release. Three test groups forward/rollback sequence, invalid receipts and wrong-side persist. No actual journal write, live receipt proof, partial-stage cancellation or cleanup receipt handling. Local tests not run (prior clone DNS limitation not retried). First next action verify both exact CIs/artifacts; if green, connect typed committed/journal observation under shared lock and simulate execution/faults. If failure, inspect logs and correct only confirmed cause before promotion. Native admission/physical gates closed. No router action.
