@@ -2,6 +2,8 @@ package cycle
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"net/netip"
 	"reflect"
@@ -23,6 +25,7 @@ type capabilityNativeScope struct{
 	BootID,IntentFingerprint,ProfileFingerprint string
 	ActiveSide string
 	ObservedUnix int64
+	captureDigest [32]byte
 }
 
 // inspectCapabilityNativeScopeLocked uses actual native reads for the
@@ -95,5 +98,13 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 	boot,err:=runtime.BootID(g.Files);if err!=nil{return zero,err}
 	if boot!=binding.BootID{return zero,runtime.ErrDifferentBoot}
 	if err=ctx.Err();err!=nil{return zero,err}
-	return capabilityNativeScope{BootID:boot,IntentFingerprint:last.IntentFingerprint,ProfileFingerprint:fp,ActiveSide:side,ObservedUnix:last.ObservedAt},nil
+	observed:=last.ObservedAt
+	last.ObservedAt=0
+	raw,err:=json.Marshal(last);if err!=nil{return zero,err}
+	h:=sha256.New()
+	h.Write(raw)
+	h.Write(next.captureDigest[:])
+	var digest [32]byte
+	copy(digest[:],h.Sum(nil))
+	return capabilityNativeScope{BootID:boot,IntentFingerprint:last.IntentFingerprint,ProfileFingerprint:fp,ActiveSide:side,ObservedUnix:observed,captureDigest:digest},nil
 }

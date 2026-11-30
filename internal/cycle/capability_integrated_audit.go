@@ -17,7 +17,8 @@ import (
 // includes live inventory, native ownership and firewall interaction checks.
 // PathSafe covers fresh path/admission proof for the observed side's entire
 // managed scope. ContainmentSafe separately covers all contained IPv6 devices.
-// There is no native producer yet. Booleans are not themselves packet proof.
+// The native structural adapter cannot produce independent packet/path proof.
+// Booleans are not themselves packet proof.
 type CapabilityIndependentEvidence struct {
 	JournalFingerprint, ActiveSide string
 	BootID, IntentFingerprint, ProfileFingerprint string
