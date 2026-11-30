@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"net/netip"
+	"strings"
 	"time"
 )
 
@@ -13,6 +14,9 @@ import (
 // historical route outcomes must not be reconstructed from expectations.
 type pilotGuardInvariant struct {
 	baseline, current [32]byte
+	boot string
+	index uint32
+	source netip.Addr
 	rpdb pilotShape
 	guard pilotGuardChainEvidence
 	at time.Time
@@ -71,7 +75,14 @@ func collectPilotGuardBaseline(ctx context.Context, reader EnvironmentReader, cl
 		}
 		var out pilotGuardInvariant
 		var rawRules, rawFilter string
-		project := func(rules, filter string) (string, string, error) {
+		project := func(rules, filter, boot, addresses string, index uint32) (string, string, error) {
+			// All these values originate in the same validated producer
+			// read, not from the persistent record or expected scope.
+			source, ok := pilotInvariantSource(addresses, index)
+			if !ok || !validBootID(strings.TrimSpace(boot)) {
+				return "", "", errPilotAudit
+			}
+			out.boot, out.index, out.source = strings.TrimSpace(boot), index, source
 			baseRules, shape, e := projectPilotGuardRPDB(rules)
 			if e != nil {
 				return "", "", e
@@ -195,4 +206,23 @@ func samePilotGuardInvariant(a, b pilotGuardInvariant) bool {
 	return a.baseline != ([32]byte{}) && a.baseline == b.baseline &&
 		a.current != ([32]byte{}) && b.current != ([32]byte{}) &&
 		!a.at.IsZero() && !b.at.Before(a.at)
+}
+
+// Extract the unique observed global source only after the existing strict
+// interface parser verifies identity and address flags. No extra read.
+func pilotInvariantSource(raw string, index uint32) (netip.Addr, bool) {
+	got, ok := nativeAddressIndex(raw, "wgc1")
+	if !ok || got != index {
+		return netip.Addr{}, false
+	}
+	for _, row := range nativeRows(raw)[1:] {
+		f := strings.Fields(row)
+		if len(f) >= 4 && f[0] == "inet6" && f[2] == "scope" && f[3] == "global" {
+			p, e := netip.ParsePrefix(f[1])
+			if e == nil && publicTarget(p.Addr()) {
+				return p.Addr(), true
+			}
+		}
+	}
+	return netip.Addr{}, false
 }

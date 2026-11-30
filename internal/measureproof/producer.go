@@ -31,7 +31,7 @@ func readEnvironment(ctx context.Context,r EnvironmentReader,iface string,target
 // The ordinary reader remains baseline-only. The private projection seam
 // is used only by the guard invariant collector; it transforms observed
 // policy bytes after strict shape checks, never executes a command.
-type environmentPolicyProjection func(rules,filter string)(string,string,error)
+type environmentPolicyProjection func(rules,filter,boot,addresses string,index uint32)(string,string,error)
 
 func readEnvironmentWithProjection(ctx context.Context,r EnvironmentReader,iface string,target netip.AddrPort,clock func()time.Time,project environmentPolicyProjection)(Environment,error){
  fail:=func(stage string)(Environment,error){return Environment{},fmt.Errorf("measurement environment unavailable: %s",stage)}
@@ -56,7 +56,7 @@ func readEnvironmentWithProjection(ctx context.Context,r EnvironmentReader,iface
  raw,e:=read("ip6tables","-t","raw","-S");if e!=nil{return fail("raw")}
  baselineRules,baselineFilter:=rules,filter
  if project!=nil{
-  a,b,e:=project(rules.Raw,filter.Raw)
+  a,b,e:=project(rules.Raw,filter.Raw,boot.Raw,addresses.Raw,index)
   if e!=nil||!nativeBaseline(a)||!validRead(NativeRead{true,b}){return fail("policy projection")}
   if _,_,e=projectPilotFirewallTable("raw",raw.Raw);e!=nil{return fail("raw projection")}
   baselineRules,baselineFilter=NativeRead{true,a},NativeRead{true,b}
