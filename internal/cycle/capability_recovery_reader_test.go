@@ -23,9 +23,14 @@ func capabilityReaderFixture(t *testing.T,j control.CapabilityJournal,after bool
 	if err=os.WriteFile(r.Controller.Journal.Path,raw,0600);err!=nil { t.Fatal(err) }
 	state:=[]byte(j.After)
 	if !after {
-		var buf bytes.Buffer
-		if err=json.Indent(&buf,j.Before,"","  ");err!=nil { t.Fatal(err) }
-		state=append(buf.Bytes(),'\n')
+		state=j.Before
+		var header struct{Schema int}
+		if err=json.Unmarshal(j.Before,&header);err!=nil { t.Fatal(err) }
+		if header.Schema==runtime.Schema {
+			var buf bytes.Buffer
+			if err=json.Indent(&buf,j.Before,"","  ");err!=nil { t.Fatal(err) }
+			state=append(buf.Bytes(),'\n')
+		}
 	}
 	if err=os.WriteFile(r.Committed.Path,state,0600);err!=nil { t.Fatal(err) }
 	d,err:=control.CapabilityJournalFingerprint(j)

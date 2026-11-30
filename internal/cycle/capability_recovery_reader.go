@@ -62,6 +62,16 @@ func (r CapabilityRecoveryReader) Observe(expected string, audit CapabilityAudit
 	nextSide,last,err:=r.readSide(*j)
 	if err!=nil { return out,err }
 	if nextSide!=side||!bytes.Equal(first,last) { return out,fmt.Errorf("committed bytes changed during audit") }
+	// An incomplete creation receipt is not proof of ownership, even
+	// when the independent audit observes a matching object. A guard
+	// that attached immediately before a crash is likewise not a
+	// confirmed historical receipt. Keep these windows review-only.
+	if j.Phase=="capability_prepare" && len(j.Stages)>0 && j.Stages[len(j.Stages)-1].Status!="created_complete" {
+		return runtime.CapabilityRecoveryAssessment{Advice:"hold_for_review",Reason:"incomplete_stage_receipt"},nil
+	}
+	if j.Phase=="capability_guard" && (len(j.Guards)!=2 || j.Guards[1].Status!="attached") {
+		return runtime.CapabilityRecoveryAssessment{Advice:"hold_for_review",Reason:"incomplete_guard_receipts"},nil
+	}
 	return runtime.AssessCapabilityRecovery(j.Envelope,o,now,maxAge),nil
 }
 
