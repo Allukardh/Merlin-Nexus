@@ -45,22 +45,29 @@ func StructuralDown(old,current discovery.Snapshot,name string)bool{
  return true
 }
 
-// FreshRanking refuses stale/replayed samples and changed destination
-// route evidence. Handshake is refreshed from the re-read snapshot.
-// The caller may pass lastSample=0 on first use. Recheck in the same
-// transaction must use the previously committed timestamp, not the new one.
-func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64,required []string)([]decision.Path,error){
- if err:=p.Validate();err!=nil{return nil,err}
+// validateFreshSample binds a local measurement window to the current intent.
+// Family-specific route and transport checks remain the caller's responsibility.
+func validateFreshSample(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64)error{
+ if err:=p.Validate();err!=nil{return err}
  if maxAge<=0||maxAge>900||now<=0||lastSample<0||s.Result.StartedAt<=0||
  s.Result.StartedAt>s.Result.FinishedAt||s.Result.FinishedAt>now||
  now-s.Result.StartedAt>maxAge||s.Result.FinishedAt<=lastSample||
  s.Snapshot.ObservedAt<=0||s.Snapshot.ObservedAt>s.Result.StartedAt||s.Result.StartedAt-s.Snapshot.ObservedAt>60||
  current.ObservedAt<s.Result.FinishedAt||current.ObservedAt>now||now-current.ObservedAt>30{
-  return nil,fmt.Errorf("stale, replayed or inconsistent measurement timestamps")
+  return fmt.Errorf("stale, replayed or inconsistent measurement timestamps")
  }
  if !s.Snapshot.ObservationComplete||!current.ObservationComplete||
  s.Snapshot.IntentFingerprint==""||s.Snapshot.IntentFingerprint!=current.IntentFingerprint||
- s.Result.IntentFingerprint!=current.IntentFingerprint{return nil,fmt.Errorf("intent changed or discovery incomplete")}
+ s.Result.IntentFingerprint!=current.IntentFingerprint{return fmt.Errorf("intent changed or discovery incomplete")}
+ return nil
+}
+
+// FreshRanking refuses stale/replayed samples and changed destination
+// route evidence. Handshake is refreshed from the re-read snapshot.
+// The caller may pass lastSample=0 on first use. Recheck in the same
+// transaction must use the previously committed timestamp, not the new one.
+func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64,required []string)([]decision.Path,error){
+ if err:=validateFreshSample(p,s,current,now,lastSample,maxAge);err!=nil{return nil,err}
  seen:=map[string]bool{}
  measurements:=append([]routing.Measurement(nil),s.Result.Measurements...)
  for i,m:=range measurements{
