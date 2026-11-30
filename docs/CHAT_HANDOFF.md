@@ -206,3 +206,16 @@ Exact b9811321b0e822739de54242dded8d3af76fab1b CI 46335344771 all 12 jobs SUCCES
 
 ## G5-P5 shell compatibility correction
 Operator reports `command` is not recognized on the actual Merlin shell. Do not require `command -v` or substitute unverified availability builtins. The revised block directly invokes readlink and unshare, checks their actual result, reports exit 127 as unshare or child command unavailable, and retains the namespace identity and parent-listing safety checks. The original block is superseded; no physical result received, no native mutation or CI. No fallback to parent namespace.
+
+## G5-P5 — namespace identity refusal
+
+Actual operator RDM export read directly (3055 bytes), final output `p5=namespace_identity_unavailable`. Revised procedure from f444ef24 stopped at the first readlink or namespace identity pattern check, before table inventory, unshare or any firewall mutation. It does not distinguish failed readlink from unexpected/empty successful result; absence of CONFIG_NET_NS is not established. Original full block is now suspended, do not retry or bypass the check. Next separately scoped passive follow-up only:
+
+```sh
+ls -ld /proc/self/ns /proc/self/ns/net
+printf 'ls_exit=%s\n' "$?"
+readlink /proc/self/ns/net
+printf 'readlink_exit=%s\n' "$?"
+```
+
+Return actual output even on failure. No packet capture, module load, namespace creation, firewall changes, install or production fallback. If identity unavailable, retire isolated calibration on this device rather than force support; review alternative evidence gates. No raw terminal/host/user identity stored, no new CI. Prior physical results unchanged.
