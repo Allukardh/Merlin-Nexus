@@ -67,6 +67,17 @@ func validateFreshSample(p config.AdaptiveProfile,s Sample,current discovery.Sna
 // The caller may pass lastSample=0 on first use. Recheck in the same
 // transaction must use the previously committed timestamp, not the new one.
 func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64,required []string)([]decision.Path,error){
+ return freshRanking(p,s,current,now,lastSample,maxAge,required,nil)
+}
+
+// FreshCapabilityRanking preserves the strict legacy VPN ranking. Only the
+// WAN row can use an already correlated capability assessment, and only
+// metrics from covered, unchanged families. No new probes are sent.
+func FreshCapabilityRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64,wan decision.WANAssessment)([]decision.Path,error){
+ return freshRanking(p,s,current,now,lastSample,maxAge,nil,&wan)
+}
+
+func freshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,now,lastSample,maxAge int64,required []string,wan *decision.WANAssessment)([]decision.Path,error){
  if err:=validateFreshSample(p,s,current,now,lastSample,maxAge);err!=nil{return nil,err}
  seen:=map[string]bool{}
  measurements:=append([]routing.Measurement(nil),s.Result.Measurements...)
@@ -79,6 +90,16 @@ func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,n
   if StructuralDown(s.Snapshot,current,m.Name){measurements[i].IPv4=routing.Family{Health:decision.Down};measurements[i].IPv6=routing.Family{Health:decision.Down};continue}
   old4,old6,_,_:=pathRoutes(s.Snapshot,m.Name)
   new4,new6,hs,ok:=pathRoutes(current,m.Name)
+  if wan!=nil&&m.Name=="wan"{
+   if !sameRoute(old4,new4){measurements[i].IPv4=routing.Family{Health:decision.Unknown}}
+   if !sameRoute(old6,new6){measurements[i].IPv6=routing.Family{Health:decision.Unknown}}
+   // A changed family cannot be made available by a caller-supplied
+   // assessment. The scope-bound caller also checks window identity.
+   if !sameRoute(old4,new4)||wan.Candidate==decision.WANDualCandidate&&!sameRoute(old6,new6){
+    return nil,fmt.Errorf("WAN candidate route changed")
+   }
+   continue
+  }
   if !sameRoute(old4,new4)||!sameRoute(old6,new6)||!ok{
    // Changed/missing route cannot be promoted to a confirmed outage
    // on this evidence alone.
@@ -98,13 +119,19 @@ func FreshRanking(p config.AdaptiveProfile,s Sample,current discovery.Snapshot,n
   }
  }
  for n:=1;n<=5;n++{name:=fmt.Sprintf("wgc%d",n);if !seen[name]&&StructuralDown(s.Snapshot,current,name){measurements=append(measurements,routing.Measurement{Name:name,IPv4:routing.Family{Health:decision.Down},IPv6:routing.Family{Health:decision.Down}})}}
- plan,err:=routing.Build(p,routing.Input{NowUnix:now,Paths:measurements})
+ var ranking []decision.Path
+ var err error
+ if wan!=nil{ranking,err=routing.BuildCapabilityRanking(p,now,measurements,*wan)}else{
+  var plan routing.Plan
+  plan,err=routing.Build(p,routing.Input{NowUnix:now,Paths:measurements})
+  ranking=plan.Ranking
+ }
  if err!=nil{return nil,err}
  byName:=map[string]decision.Path{}
- for _,v:=range plan.Ranking{byName[v.Name]=v}
+ for _,v:=range ranking{byName[v.Name]=v}
  for _,name:=range required{
   v,ok:=byName[name]
   if !ok||v.Health!=decision.Up||math.IsNaN(v.Score)||math.IsInf(v.Score,0){return nil,fmt.Errorf("destination %s is not freshly verified",name)}
  }
- return plan.Ranking,nil
+ return ranking,nil
 }

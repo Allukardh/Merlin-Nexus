@@ -67,6 +67,10 @@ func validPath(s string) bool {
 func validMetric(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) && v >= 0 }
 
 func rank(p config.AdaptiveProfile, m Measurement) (decision.Path, error) {
+	return rankCapability(p,m,nil)
+}
+
+func rankCapability(p config.AdaptiveProfile, m Measurement, wan *decision.WANAssessment) (decision.Path, error) {
 	out := decision.Path{Name: m.Name, Health: decision.Unknown}
 	for _, f := range []Family{m.IPv4, m.IPv6} {
 		if f.Health != decision.Up && f.Health != decision.Down && f.Health != decision.Unknown {
@@ -76,6 +80,34 @@ func rank(p config.AdaptiveProfile, m Measurement) (decision.Path, error) {
 			(f.Health == decision.Up && f.LossPct >= 100) {
 			return out, fmt.Errorf("invalid metrics for %s", m.Name)
 		}
+	}
+	familyScore := func(f Family) float64 {
+		s := score.WAN(f.AvgMS, f.Jitter)
+		if m.Name != "wan" {
+			s = score.VPN(f.AvgMS, f.Jitter, *m.HandshakeAgeSec, p.Policy.HandshakeMaxAgeSec)
+		}
+		return s + p.LossPenaltyMS*f.LossPct
+	}
+	if m.Name=="wan"&&wan!=nil {
+		// A capability candidate is not fabricated IPv6 reachability.
+		// Unknown or stabilizing WAN is not eligible for a new selection.
+		switch wan.Candidate {
+		case decision.WANIPv4Candidate:
+			if wan.IPv4!=decision.Up||(wan.IPv6!=decision.Down&&wan.ClientIPv6!=decision.Down){return out,fmt.Errorf("inconsistent degraded WAN assessment")}
+			if m.IPv4.Health!=decision.Up{return out,nil}
+			out.Score=familyScore(m.IPv4)
+		case decision.WANDualCandidate:
+			if wan.IPv4!=decision.Up||wan.IPv6!=decision.Up||wan.ClientIPv6!=decision.Up{return out,fmt.Errorf("inconsistent dual-stack WAN assessment")}
+			if m.IPv4.Health!=decision.Up||m.IPv6.Health!=decision.Up{return out,nil}
+			out.Score=math.Max(familyScore(m.IPv4),familyScore(m.IPv6))
+		case decision.WANNoCandidate:
+			if wan.IPv4==decision.Down{out.Health=decision.Down}
+			return out,nil
+		default:return out,fmt.Errorf("unknown WAN capability candidate")
+		}
+		if !validMetric(out.Score){return out,fmt.Errorf("score overflow for %s",m.Name)}
+		out.Health=decision.Up
+		return out,nil
 	}
 	if m.IPv4.Health == decision.Down || m.IPv6.Health == decision.Down {
 		out.Health = decision.Down
@@ -87,13 +119,6 @@ func rank(p config.AdaptiveProfile, m Measurement) (decision.Path, error) {
 	if m.Name != "wan" && (m.HandshakeAgeSec == nil || *m.HandshakeAgeSec < 0) {
 		return out, nil
 	}
-	familyScore := func(f Family) float64 {
-		s := score.WAN(f.AvgMS, f.Jitter)
-		if m.Name != "wan" {
-			s = score.VPN(f.AvgMS, f.Jitter, *m.HandshakeAgeSec, p.Policy.HandshakeMaxAgeSec)
-		}
-		return s + p.LossPenaltyMS*f.LossPct
-	}
 	out.Health = decision.Up
 	// Initial conservative aggregation: the worse family limits the path.
 	out.Score = math.Max(familyScore(m.IPv4), familyScore(m.IPv6))
@@ -103,7 +128,20 @@ func rank(p config.AdaptiveProfile, m Measurement) (decision.Path, error) {
 	return out, nil
 }
 
+// BuildCapabilityRanking is an offline ranking of already validated family
+// observations, not a policy projection or an admission receipt. It reuses
+// metric validation, scoring and sorting without synthesizing IPv6 metrics.
+func BuildCapabilityRanking(p config.AdaptiveProfile, now int64, paths []Measurement, wan decision.WANAssessment)([]decision.Path,error){
+	out,err:=build(p,Input{NowUnix:now,Paths:paths},&wan)
+	if err!=nil{return nil,err}
+	return out.Ranking,nil
+}
+
 func Build(p config.AdaptiveProfile, in Input) (Plan, error) {
+	return build(p,in,nil)
+}
+
+func build(p config.AdaptiveProfile, in Input, wan *decision.WANAssessment) (Plan, error) {
 	out := Plan{Profile: p.Name, Simulation: true}
 	if err := p.Validate(); err != nil {
 		return out, err
@@ -117,7 +155,7 @@ func Build(p config.AdaptiveProfile, in Input) (Plan, error) {
 			return out, fmt.Errorf("invalid or duplicate path %q", m.Name)
 		}
 		seen[m.Name] = true
-		path, err := rank(p, m)
+		path, err := rankCapability(p, m, wan)
 		if err != nil {
 			return out, err
 		}
