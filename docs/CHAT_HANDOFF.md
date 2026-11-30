@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. Proposed record 9ac52316 and journal compatibility ca2e7857 CI 46418095645/46418346425 pending. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
+CI optimization STABLE. Proposed record 9ac52316 and journal compatibility ca2e7857 CI SUCCESS. PREPARED shared journal capability payload. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
 
 ## Closed offline stage
 
@@ -563,3 +563,7 @@ Published and verified `work/wan-capability-record` exact `9ac523162fbe673852f03
 
 ## CANDIDATE — shared journal legacy-write boundary (2026-11-30)
 Published and verified `work/wan-journal-compatibility` exact `ca2e785782e6e27e0beb1689ab1b7d72da5cfe55`, parent 9ac52316. CI [46418346425](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46418346425) queued; prior CI 46418095645 in progress at last observation. Three files: internal/control/journal.go, journal_compatibility_test.go, docs/WAN_DEGRADED_RECOVERY.md. Harden existing Store.Save: explicit unsupported schema refused, existing bytes must decode/validate before replacement; clear also refuses corrupt/unknown existing evidence. Same shared lock and caller phase/ownership checks; not CAS. Two test groups cover preservation and schema-1 compatibility. No actual schema-2 journal writer or new path; no native admission, no router action. Extra bounded reads per save/clear, performance not measured. Older binaries are not retroactively hardened; downgrade must be blocked during pending new-format recovery. Local tests not run. Next verify both exact CI and artifacts, then build exact before/after committed-record payload in the single shared journal with typed version/phase/receipt validation and actual digest binding. Preserve native interlocks and physical acceptance debt; no fake changed intent or parallel journal.
+
+
+## PREPARED — shared journal capability payload (2026-11-30)
+Verified capability record 9ac523162fbe673852f039f92fcf3481e2598f52 CI 46418095645 SUCCESS 12/12, artifact 15378232009 SHA256 bf19f63cda63eb9a465b405b5946bdde76349605aa5ed578225dc015ef985faa; cumulative journal compatibility ca2e785782e6e27e0beb1689ab1b7d72da5cfe55 CI 46418346425 SUCCESS 12/12, artifact 15378277192 SHA256 2ecc24898d828979592edd76d6fadf52c3ffd3069aadc82a9a344ae73c125a79. Both nonexpired metadata, archives not downloaded. Main base 4e7cfff50b4bca321d186c3fab428267dcf3afb4. Next implement shared journal schema-2 capability payload validation with exact prior/desired record and envelope digests, exclusive phases, ordered stage/guard receipts and explicit refusal of all legacy executor paths. Avoid import cycles and do not enable writer until typed runtime validation, actual locked adapter and physical admission exist. No new journal path. Operator '.' continues offline. Publish exact candidate and CI.
