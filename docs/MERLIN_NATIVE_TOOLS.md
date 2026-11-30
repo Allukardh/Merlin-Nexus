@@ -188,3 +188,47 @@ Next operator action is scoped installation of the six explicitly requested tool
 ```
 
 If install fails, return output including partial inventory and stop. No automatic removal/rollback or retry. Compare actual packages/versions with plan, confirm actual executable paths and harmless version checks, then separately scope positive-capture/grammar evidence. Namespace calibration remains retired; no marked admission. No CI for this documentation-only checkpoint.
+
+## Entware diagnostic installation — PASS
+
+Actual RDM attachment RT-AX88U_Pro-5EE0(20261130-024549).local read directly. `install_exit=0`, `packages_exit=0`, all six package file queries completed through END. Post-install list contains 36 packages; original 22 package names and versions unchanged, plus all 14 planned additions at the exact versions in the preceding simulation table. No unexpected upgrade/removal reported. The six executable paths from actual opkg files output:
+
+| Tool | Package version | Exact package-owned executable path |
+| --- | --- | --- |
+| tcpdump | 4.99.7-1 | /opt/bin/tcpdump |
+| ss | 4.4.0-11 | /opt/sbin/ss |
+| conntrack | 1.4.8-1 | /opt/sbin/conntrack |
+| strace | 6.18-2 | /opt/bin/strace |
+| stat | 9.11-1 | /opt/libexec/stat-coreutils |
+| timeout | 9.11-1 | /opt/libexec/timeout-coreutils |
+
+Do not assume aliases or symlinks for stat/timeout; use exact paths above. Package ownership does not yet prove execution or kernel feature support. Installation scope is complete; no further package changes needed. Next operator action: confirm executable version and two harmless utility smoke checks. No packet capture, connection enumeration, tracing, mutation, new packages, or service changes in this block. Individual status codes retained; version failures are evidence, not permission to retry or install automatically.
+
+```sh
+(
+  echo '=== TCPDUMP ==='
+  /opt/bin/tcpdump --version
+  printf 'tcpdump_exit=%s\n' "$?"
+  echo '=== SS ==='
+  /opt/sbin/ss -V
+  printf 'ss_exit=%s\n' "$?"
+  echo '=== CONNTRACK ==='
+  /opt/sbin/conntrack -V
+  printf 'conntrack_exit=%s\n' "$?"
+  echo '=== STRACE ==='
+  /opt/bin/strace -V
+  printf 'strace_exit=%s\n' "$?"
+  echo '=== STAT ==='
+  /opt/libexec/stat-coreutils --version
+  printf 'stat_exit=%s\n' "$?"
+  /opt/libexec/stat-coreutils -c '%F %a' /tmp
+  printf 'stat_read_exit=%s\n' "$?"
+  echo '=== TIMEOUT ==='
+  /opt/libexec/timeout-coreutils --version
+  printf 'timeout_exit=%s\n' "$?"
+  /opt/libexec/timeout-coreutils 2 /bin/busybox true
+  printf 'timeout_run_exit=%s\n' "$?"
+)
+```
+
+After actual results, assess next G5 physical evidence and a minimal separately scoped positive capture calibration; do not infer packet visibility from tcpdump version. Existing namespace limitation remains; no native admission, production dependency or router access by assistant. No raw terminal log or host/user identity stored. Documentation-only checkpoint, no new CI.
