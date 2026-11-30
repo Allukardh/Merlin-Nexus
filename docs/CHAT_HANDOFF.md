@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Capability transition df943f20 CI SUCCESS. PREPARED recovery sequencing contract. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
+CI optimization STABLE. Capability transition df943f20 CI SUCCESS. Offline recovery assessment 803fb4e1 CI 46415055417 in progress; phase refinement pending before integration. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
 
 ## Closed offline stage
 
@@ -539,3 +539,7 @@ Published and verified `work/wan-capability-transaction` exact `df943f20523909df
 
 ## PREPARED — capability recovery sequencing contract (2026-11-30)
 Verified df943f20523909dfbf3d0011b193392f478928b5 on work/wan-capability-transaction, CI 46413029124 SUCCESS 12/12; artifact 15374992912 nonexpired metadata SHA256 08bb3da6bb33740488e701ffea76e2578f649102a87d9a3d5c03d31661f319a4 (archive not downloaded). Main base 25282ca67fce80f856fcc9421f2a0e219178d3d7. Operator '.' continues offline. Next review existing forward/rollback receipts and implement pure recovery assessment contract bound to exact canonical capability transition envelope, distinguish pre-persist/after-persist and guard status, reject ambiguous observations and avoid authorizing native actions. No new operational journal or driver. Test interruptions, equal ledger vs policy mismatch, ambiguous persistence, guard uncertainty and replay/scope. Native admission closed, no router action. Publish candidate and exact CI.
+
+
+## CANDIDATE — offline capability recovery assessment (2026-11-30)
+Published and verified `work/wan-capability-recovery` exact `803fb4e18b3e07bfec6ded075ae21c505f15c953`, parent df943f20. CI [46415055417](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46415055417) in progress. Three files: internal/runtime/capability_recovery.go/test and docs/WAN_DEGRADED_RECOVERY.md. Reviewed current forward/rollback/receipt contracts; new pure advisory matrix binds canonical envelope, boot/intent/profile, expected committed-record digests, freshness, exact active ledger and filter/mark bodies, independently audited guard states and side-specific safety. Equal shared ledgers cannot identify policy side. Unknown or mixed policy, partial guard before mutation, ambiguous state or unsafe rollback retain review requirement. Three test groups cover phase interruption, ambiguity and malformed/no-op envelope. No live journal, native executor, schema or physical action; no local tests. Review refinement before integration: separate pre-mutation guarded phase from applying, so a desired active policy during guarded phase is explicitly refused; add regression. ExpectedAfterDigest and audit claims need trusted future journal adapter, not evidence themselves. Next verify exact CI/artifact, apply phase refinement with next substantive shared journal/schema design, and preserve single operational journal and existing native interlocks. Physical proof, boot recovery and unmanaged scope still open.
