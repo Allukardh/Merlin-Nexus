@@ -25,6 +25,15 @@ func ReadEnvironment(ctx context.Context,r EnvironmentReader,iface string,target
 }
 
 func readEnvironment(ctx context.Context,r EnvironmentReader,iface string,target netip.AddrPort,clock func()time.Time)(Environment,error){
+ return readEnvironmentWithProjection(ctx,r,iface,target,clock,nil)
+}
+
+// The ordinary reader remains baseline-only. The private projection seam
+// is used only by the guard invariant collector; it transforms observed
+// policy bytes after strict shape checks, never executes a command.
+type environmentPolicyProjection func(rules,filter string)(string,string,error)
+
+func readEnvironmentWithProjection(ctx context.Context,r EnvironmentReader,iface string,target netip.AddrPort,clock func()time.Time,project environmentPolicyProjection)(Environment,error){
  fail:=func(stage string)(Environment,error){return Environment{},fmt.Errorf("measurement environment unavailable: %s",stage)}
  if r==nil||clock==nil||ctx.Err()!=nil||!knownInterface(iface)||!publicTarget(target.Addr())||target.Port()!=443{return fail("scope")}
  ctx,cancel:=context.WithTimeout(ctx,maxNativeCapture);defer cancel()
@@ -36,7 +45,7 @@ func readEnvironment(ctx context.Context,r EnvironmentReader,iface string,target
   return v,nil
  }
  boot,e:=read("cat","/proc/sys/kernel/random/boot_id");if e!=nil{return fail("boot")}
- rules,e:=read("ip","-6","rule","show");if e!=nil||!nativeBaseline(rules.Raw){return fail("baseline")}
+ rules,e:=read("ip","-6","rule","show");if e!=nil||(project==nil&&!nativeBaseline(rules.Raw)){return fail("baseline")}
  addresses,e:=read("ip","-6","addr","show","dev",iface);if e!=nil{return fail("addresses")}
  index,ok:=nativeAddressIndex(addresses.Raw,iface);if !ok{return fail("address identity")}
  main,e:=read("ip","-6","route","show","table","main");if e!=nil{return fail("main table")}
@@ -45,13 +54,20 @@ func readEnvironment(ctx context.Context,r EnvironmentReader,iface string,target
  mangle,e:=read("ip6tables","-t","mangle","-S");if e!=nil||!nativeMangle(mangle.Raw){return fail("mangle")}
  filter,e:=read("ip6tables","-t","filter","-S");if e!=nil{return fail("filter")}
  raw,e:=read("ip6tables","-t","raw","-S");if e!=nil{return fail("raw")}
+ baselineRules,baselineFilter:=rules,filter
+ if project!=nil{
+  a,b,e:=project(rules.Raw,filter.Raw)
+  if e!=nil||!nativeBaseline(a)||!validRead(NativeRead{true,b}){return fail("policy projection")}
+  if _,_,e=projectPilotFirewallTable("raw",raw.Raw);e!=nil{return fail("raw projection")}
+  baselineRules,baselineFilter=NativeRead{true,a},NativeRead{true,b}
+ }
  marks,e:=read("wg","show","all","fwmark");if e!=nil||!nativeMarks(marks.Raw){return fail("fwmark")}
  // Outer WireGuard transport can use IPv4. Include these observations in
  // the fingerprint, without inferring the actual transport egress.
  rules4,e:=read("ip","-4","rule","show");if e!=nil{return fail("IPv4 rules")}
  main4,e:=read("ip","-4","route","show","table","main");if e!=nil{return fail("IPv4 main")}
  mangle4,e:=read("iptables","-t","mangle","-S");if e!=nil||!nativeMangle(mangle4.Raw){return fail("IPv4 mangle")}
- in:=EnvironmentInput{BootID:strings.TrimSpace(boot.Raw),Interface:iface,IfIndex:index,Target:target,Addresses:addresses,MainTable:main,PathTable:path,Rules:rules,Mangle:mangle,Filter:filter,RawFirewall:raw}
+ in:=EnvironmentInput{BootID:strings.TrimSpace(boot.Raw),Interface:iface,IfIndex:index,Target:target,Addresses:addresses,MainTable:main,PathTable:path,Rules:baselineRules,Mangle:mangle,Filter:baselineFilter,RawFirewall:raw}
  if iface!="ppp0"{
   key,e:=read("wg","show",iface,"public-key");if e!=nil{return fail("public key")}
   peers,e:=read("wg","show",iface,"peers");if e!=nil{return fail("peers")}
