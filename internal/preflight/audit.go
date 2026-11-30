@@ -99,7 +99,6 @@ func LegacyLines(raw string)bool{
  v:=strings.ToLower(raw)
  return strings.Contains(v,"mwg6")||strings.Contains(v,"merlin-wg-ipv6")||strings.Contains(v,"avpctl")||strings.Contains(v,"/jffs/addons/avp")||strings.Contains(v,"avp-cycle")||strings.Contains(v,"avp-eng")
 }
-func legacyLines(raw string)bool{return LegacyLines(raw)}
 func chainNames(raw string)[]string{
  var names []string
  for _,line:=range strings.Split(raw,"\n"){
