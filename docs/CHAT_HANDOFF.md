@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Bound V4 staging b9811321 full CI SUCCESS. Native WAN IPv6 BLOCKED; G5-P6O learning OFF negative, learning restored; no new physical scope. Preserve work/g5-integrated and read latest section below; main is documentary, not the latest technical tree. Operator '.' means offline continue within existing gates.
+CI optimization STABLE. Bound V4 staging b9811321 full CI SUCCESS. Native WAN IPv6 BLOCKED; G5-P6P first-hop control prepared, awaiting operator evidence. Preserve work/g5-integrated and latest section below. Operator '.' means offline continue within existing gates.
 
 ## Closed offline stage
 
@@ -364,3 +364,42 @@ foreach ($site in @("www.google.com","www.cloudflare.com")) { Write-Host "`n=== 
 
 ## G5-P6O — actual Flow Cache learning comparison (negative)
 Operator supplied RDM terminal export and Windows screenshot, inspected directly. `/bin/fc disable` reported BLOG learning disabled; unicast and multicast learning Disabled, unicast active145, multicast active0; IPv6 Learning, IPv4/IPv6 multicast acceleration and HW Acceleration remained Enabled, L2/L3 mode. Same two ordinary IPv6 HTTPS tests on Windows outside VPN as planned: Google curl exit28, 4009ms; Cloudflare exit28, 4008ms; both HTTP000, TCP/TLS times 0. Operator then ran `/bin/fc enable`; BLOG learning enabled, unicast/multicast learning Enabled, unicast active5, multicast active0, IPv6 Learning and HW Acceleration Enabled, L2/L3 mode. No post-restore GUI screenshot, no evidence of full hardware bypass or exact state of every flow during Windows tests. Runtime learning OFF did not restore IPv6; deprioritize that hypothesis without excluding all acceleration/firmware behavior. No repeat ON probe required on negative comparison. Do not repeat failed test, toggle Runner independently, flush flows, alter security/QoS/VPN, NVRAM, firmware, ONU, MAC or reconnect without separate evidence and scoped operator approval. Native WAN IPv6 blocker persists; prior ppp0 and lower eth0 observations support outbound path to software capture points, not wire delivery or causal attribution. Next decision: review remaining independent evidence, prioritize ISP IPv6 PPPoE/BNG forwarding and return-route checks or a separately approved independent termination comparison if feasible; operator prefers local diagnosis, direct comparison deferred by MAC binding. No new physical procedure, code or CI. Exact `work/g5-integrated` b9811321b0e822739de54242dded8d3af76fab1b read back, CI 46335344771 completed success, all 12 jobs success, artifact 15340041776 available/non-expired, ZIP digest fb808a82c997ec240af136d053583ca10a3434ca0343639ffc088f464d6b035b (archive not downloaded). Main prior cda77eff6a249826053db8193be0854aa4fa4d35 verified; candidate remains separate. No raw logs, prompts or device identifiers committed.
+
+
+## G5-P6P — PREPARED first-hop IPv6 peer control
+Operator asks continue diagnosing quickly and remembers Severino (informal nickname for tcpdump). New test dimension: exact live link-local default gateway on ppp0 rather than public endpoints. RFC5072 (https://www.rfc-editor.org/rfc/rfc5072.html) IPv6 over PPP and RFC4443 (https://www.rfc-editor.org/rfc/rfc4443.html) echo semantics. Operator executes one bounded test only; no configuration changes, no additional packages or acceleration/security changes. Discover unique default via fe80::/10 on ppp0 and unique lower PPPoE device; if ambiguous stop. Two nonpromiscuous filtered ICMPv6 captures, exact peer address, at most12 records each, 20s timeout plus2s kill, three echo requests bound to ppp0 only after both ready. Temporary private text output removed after report. No credential frames or packet payload dump. Positive peer reply proves limited bidirectional ICMPv6 visibility with peer at that instant, not global forwarding or delegation; RA from peer is independent inbound control if observed; no RA in a short window is inconclusive. Echo silence alone cannot distinguish peer filtering/rate limits, link, capture or firmware issues. Reply at lower but absent ppp0 raises local processing question without proving driver fault. If both captures show reply and ping fails, investigate local receive path. Do not repeat blindly. No marked admission, no CI/code. Base 18cdab10475f88b8b610586da6b57b32af7f4e06; candidate b9811321 preserved. Pending operator evidence.
+
+```sh
+(
+  ipbin=$(/bin/busybox which ip) || exit 1
+  case "$ipbin" in /bin/ip|/sbin/ip|/usr/bin/ip|/usr/sbin/ip) ;; *) exit 1 ;; esac
+  routes=$("$ipbin" -6 route show table main) || exit 1
+  gw=$(printf '%s\n' "$routes" | /bin/busybox awk '$1=="default" && $2=="via" && $3 ~ /^fe[89ab][0-9a-fA-F]*:/ && $4=="dev" && $5=="ppp0" {n++; g=$3} END {if(n==1) print g; else exit 1}') || { echo 'gateway_unverified'; exit 1; }
+  dev=$(/bin/busybox awk 'NR>1 {if(NF!=3) bad=1; n++; d=$3} END {if(n==1 && !bad) print d; else exit 1}' /proc/net/pppoe) || exit 1
+  [ -n "$dev" ] && [ "$dev" != ppp0 ] && [ -d "/sys/class/net/$dev" ] || exit 1
+  echo "=== GATEWAY $gw / LOWER $dev ==="
+  umask 077
+  w=/tmp/nexus-p6p-$$
+  /bin/busybox mkdir "$w" || exit 1
+  /opt/libexec/timeout-coreutils -s INT -k 2 20 /opt/bin/tcpdump -p -nn -l -i ppp0 -s 96 -c 12 "ip6 and icmp6 and host $gw" >"$w/ppp" 2>&1 &
+  a=$!
+  /opt/libexec/timeout-coreutils -s INT -k 2 20 /opt/bin/tcpdump -p -nn -l -i "$dev" -s 112 -c 12 "pppoes and ip6 and icmp6 and host $gw" >"$w/lower" 2>&1 &
+  b=$!
+  ready=0
+  for i in 1 2 3 4 5; do
+    if /bin/busybox grep -q 'listening on' "$w/ppp" && /bin/busybox grep -q 'listening on' "$w/lower" && kill -0 "$a" 2>/dev/null && kill -0 "$b" 2>/dev/null; then ready=1; break; fi
+    /bin/busybox sleep 1
+  done
+  echo "capture_ready=$ready"
+  if [ "$ready" -eq 1 ]; then
+    /opt/libexec/timeout-coreutils -k 2 7 /bin/busybox ping6 -I ppp0 -c 3 "$gw"
+    echo "ping_exit=$?"
+  fi
+  wait "$a"; echo "ppp_capture_exit=$?"
+  wait "$b"; echo "lower_capture_exit=$?"
+  echo '=== PPP0 ==='; /bin/busybox cat "$w/ppp"
+  echo '=== LOWER ==='; /bin/busybox cat "$w/lower"
+  /bin/busybox rm "$w/ppp" "$w/lower"
+  /bin/busybox rmdir "$w"
+)
+```

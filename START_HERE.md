@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**BLOCKED — native WAN IPv6; G5-P6O learning OFF comparison negative.** Actual SSH: `/bin/fc disable` disabled unicast/multicast learning; IPv6 Learning and HW Acceleration remained Enabled, active unicast 145. Windows direct Google and Cloudflare IPv6 HTTPS each timed out (curl exit 28; TCP/TLS zero). `/bin/fc enable` restored unicast/multicast learning, IPv6/HW still Enabled, active unicast 5. GUI post-restore not independently observed. No demonstrated recovery from disabling learning; not a full Broadcom bypass or causal exclusion. No repeat ON probe, additional toggle, NVRAM write or firmware change. Next review remaining independent evidence / ISP PPPoE IPv6 return-path checks; no new physical procedure authorized. Native marked admission closed; `work/g5-integrated` b9811321 CI 46335344771 preserved. See [handoff](docs/CHAT_HANDOFF.md).
+**AWAITING G5-P6P — bounded first-hop IPv6 peer control.** G5-P6O learning OFF negative, learning restored, IPv6/HW acceleration remained Enabled. Native WAN IPv6 still blocked. Next test exact ppp0 link-local RA gateway with three echo requests, paired peer-only ICMPv6 captures at ppp0 and actual lower PPPoE device; no configuration mutation, operator executes only. Positive inbound control, not global routing proof; silence inconclusive. See [G5-P6P](docs/R4_TCP_CONTAINMENT.md#g5-p6p--prepared-first-hop-ipv6-peer-control). Candidate b9811321 CI 46335344771 preserved; marked admission closed.
 
 ## Mandatory fast startup
 
