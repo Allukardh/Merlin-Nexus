@@ -60,7 +60,20 @@ func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryRe
 	j,prior,assessment,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
 	if err!=nil{return err}
 	if j.Phase!="capability_persist"{return fmt.Errorf("committed write outside persist phase")}
-	if assessment.Advice=="verify_after_release"{return nil}
+	if assessment.Advice=="verify_after_release"{
+		// A preceding invocation may have returned after rename but
+		// before directory sync. Do not rewrite; sync and re-observe.
+		parent,err:=os.Open(filepath.Dir(r.Committed.Path))
+		if err!=nil{return err}
+		syncErr:=parent.Sync()
+		closeErr:=parent.Close()
+		if syncErr!=nil{return syncErr}
+		if closeErr!=nil{return closeErr}
+		_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+		if err!=nil{return err}
+		if a.Advice!="verify_after_release"||!bytes.Equal(prior,again){return fmt.Errorf("already persisted evidence changed")}
+		return nil
+	}
 	if assessment.Advice!="verify_persist_retry"{return fmt.Errorf("committed write held: %s",assessment.Reason)}
 	path:=r.Committed.Path
 	dir:=filepath.Dir(path)
