@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** integrated V4 candidate `b9811321` all 12 CI jobs SUCCESS run 46335344771. G5-P6P/P6Q positive inbound peer/global-source return; P6R matching three external responding hops then silence from ASUS and Windows for both destinations. Native IPv6 remains BLOCKED; recommend ISP/NOC escalation, then verify recovery. No marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** V4 candidate `b9811321` CI 46335344771 SUCCESS, 12/12 jobs. Operator accepts degraded IPv4-only native WAN, outside-VPN external IPv6 unavailable; preserve healthy dual-stack VPN. Native dual-stack physical validation OPEN/deferred, no dependency on ISP action. Resume offline design from `work/g5-integrated`; no degraded implementation, native marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
