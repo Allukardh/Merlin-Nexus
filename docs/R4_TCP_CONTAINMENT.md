@@ -428,3 +428,16 @@ Compare router-owned global address on br0 (not any client IP) with previous ppp
   done
 )
 ```
+
+## G5-P6D — alternate router source result
+Actual mounted RDM attachment read directly (3173 characters). ppp0 UP, global dynamic /64 address and link-local address, MTU1492; br0 UP, one global /64 address, different prefix, MTU1500. No private/public operator address values committed. Both source-specific route-get calls selected ppp0 via the same RA gateway but printed the WAN address as src despite supplied br0 from address. This is an observation of native route output, not proof of actual packet rewrite or failure of source binding. ping6 explicitly displayed br0 source and both attempts timed out with status124. curl status28 after 3057ms and 3094ms; HTTP000, time_connect/time_appconnect zero. No positive connectivity or packet evidence, source-only curl binding not independently confirmed on wire. Do not conclude that AiProtection, ISP or kernel is responsible. No repeat of identical router tests. Keep protections on; no changes to routes, firewall, VPN or packages. No CI/code changes.
+
+## G5-P6E — independent LAN client control
+Distinguish forwarded IPv6 from router-local IPv6 before attempting further variants or security feature A/B. Operator uses a Windows client already connected to this ASUS LAN and already routed directly via ISP WAN (not selected in VPN Director for tunnel, no local VPN/proxy). Do not change routing, disable protections or switch an existing VPN policy for this step; if none available report that limitation. Execute in PowerShell on Windows, not ASUS SSH. Two ICMP echo requests and one HTTPS HEAD to each of the same public endpoints; IPv6 explicitly selected, fixed host/address via curl resolve, no proxy, default certificate validation, bounded timeout, no response saved. Report client path status with output. A successful client control demonstrates reachable service via that client, not actual WAN interface wire proof or causal diagnosis; failure may reflect client-specific conditions or broader IPv6 problems. No output addresses or private terminal details stored in Git. No additional physical test unless separately scoped.
+
+```powershell
+ping.exe -6 -n 2 -w 1500 2606:4700:4700::1111
+curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "one.one.one.one:443:[2606:4700:4700::1111]" -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" https://one.one.one.one/
+ping.exe -6 -n 2 -w 1500 2001:4860:4860::8888
+curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 --resolve "dns.google:443:[2001:4860:4860::8888]" -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" https://dns.google/
+```
