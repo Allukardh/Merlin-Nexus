@@ -54,3 +54,26 @@ For diagnostics, keep tools separate from Nexus runtime and its ownership/state;
 ## Related evidence
 
 [F0 native tool checks](PHYSICAL_F0.md), [G5 physical gates](R4_TCP_CONTAINMENT.md), [current handoff](CHAT_HANDOFF.md).
+
+## Entware inventory — pending operator evidence
+
+Operator reconfirmed the revised native-first policy and asked to resume physical work by inventorying Entware's existing applications, packages and commands before installing only useful missing diagnostic tools. Particularly interested in tcpdump to avoid indirect diagnostics. Use the actual native BusyBox applet inventory above; do not repeat `command -v` mistakes. The proposed block explicitly uses `/bin/busybox ls` and conditionally calls the conventional `/opt/bin/opkg` path only if executable, reporting package listing and executable listing status independently. This is inventory only, not proof of all files being runnable, kernel support or package availability from feeds. The existence of `/opt/bin/opkg` and directories is to be verified, not assumed. No package index update, upgrade, installation, capture, service start, or policy mutation. Return RDM output; sanitize package/version and executable names/symlink targets as appropriate before committing (no private paths or raw logs). Then shortlist useful missing tools (tcpdump priority candidate), check feed/package dependencies and compatibility, and propose minimal scoped installation. Do not install unshare simply to overcome missing kernel namespace identity. No new runtime dependency or native admission.
+
+```sh
+(
+  echo '=== ENTWARE: PATH ==='
+  /bin/busybox ls -ld /opt
+  echo '=== ENTWARE: OPKG ==='
+  if [ -x /opt/bin/opkg ]; then
+    /opt/bin/opkg --version
+    /opt/bin/opkg list-installed
+    printf 'packages_exit=%s\n' "$?"
+  else
+    echo 'opkg=/opt/bin/opkg unavailable'
+  fi
+  echo '=== ENTWARE: BIN / SBIN ==='
+  /bin/busybox ls -l /opt/bin /opt/sbin
+  printf 'executables_exit=%s\n' "$?"
+  echo '=== ENTWARE INVENTORY END ==='
+)
+```
