@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** legacy bridge `a197e5bf` CI 46416403593 SUCCESS; PREPARED canonical committed capability format and journal boundary. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** legacy bridge a197e5bf CI SUCCESS; proposed capability record `9ac52316` CI 46418095645 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

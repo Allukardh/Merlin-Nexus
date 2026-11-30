@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. PREPARED canonical committed capability format and journal boundary. Native IPv6 gate OPEN/deferred; marked admission and production closed.
+CI optimization STABLE. Legacy bridge a197e5bf CI SUCCESS. Proposed capability record 9ac52316 CI 46418095645 pending. Native IPv6 gate OPEN/deferred, no integrated degraded mode or production.
 
 ## Closed offline stage
 
@@ -555,3 +555,7 @@ Published and verified `work/wan-capability-legacy` exact `a197e5bf9b182c18b933b
 
 ## PREPARED — canonical capability committed-record format and journal boundary (2026-11-30)
 Verified a197e5bf9b182c18b933b1354bb601895168110b CI 46416403593 SUCCESS 12/12, artifact 15376747104 nonexpired metadata SHA256 be5487caf6a028e2a3909b54c8fd141205e9b074273b87a67a516f7ef12b07bd (archive not downloaded). Main base ac280684b18c5e358bf312ae554b6faa5bf7c392. Next implement versioned canonical committed-policy representation deriving exact desired ledger and firewall bodies, preserving identity, adaptive counters and timestamps, binding actual legacy prior and exact new digest for recovery. Review existing shared journal Save refusal for unknown formats and add compatible fail-closed boundary if justified. No second operational store, no schema migration or live writer admission. Operator '.' continues offline; no router action. Publish candidate and CI.
+
+
+## CANDIDATE — proposed capability committed record (2026-11-30)
+Published and verified `work/wan-capability-record` exact `9ac523162fbe673852f039f92fcf3481e2598f52`, parent a197e5bf. CI [46418095645](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46418095645) in progress. Three files: internal/runtime/capability_record.go/test and docs/WAN_DEGRADED_RECOVERY.md. Proposed schema-2 capability_committed state, explicit managed coverage, canonical input, exact desired ledger, named existing A/B final chains and decision metadata. Strict bounded codec/digest; prepares exact successor from legacy or proposed schema-2 record, alternating slot and binding actual prior digest/sample watermark. Preserves unaffected counters and quarantine; clears incompatible stability counters for affected devices, updates switch clock only if destination changes. Four tests cover loss/recovery, tamper, legacy refusal and switch timestamp. No actual state writes, migration, new path or native admission. Local tests not run (prior DNS limitation not retried). Next independently harden existing control.Store.Save against unknown/corrupt journal overwrite, then bind exact proposed bytes/digest and receipts to shared journal under lock. Both candidate CI and physical gates remain pending. No router action.
