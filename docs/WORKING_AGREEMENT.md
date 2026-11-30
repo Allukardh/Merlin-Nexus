@@ -71,3 +71,7 @@ Operator reports uninstalling Diversion to avoid interference, intends to consid
 
 ## Windows PowerShell operator workflow
 Operator prefers paste-ready single-line PowerShell command blocks, with clear output section labels; use this format for ordinary Windows diagnostic batches where readable and safe. Do not compromise error handling or scoped physical safety.
+
+
+## Collaboration terminology
+Operator nickname for Entware is **Severino quebra-galho**; tcpdump and other verified diagnostic executables are tools provided by Entware. Informal language, no new dependency or authorization.

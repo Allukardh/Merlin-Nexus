@@ -645,7 +645,7 @@ Operator supplied RDM terminal export and Windows screenshot, inspected directly
 
 
 ## G5-P6P — PREPARED first-hop IPv6 peer control
-Operator asks continue diagnosing quickly and remembers Severino (informal nickname for tcpdump). New test dimension: exact live link-local default gateway on ppp0 rather than public endpoints. RFC5072 (https://www.rfc-editor.org/rfc/rfc5072.html) IPv6 over PPP and RFC4443 (https://www.rfc-editor.org/rfc/rfc4443.html) echo semantics. Operator executes one bounded test only; no configuration changes, no additional packages or acceleration/security changes. Discover unique default via fe80::/10 on ppp0 and unique lower PPPoE device; if ambiguous stop. Two nonpromiscuous filtered ICMPv6 captures, exact peer address, at most12 records each, 20s timeout plus2s kill, three echo requests bound to ppp0 only after both ready. Temporary private text output removed after report. No credential frames or packet payload dump. Positive peer reply proves limited bidirectional ICMPv6 visibility with peer at that instant, not global forwarding or delegation; RA from peer is independent inbound control if observed; no RA in a short window is inconclusive. Echo silence alone cannot distinguish peer filtering/rate limits, link, capture or firmware issues. Reply at lower but absent ppp0 raises local processing question without proving driver fault. If both captures show reply and ping fails, investigate local receive path. Do not repeat blindly. No marked admission, no CI/code. Base 18cdab10475f88b8b610586da6b57b32af7f4e06; candidate b9811321 preserved. Pending operator evidence.
+Operator asks continue diagnosing quickly and remembers Severino (operator nickname for Entware, which supplies tcpdump). New test dimension: exact live link-local default gateway on ppp0 rather than public endpoints. RFC5072 (https://www.rfc-editor.org/rfc/rfc5072.html) IPv6 over PPP and RFC4443 (https://www.rfc-editor.org/rfc/rfc4443.html) echo semantics. Operator executes one bounded test only; no configuration changes, no additional packages or acceleration/security changes. Discover unique default via fe80::/10 on ppp0 and unique lower PPPoE device; if ambiguous stop. Two nonpromiscuous filtered ICMPv6 captures, exact peer address, at most12 records each, 20s timeout plus2s kill, three echo requests bound to ppp0 only after both ready. Temporary private text output removed after report. No credential frames or packet payload dump. Positive peer reply proves limited bidirectional ICMPv6 visibility with peer at that instant, not global forwarding or delegation; RA from peer is independent inbound control if observed; no RA in a short window is inconclusive. Echo silence alone cannot distinguish peer filtering/rate limits, link, capture or firmware issues. Reply at lower but absent ppp0 raises local processing question without proving driver fault. If both captures show reply and ping fails, investigate local receive path. Do not repeat blindly. No marked admission, no CI/code. Base 18cdab10475f88b8b610586da6b57b32af7f4e06; candidate b9811321 preserved. Pending operator evidence.
 
 ```sh
 (
@@ -678,6 +678,45 @@ Operator asks continue diagnosing quickly and remembers Severino (informal nickn
   echo '=== PPP0 ==='; /bin/busybox cat "$w/ppp"
   echo '=== LOWER ==='; /bin/busybox cat "$w/lower"
   /bin/busybox rm "$w/ppp" "$w/lower"
+  /bin/busybox rmdir "$w"
+)
+```
+
+
+## G5-P6P — PASS, positive inbound link-local control
+Actual mounted RDM read directly. Unique live RA gateway link-local on ppp0; actual lower PPPoE eth0. capture_ready=1; ping_exit=0, 3 transmitted/3 received, zero loss, RTT min/avg/max 4.103/5.600/7.757 ms. Both captures exit124 (expected timeout), each 6 captured/6 received by filter/0 kernel drops, three requests and three replies matching ICMP id, sequence, endpoints and lengths across interfaces. PPPoE encapsulation in both directions at eth0; ping received replies. No RA observed. Positive ordinary inbound IPv6 visibility at ppp0 and eth0, bidirectional link-local communication to ISP peer, not global forwarding, return routing, complete hardware bypass, marked TCP/WGC or native AF_PACKET acceptance. Global-address-dependent router and ISP behavior remain possible. No raw log, addresses or session ID in Git. Severino is Entware, not tcpdump. Nexus 07 export reviewed for operator decisions and chronology; no raw export committed. Operator prefers local diagnosis rather than contacting ISP; MAC binding precludes straightforward independent termination. Candidate b9811321 unchanged, marked admission closed.
+
+## G5-P6Q — PREPARED, global-destination first-hop forwarding control
+New dimension: UDP traceroute6 hop limit 1, one probe per existing public IPv6 reference target, native interface binding ppp0, bounded tcpdump on ppp0. Verify actual help for -n/-m/-q/-w/-i; skip if absent, no unbound fallback. BusyBox upstream IPv6 ping TTL bug https://lists.busybox.net/pipermail/busybox/2025-May/091478.html; avoid assuming ping6 -t works on this firmware. Native traceroute6 applet inventoried, actual flags/semantics not proven. RFC4443 https://www.rfc-editor.org/rfc/rfc4443.html specifies Time Exceeded on hop limit exhausted during forwarding subject to error suppression/rate limiting. Verify outgoing UDP global source, hop limit 1, matched quoted tuple in returned ICMPv6 error. Filter outbound UDP to two references and ICMPv6 type1/3 (may include unrelated ICMP errors; correlate only actual probe). Nonpromiscuous snaplen192, max16 records, timeout20s, temporary private text removed. Matched response proves first-hop handling/return for this packet, not onward Internet forwarding or full delegated prefix routing. Silence with valid outbound evidence is inconclusive; peer filtering/rate limit/source validation/return path remain possible. Unsupported flags or invalid source/hop limit: stop, no blind repeat or package installation. No configuration change, no marked admission or code/CI. Operator executes only. Base c2753a389fe976e36cfdf2da51e38aeec60ff40c.
+
+```sh
+(
+  help=$(/bin/busybox traceroute6 --help 2>&1)
+  printf '%s\n' "$help"
+  for flag in -n -m -q -w -i; do
+    case "$help" in *"$flag"*) ;; *) echo "option_unverified=$flag"; exit 1 ;; esac
+  done
+  umask 077
+  w=/tmp/nexus-p6q-$$
+  /bin/busybox mkdir "$w" || exit 1
+  /opt/libexec/timeout-coreutils -s INT -k 2 20 /opt/bin/tcpdump -p -nn -v -l -i ppp0 -s 192 -c 16 'ip6 and ((udp and (dst host 2606:4700:4700::1111 or dst host 2001:4860:4860::8888)) or (icmp6 and (ip6[40] = 3 or ip6[40] = 1)))' >"$w/capture" 2>&1 &
+  p=$!
+  ready=0
+  for i in 1 2 3 4 5; do
+    if /bin/busybox grep -q 'listening on ppp0' "$w/capture" && kill -0 "$p" 2>/dev/null; then ready=1; break; fi
+    /bin/busybox sleep 1
+  done
+  echo "capture_ready=$ready"
+  if [ "$ready" -eq 1 ]; then
+    for target in 2606:4700:4700::1111 2001:4860:4860::8888; do
+      echo "=== FIRST HOP $target ==="
+      /opt/libexec/timeout-coreutils -k 2 5 /bin/busybox traceroute6 -n -m 1 -q 1 -w 2 -i ppp0 "$target"
+      echo "trace_exit=$?"
+    done
+  fi
+  wait "$p"; echo "capture_exit=$?"
+  /bin/busybox cat "$w/capture"
+  /bin/busybox rm "$w/capture"
   /bin/busybox rmdir "$w"
 )
 ```

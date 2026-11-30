@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**AWAITING G5-P6P — bounded first-hop IPv6 peer control.** G5-P6O learning OFF negative, learning restored, IPv6/HW acceleration remained Enabled. Native WAN IPv6 still blocked. Next test exact ppp0 link-local RA gateway with three echo requests, paired peer-only ICMPv6 captures at ppp0 and actual lower PPPoE device; no configuration mutation, operator executes only. Positive inbound control, not global routing proof; silence inconclusive. See [G5-P6P](docs/R4_TCP_CONTAINMENT.md#g5-p6p--prepared-first-hop-ipv6-peer-control). Candidate b9811321 CI 46335344771 preserved; marked admission closed.
+**AWAITING G5-P6Q — global-destination first-hop forwarding control.** G5-P6P PASS: 3/3 link-local gateway replies, 0% loss, 5.600ms mean; matching six ICMPv6 records each on ppp0 and lower eth0, no kernel drops reported. Ordinary bidirectional peer IPv6 established; global WAN IPv6 still blocked. Next bounded ppp0-bound native traceroute6 hop limit 1 to two reference targets and correlated ICMPv6 error capture; actual flags/source/hop limit must be verified. No configuration mutation; operator executes only. See [G5-P6Q](docs/R4_TCP_CONTAINMENT.md#g5-p6q--prepared-global-destination-first-hop-forwarding-control). Candidate b9811321 CI 46335344771 preserved, marked admission closed.
 
 ## Mandatory fast startup
 
