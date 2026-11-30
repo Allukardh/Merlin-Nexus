@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**IN PROGRESS — G5 one-shot temporal staging gates.** Integrated coordinator `c2d8fc25` exact CI 46327164564 SUCCESS (273s). Successor `7dad616a` on `work/g5-integrated` adds shared atomic one-shot plan latch, exact legacy/V3 journal checks before/after independent proof and bounded observation window, concurrent/uncertain-write/drift/clock tests. CI 46327961041 in_progress. Next verify exact CI/artifact; reconcile full historical environment and continuity contract, native syntax/physical grammar and egress remain open; no native writer/admission or physical action. Operator `.` means continue. Main holds G5K/optimized CI, prior refs preserved. See [current handoff](docs/CHAT_HANDOFF.md).
+**IN PROGRESS — G5 invariant environment evidence.** One-shot temporal staging `7dad616a` exact CI 46327961041 SUCCESS (267s). Successor `b9f855fa` on `work/g5-integrated` reuses baseline producer via private exact overlay projection, independently fingerprints WG public peer/endpoint/allowed IPs, observed IPv4/IPv6 routes and policy, inventories and extra IPv6 tables across two captures. CI 46328713182 in_progress. Distinct from historical audit digest, no synthetic historical route-get, no native admission or writer. Next verify exact CI/artifact, reconcile invariant evidence with pre-overlay baseline and V3 observation contract; actual firmware syntax/continuity/egress remain gates. No router action. Operator `.` means continue. Main holds G5K/optimized CI; see [current handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
