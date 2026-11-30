@@ -103,9 +103,11 @@ func prepareCapabilityCycleWindow(p config.AdaptiveProfile,policy decision.WANRe
 	if e!=nil{return zero,e}
 	selection,e:=routing.SelectCapabilities(p,now,prior.input,prior.states,ranking,assessment,history.mode,after.snapshot.WAN4.Interface,after.snapshot.WAN6.Interface)
 	if e!=nil{return zero,e}
+	evaluated:=make(map[string]decision.AdaptiveState,len(selection.Decisions))
+	for ip,v:=range selection.Decisions{evaluated[ip]=v.State}
 	envelope,e:=runtime.EncodeCapabilityTransition(runtime.CapabilityTransitionRequest{
 		Binding:runtime.CapabilityBinding{BootID:prior.boot,IntentFingerprint:prior.intent,ProfileFingerprint:prior.fingerprint,BeforeDigest:prior.digest,LastSampleUnix:prior.sample,SampleUnix:s.Result.FinishedAt,PreparedUnix:now},
-		Before:prior.input,After:selection.Desired,LAN:prior.lan,Prior:prior.ledger,
+		Before:prior.input,After:selection.Desired,LAN:prior.lan,Prior:prior.ledger,Decisions:evaluated,
 	})
 	if e!=nil{return zero,e}
 	return capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery},nil

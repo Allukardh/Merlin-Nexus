@@ -80,20 +80,27 @@ func (r CapabilityRecord) Validate() error {
 	if len(in.Devices)==0 || !reflect.DeepEqual(in,r.Input) || len(r.Decisions)!=len(in.Devices) {
 		return fmt.Errorf("noncanonical or incomplete committed inventory")
 	}
-	for _,v:=range in.Devices {
-		d,ok:=r.Decisions[v.IP]
-		if !ok || d.LastSwitchUnix<0 || d.LastSwitchUnix>r.CommittedUnix || d.PendingRuns<0 ||
-			d.WANBadVPNRuns<0 || d.WANGoodVPNRuns<0 || d.ReturnStable<0 {
-			return fmt.Errorf("invalid decision state")
-		}
-		for _,n:=range d.DegradeRuns { if n<0 { return fmt.Errorf("invalid degrade counter") } }
-	}
+	rows,err:=routing.PreviewCapabilities(in);if err!=nil{return err}
+	if err=validateCapabilityDecisions(r.Decisions,rows,r.CommittedUnix);err!=nil{return err}
 	l,err:=kernelrules.PreviewCapabilityLedger(p,r.Ledger)
 	if err!=nil { return err }
 	if !sameRules(l.IPv4,r.Ledger.IPv4)||!sameRules(l.IPv6,r.Ledger.IPv6) { return fmt.Errorf("committed ledger mismatch") }
 	chains,err:=capabilityFinalChains(p,r.LAN,r.Slot)
 	if err!=nil { return err }
 	if !reflect.DeepEqual(chains,r.Chains) { return fmt.Errorf("committed chain mismatch") }
+	return nil
+}
+
+func validateCapabilityDecisions(states map[string]decision.AdaptiveState,rows []routing.CapabilityRow,now int64)error{
+	if len(states)!=len(rows){return fmt.Errorf("incomplete decision coverage")}
+	for _,v:=range rows {
+		d,ok:=states[v.IP]
+		if !ok || d.LastSwitchUnix<0 || d.LastSwitchUnix>now || d.PendingRuns<0 ||
+			d.WANBadVPNRuns<0 || d.WANGoodVPNRuns<0 || d.ReturnStable<0 {
+			return fmt.Errorf("invalid decision state")
+		}
+		for _,n:=range d.DegradeRuns { if n<0 { return fmt.Errorf("invalid degrade counter") } }
+	}
 	return nil
 }
 
@@ -123,15 +130,16 @@ func CapabilityRecordDigest(r CapabilityRecord) (string,error) {
 
 // PrepareCapabilityCommitFromLegacy constructs exact proposed schema-2
 // bytes from a validated legacy state. It does not commit or migrate.
-func PrepareCapabilityCommitFromLegacy(r Record,after routing.CapabilityInput,sample,prepared int64) (CapabilityRecord,[]byte,error) {
+func PrepareCapabilityCommitFromLegacy(r Record,after routing.CapabilityInput,sample,prepared int64, evaluated ...map[string]decision.AdaptiveState) (CapabilityRecord,[]byte,error) {
 	raw,err:=EncodeLegacyCapabilityTransition(r,after,sample,prepared)
 	if err!=nil { return CapabilityRecord{},nil,err }
+	raw,err=bindCapabilityDecisions(raw,evaluated);if err!=nil{return CapabilityRecord{},nil,err}
 	return prepareCapabilityCommit(raw,r.Profile,r.Kernel.Slot,r.Decisions)
 }
 
 // PrepareCapabilityCommit continues from a validated proposed schema-2
 // state, preserving the actual digest and the recorded sample watermark.
-func PrepareCapabilityCommit(r CapabilityRecord,after routing.CapabilityInput,sample,prepared int64) (CapabilityRecord,[]byte,error) {
+func PrepareCapabilityCommit(r CapabilityRecord,after routing.CapabilityInput,sample,prepared int64, evaluated ...map[string]decision.AdaptiveState) (CapabilityRecord,[]byte,error) {
 	digest,err:=CapabilityRecordDigest(r)
 	if err!=nil { return CapabilityRecord{},nil,err }
 	if prepared<r.CommittedUnix { return CapabilityRecord{},nil,fmt.Errorf("preparation predates committed record") }
@@ -141,7 +149,19 @@ func PrepareCapabilityCommit(r CapabilityRecord,after routing.CapabilityInput,sa
 		Before:r.Input,After:after,LAN:r.LAN,Prior:r.Ledger,
 	})
 	if err!=nil { return CapabilityRecord{},nil,err }
+	raw,err=bindCapabilityDecisions(raw,evaluated);if err!=nil{return CapabilityRecord{},nil,err}
 	return prepareCapabilityCommit(raw,r.Profile,r.Slot,r.Decisions)
+}
+
+// Compatibility callers omit evaluated state; integrated callers bind one
+// complete map into the same canonical envelope. No second state format.
+func bindCapabilityDecisions(raw []byte,evaluated []map[string]decision.AdaptiveState)([]byte,error){
+	if len(evaluated)==0{return raw,nil}
+	if len(evaluated)!=1{return nil,fmt.Errorf("one evaluated decision map required")}
+	if evaluated[0]==nil{return raw,nil}
+	e,err:=DecodeCapabilityTransition(raw);if err!=nil{return nil,err}
+	e.Request.Decisions=evaluated[0]
+	return EncodeCapabilityTransition(e.Request)
 }
 
 func prepareCapabilityCommit(raw []byte,profile,slot string,prior map[string]decision.AdaptiveState) (CapabilityRecord,[]byte,error) {
@@ -162,9 +182,16 @@ func prepareCapabilityCommit(raw []byte,profile,slot string,prior map[string]dec
 	for i,v:=range e.Preview.After.Managed {
 		d,ok:=prior[v.IP]
 		if !ok { return zero,nil,fmt.Errorf("missing prior decision") }
+		old:=e.Preview.Before.Managed[i]
+		if e.Request.Decisions!=nil{
+			next:=e.Request.Decisions[v.IP]
+			want:=d.LastSwitchUnix
+			if old.Destination!=v.Destination{want=id.PreparedUnix}
+			if next.LastSwitchUnix!=want{return zero,nil,fmt.Errorf("evaluated switch clock differs from actual destination change")}
+			d=next
+		}
 		d.DegradeRuns=maps.Clone(d.DegradeRuns)
 		d.QuarantineUntil=maps.Clone(d.QuarantineUntil)
-		old:=e.Preview.Before.Managed[i]
 		if old!=v {
 			// Incompatible stability evidence must not survive a policy
 			// change. Preserve quarantine and last destination-switch time

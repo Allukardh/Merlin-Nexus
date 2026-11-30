@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
+	"github.com/Allukardh/Merlin-Nexus/internal/decision"
 	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
@@ -36,6 +37,9 @@ type CapabilityTransitionRequest struct {
 	After routing.CapabilityInput
 	LAN firewall.LAN
 	Prior kernelrules.Ledger
+	// Optional during offline compatibility. The integrated planner supplies
+	// complete evaluated state; old preview fixtures omit it.
+	Decisions map[string]decision.AdaptiveState `json:"decisions,omitempty"`
 }
 
 // CapabilityTransitionPreview is not a native request or a journal. Rule
@@ -67,6 +71,9 @@ func BuildCapabilityTransition(req CapabilityTransitionRequest) (CapabilityTrans
 	next,err:=after.Components()
 	if err!=nil { return zero,err }
 	if len(old.Managed)==0 { return zero,fmt.Errorf("empty inventory requires lifecycle handling") }
+	if req.Decisions!=nil {
+		if err=validateCapabilityDecisions(req.Decisions,next.Managed,id.PreparedUnix);err!=nil{return zero,err}
+	}
 	prior,err:=kernelrules.PreviewCapabilityLedger(before,req.Prior)
 	if err!=nil { return zero,err }
 	// Require the entire prior ledger, including canonical rule order.

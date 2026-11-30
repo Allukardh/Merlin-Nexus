@@ -31,13 +31,13 @@ func PrepareCapabilityJournal(before, envelope []byte) (control.CapabilityJourna
 		if err=json.Unmarshal(before,&old);err!=nil { return zero,err }
 		want,err:=json.Marshal(old)
 		if err!=nil||!bytes.Equal(want,before) { return zero,fmt.Errorf("noncanonical legacy record") }
-		next,canonical,err=runtime.PrepareCapabilityCommitFromLegacy(old,e.Request.After,id.SampleUnix,id.PreparedUnix)
+		next,canonical,err=runtime.PrepareCapabilityCommitFromLegacy(old,e.Request.After,id.SampleUnix,id.PreparedUnix,e.Request.Decisions)
 		if err!=nil { return zero,err }
 		oldChains=old.Kernel.Chains
 	case runtime.CapabilityRecordSchema:
 		old,err:=runtime.DecodeCapabilityRecord(before)
 		if err!=nil { return zero,err }
-		next,canonical,err=runtime.PrepareCapabilityCommit(old,e.Request.After,id.SampleUnix,id.PreparedUnix)
+		next,canonical,err=runtime.PrepareCapabilityCommit(old,e.Request.After,id.SampleUnix,id.PreparedUnix,e.Request.Decisions)
 		if err!=nil { return zero,err }
 		oldChains=old.Chains
 	default:
