@@ -2,6 +2,8 @@ package cycle
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -21,6 +23,17 @@ type CapabilityKernelObservation struct {
 	Ledger kernelrules.Ledger
 	Active runtime.CapabilityActivePolicy
 	Guard4,Guard6 runtime.CapabilityGuardState
+	// Fingerprint of full table/rule captures, including native rows and
+	// inactive prefix lengths. Detect visible changes across integrated reads
+	// without exposing raw kernel listings.
+	captureDigest [32]byte
+	Cleanup []CapabilityCleanupObservation
+}
+
+type CapabilityCleanupObservation struct {
+	Name string
+	Exists bool
+	PrefixLength int
 }
 
 type capabilityKernelCapture [5]string
@@ -43,8 +56,8 @@ func readCapabilityKernel(ctx context.Context,r systemio.Runner)(capabilityKerne
 // InspectCapabilityKernel performs read-only observations, intended under
 // the shared control lock. Exact double captures reject visible drift,
 // not transient or external noncooperating mutations. Unknown or partial
-// objects are never adopted. Cleanup without complete objects is still
-// unsupported until a dedicated cleanup receipt protocol exists.
+// objects are never adopted. Only the ordered, retired cleanup scope may
+// have a shrinking exact prefix or be absent after a started receipt.
 func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal)(CapabilityKernelObservation,error){
 	var zero CapabilityKernelObservation
 	if r==nil{return zero,fmt.Errorf("missing kernel reader")}
@@ -79,10 +92,16 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 	}
 	observed:=map[string]firewall.Observation{}
 	markOwned:=map[string]bool{}
+	cleanup:=map[string]string{}
+	for _,v:=range j.Cleanup{cleanup[v.Name]=v.Status}
 	for i,c:=range all{
 		o,err:=firewall.InspectTable(c,first[known[c.Name]])
 		if err!=nil{return zero,err}
-		if i<3{
+		if status,ok:=cleanup[c.Name];ok{
+			// InspectTable already proves exact prefix and all references.
+			// A deletion receipt cannot coexist with a recreated chain.
+			if o.Attached||status=="deleted"&&o.Exists{return zero,fmt.Errorf("cleanup receipt contradicts kernel: %s",c.Name)}
+		}else if i<3{
 			if !o.Complete{return zero,fmt.Errorf("prior chain incomplete: %s",c.Name)}
 		}else{
 			n:=i-3
@@ -127,7 +146,15 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 	case "capability_persist","capability_release_after","capability_cleanup_after":
 		if !next{return zero,fmt.Errorf("unexpected prior policy in desired phase")}
 	}
-	return CapabilityKernelObservation{ActiveSide:side,Ledger:l,
+	var retired []CapabilityCleanupObservation
+	for _,name:=range j.CleanupNames(){
+		v:=observed[name]
+		if v.Attached{return zero,fmt.Errorf("cleanup scope still attached: %s",name)}
+		retired=append(retired,CapabilityCleanupObservation{Name:name,Exists:v.Exists,PrefixLength:v.PrefixLength})
+	}
+	raw,err:=json.Marshal(first)
+	if err!=nil{return zero,err}
+	return CapabilityKernelObservation{ActiveSide:side,Ledger:l,captureDigest:sha256.Sum256(raw),Cleanup:retired,
 		Active:runtime.CapabilityActivePolicy{IPv4:chains[0].Rules,IPv6:chains[1].Rules,Mark6:chains[2].Rules},
 		Guard4:g4,Guard6:g6},nil
 }

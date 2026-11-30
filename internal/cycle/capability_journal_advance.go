@@ -30,7 +30,7 @@ func AdvanceCapabilityJournal(current control.CapabilityJournal, observed string
 			return zero,fmt.Errorf("invalid capability phase edge")
 		}
 		next.Phase=step.Phase
-	case "stage","guard","release":
+	case "stage","guard","release","cleanup":
 		if step.Phase!=""||step.Name=="" { return zero,fmt.Errorf("invalid receipt step") }
 		var receipts *[]control.StageEvidence
 		var names,done []string
@@ -53,6 +53,11 @@ func AdvanceCapabilityJournal(current control.CapabilityJournal, observed string
 			receipts=&next.Releases
 			for _,c:=range next.Firewall.After.Temporary { names=append(names,c.Name) }
 			done=[]string{"detached"}
+		case "cleanup":
+			names=next.CleanupNames()
+			if len(names)!=5{return zero,fmt.Errorf("cleanup outside cleanup phase")}
+			receipts=&next.Cleanup
+			done=[]string{"deleted"}
 		}
 		if err=advanceCapabilityReceipt(receipts,names,done,step);err!=nil { return zero,err }
 	default:return zero,fmt.Errorf("unknown journal step")

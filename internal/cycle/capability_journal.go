@@ -77,6 +77,7 @@ func ValidateCapabilityJournal(r control.CapabilityJournal) error {
 	want.Stages=r.Stages
 	want.Guards=r.Guards
 	want.Releases=r.Releases
+	want.Cleanup=r.Cleanup
 	if !reflect.DeepEqual(want,r) { return fmt.Errorf("capability journal differs from canonical reconstruction") }
 	return nil
 }

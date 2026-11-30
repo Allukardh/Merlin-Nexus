@@ -34,6 +34,7 @@ type CapabilityJournal struct {
 	Stages []StageEvidence `json:"stages,omitempty"`
 	Guards []StageEvidence `json:"guards,omitempty"`
 	Releases []StageEvidence `json:"releases,omitempty"`
+	Cleanup []StageEvidence `json:"cleanup,omitempty"`
 }
 
 func (r CapabilityJournal) Validate() error {
@@ -79,6 +80,13 @@ func (r CapabilityJournal) Validate() error {
 	}
 	if err:=ordered(r.Guards,"attached");err!=nil { return err }
 	if err:=ordered(r.Releases,"detached");err!=nil { return err }
+	// Cleanup is ordered over the inactive final slot, then detached guards.
+	names:=r.CleanupNames()
+	if len(r.Cleanup)>len(names){return fmt.Errorf("cleanup outside phase or too many receipts")}
+	for i,v:=range r.Cleanup{
+		if v.Name!=names[i]||(v.Status!="started"&&v.Status!="deleted")||
+			(i<len(r.Cleanup)-1&&v.Status!="deleted"){return fmt.Errorf("invalid ordered cleanup receipt")}
+	}
 	allGuarded:=len(r.Guards)==2&&r.Guards[1].Status=="attached"
 	allReleased:=len(r.Releases)==2&&r.Releases[1].Status=="detached"
 	switch r.Phase {
@@ -96,6 +104,25 @@ func (r CapabilityJournal) Validate() error {
 		return fmt.Errorf("unknown capability journal phase")
 	}
 	return nil
+}
+
+// CleanupNames identifies the exact retired slot and both temporary guards.
+// It is a documentary scope, not proof that any chain is detached or owned.
+// An incomplete descriptor cannot supply cleanup names.
+func (r CapabilityJournal) CleanupNames() []string {
+	var names []string
+	switch r.Phase {
+	case "capability_cleanup_after":
+		if len(r.Firewall.Before)!=3{return nil}
+		for _,c:=range r.Firewall.Before{names=append(names,c.Name)}
+	case "capability_cleanup_before":
+		if len(r.Firewall.After.Final)!=3{return nil}
+		for _,c:=range r.Firewall.After.Final{names=append(names,c.Name)}
+	default:return nil
+	}
+	if len(r.Firewall.After.Temporary)!=2{return nil}
+	for _,c:=range r.Firewall.After.Temporary{names=append(names,c.Name)}
+	return names
 }
 
 // EncodeCapabilityJournal encodes an offline journal record, not a write.
