@@ -116,6 +116,7 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 		// shrinking prefix with a historical started cleanup receipt.
 		if c.Table=="mangle"&&(o.Complete||o.Exists&&cleanup[c.Name]=="started"){markOwned[c.Name]=true}
 	}
+	for i:=2;i<=4;i++{if preflight.LegacyLines(first[i]){return zero,fmt.Errorf("legacy firewall reference remains")}}
 	if len(preflight.MarkConflicts(first[4],markOwned))!=0{return zero,fmt.Errorf("native mark collision")}
 	guard:=func(c firewall.Chain)(runtime.CapabilityGuardState,error){
 		o:=observed[c.Name]

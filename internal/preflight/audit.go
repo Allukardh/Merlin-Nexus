@@ -93,10 +93,13 @@ func MarkConflicts(raw string,owned map[string]bool)[]string{
  return out
 }
 
-func legacyLines(raw string)bool{
+// LegacyLines reports legacy hook/cron/firewall signatures in observed text.
+// This is a collision check, not proof of packet safety.
+func LegacyLines(raw string)bool{
  v:=strings.ToLower(raw)
  return strings.Contains(v,"mwg6")||strings.Contains(v,"merlin-wg-ipv6")||strings.Contains(v,"avpctl")||strings.Contains(v,"/jffs/addons/avp")||strings.Contains(v,"avp-cycle")||strings.Contains(v,"avp-eng")
 }
+func legacyLines(raw string)bool{return LegacyLines(raw)}
 func chainNames(raw string)[]string{
  var names []string
  for _,line:=range strings.Split(raw,"\n"){
@@ -125,13 +128,13 @@ func Audit(ctx context.Context,r systemio.Runner,s discovery.Snapshot,ledger ker
  }
  if r==nil{issue("missing runner");return out}
  raw,e:=r.Run(ctx,"cru","l")
- if e!=nil{issue("cron inspection unavailable")}else if legacyLines(raw){issue("legacy cron remains")}
+ if e!=nil{issue("cron inspection unavailable")}else if LegacyLines(raw){issue("legacy cron remains")}
  known:=map[string]firewall.Chain{}
  for _,c:=range owned{known[c.Binary+"/"+c.Table+"/"+c.Name]=c}
  for _,pair:=range [][2]string{{"iptables","filter"},{"ip6tables","filter"},{"ip6tables","mangle"}}{
   raw,e=r.Run(ctx,pair[0],"-t",pair[1],"-S")
   if e!=nil||strings.TrimSpace(raw)==""{issue("firewall inspection unavailable: "+pair[0]+"/"+pair[1]);continue}
-  if legacyLines(raw){issue("legacy firewall objects remain: "+pair[0]+"/"+pair[1])}
+  if LegacyLines(raw){issue("legacy firewall objects remain: "+pair[0]+"/"+pair[1])}
   ownedNames:=map[string]bool{}
   for _,name:=range chainNames(raw){
    c,ok:=known[pair[0]+"/"+pair[1]+"/"+name]

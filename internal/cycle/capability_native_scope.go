@@ -1,0 +1,99 @@
+package cycle
+
+import (
+	"context"
+	"fmt"
+	"net/netip"
+	"reflect"
+
+	"github.com/Allukardh/Merlin-Nexus/internal/config"
+	"github.com/Allukardh/Merlin-Nexus/internal/control"
+	"github.com/Allukardh/Merlin-Nexus/internal/discovery"
+	"github.com/Allukardh/Merlin-Nexus/internal/doctor"
+	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
+	"github.com/Allukardh/Merlin-Nexus/internal/inventory"
+	"github.com/Allukardh/Merlin-Nexus/internal/preflight"
+	"github.com/Allukardh/Merlin-Nexus/internal/routing"
+	"github.com/Allukardh/Merlin-Nexus/internal/runtime"
+)
+
+// capabilityNativeScope is structural evidence only. The caller holds the
+// common lock. No path health, packet observation, admission or mutation.
+type capabilityNativeScope struct{
+	BootID,IntentFingerprint,ProfileFingerprint string
+	ActiveSide string
+	ObservedUnix int64
+}
+
+// inspectCapabilityNativeScopeLocked uses actual native reads for the
+// exact active side, not an inventory copied from the desired envelope.
+// In particular a missing WAN IPv6 default is acceptable only when no
+// managed row requires WAN IPv6 forwarding. A missing LAN prefix is not.
+func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j control.CapabilityJournal,expected string,p config.AdaptiveProfile,side string)(capabilityNativeScope,error){
+	var zero capabilityNativeScope
+	if ctx==nil||g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||expected==""{return zero,fmt.Errorf("incomplete native scope adapters")}
+	if err:=ctx.Err();err!=nil{return zero,err}
+	d,err:=control.CapabilityJournalFingerprint(j);if err!=nil||d!=expected{return zero,fmt.Errorf("native scope journal mismatch")}
+	e,err:=runtime.DecodeCapabilityTransition(j.Envelope);if err!=nil{return zero,err}
+	binding:=e.Request.Binding
+	fp,err:=p.Fingerprint();if err!=nil||fp!=binding.ProfileFingerprint{return zero,fmt.Errorf("native profile mismatch")}
+	in:=e.Request.Before
+	switch side{case "before":case "after":in=e.Request.After;default:return zero,fmt.Errorf("unknown native scope side")}
+	projection,err:=routing.ProjectCapabilities(in);if err!=nil{return zero,err}
+	components,err:=projection.Components();if err!=nil{return zero,err}
+	needWAN6:=false
+	for _,row:=range components.Managed{if row.Destination=="wan"&&row.IPv6==routing.IPv6Forward{needWAN6=true}}
+	check:=func()(discovery.Snapshot,CapabilityKernelObservation,error){
+		var s discovery.Snapshot
+		var k CapabilityKernelObservation
+		boot,err:=runtime.BootID(g.Files);if err!=nil{return s,k,err}
+		if boot!=binding.BootID{return s,k,runtime.ErrDifferentBoot}
+		now:=g.Clock().Unix()
+		if now<j.UpdatedUnix{return s,k,fmt.Errorf("native observation predates journal")}
+		if needWAN6{s=discovery.Read(ctx,g.Runner,g.Files,now)}else{s=discovery.ReadWithoutRequiredWAN6(ctx,g.Runner,g.Files,now)}
+		if !s.ObservationComplete||s.IntentFingerprint!=binding.IntentFingerprint||s.Inventory.IntentStatus!=inventory.IntentSelected||!s.LinkInventoryRead||!s.WireGuardInventoryRead||!s.NeighborsRead{return s,k,fmt.Errorf("incomplete or changed native inventory")}
+		// Compare exact selected identities and their native base rules.
+		if len(s.Inventory.Hosts)!=len(components.Managed){return s,k,fmt.Errorf("native managed scope changed")}
+		hosts:=map[string]inventory.Host{}
+		for _,h:=range s.Inventory.Hosts{if _,ok:=hosts[h.IPv4];ok{return s,k,fmt.Errorf("duplicate native host")};hosts[h.IPv4]=h}
+		lan:=firewall.LAN{Interface:"br0"}
+		lan.Local4,err=preflight.ConnectedPrefixes(s.WAN4.Raw,"br0",true);if err!=nil{return s,k,err}
+		lan.Local6,err=preflight.ConnectedPrefixes(s.WAN6.Raw,"br0",false);if err!=nil{return s,k,err}
+		if len(lan.Local4)==0||len(lan.Local6)==0||!reflect.DeepEqual(lan,e.Request.LAN){return s,k,fmt.Errorf("native LAN scope changed")}
+		links:=map[string]bool{};for _,name:=range s.Links{links[name]=true}
+		tunnels:=map[string]discovery.Tunnel{};for _,t:=range s.Tunnels{tunnels[t.Name]=t}
+		for _,row:=range components.Managed{
+			h,ok:=hosts[row.IP]
+			mac,err:=normalizedMAC(h.MAC)
+			if !ok||err!=nil||mac!=row.MAC||h.Interface!=row.Base{return s,k,fmt.Errorf("native identity or base changed")}
+			if err=exactNativeBase(s.Rules4,row.IP,row.Base);err!=nil{return s,k,err}
+			ip,err:=netip.ParseAddr(row.IP);if err!=nil{return s,k,err}
+			inside:=false
+			for _,v:=range lan.Local4{prefix,err:=netip.ParsePrefix(v);if err!=nil{return s,k,err};inside=inside||prefix.Contains(ip)}
+			if !inside{return s,k,fmt.Errorf("native host outside LAN")}
+			if row.Destination=="wan"{
+				if !s.WAN4.Coverage||s.WAN4.Interface!=row.IPv4Egress||!links[row.IPv4Egress]{return s,k,fmt.Errorf("native WAN4 route changed")}
+				if row.IPv6==routing.IPv6Forward&&(!s.WAN6.Coverage||s.WAN6.Interface!=row.IPv6Egress||!links[row.IPv6Egress]){return s,k,fmt.Errorf("native WAN6 route changed")}
+			}else{
+				t,ok:=tunnels[row.Destination]
+				if !ok||!links[row.Destination]||!t.IPv4.Coverage||!t.IPv6.Coverage||!t.HandshakeRead{return s,k,fmt.Errorf("native VPN route inventory incomplete")}
+			}
+		}
+		raw,err:=g.Runner.Run(ctx,"cru","l")
+		if err!=nil||preflight.LegacyLines(raw){return s,k,fmt.Errorf("legacy cron audit unavailable or conflicting")}
+		if len(doctor.LegacyHooks(g.Files,g.Hooks))!=0{return s,k,fmt.Errorf("legacy hook audit unavailable or conflicting")}
+		k,err=InspectCapabilityKernel(ctx,g.Runner,j);if err!=nil{return s,k,err}
+		if k.ActiveSide!=side||k.Ledger.Verify(s.Rules4,s.Rules6)!=nil{return s,k,fmt.Errorf("native active scope changed")}
+		return s,k,ctx.Err()
+	}
+	first,k,err:=check();if err!=nil{return zero,err}
+	last,next,err:=check();if err!=nil{return zero,err}
+	if last.ObservedAt<first.ObservedAt||!reflect.DeepEqual(k,next){return zero,fmt.Errorf("native kernel or clock changed")}
+	// All observed fields other than the collection timestamp must agree.
+	first.ObservedAt=last.ObservedAt
+	if !reflect.DeepEqual(first,last){return zero,fmt.Errorf("native discovery changed during scope audit")}
+	boot,err:=runtime.BootID(g.Files);if err!=nil{return zero,err}
+	if boot!=binding.BootID{return zero,runtime.ErrDifferentBoot}
+	if err=ctx.Err();err!=nil{return zero,err}
+	return capabilityNativeScope{BootID:boot,IntentFingerprint:last.IntentFingerprint,ProfileFingerprint:fp,ActiveSide:side,ObservedUnix:last.ObservedAt},nil
+}
