@@ -3,6 +3,7 @@ package measureproof
 import (
 	"context"
 	"crypto/sha256"
+	"net/netip"
 	"time"
 )
 
@@ -23,7 +24,24 @@ type pilotGuardInvariant struct {
 // the exact full guard overlay and recognized RPDB rows are projected.
 // No partial chain, socket operation, or route-get is permitted here.
 func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, clock func() time.Time) (pilotGuardInvariant, error) {
-	var zero pilotGuardInvariant
+	pair, e := collectPilotGuardBaseline(ctx, reader, clock, false)
+	return pair.invariant, e
+}
+
+// Both identities are calculated from the same independently read baseline
+// inputs. They have different meanings and must not be substituted for each
+// other. The historical route outcomes are only read in pre-overlay mode.
+type pilotGuardBaselinePair struct {
+	audit pilotAudit
+	invariant pilotGuardInvariant
+}
+
+func observePilotGuardBaselinePair(ctx context.Context, reader EnvironmentReader, clock func() time.Time) (pilotGuardBaselinePair, error) {
+	return collectPilotGuardBaseline(ctx, reader, clock, true)
+}
+
+func collectPilotGuardBaseline(ctx context.Context, reader EnvironmentReader, clock func() time.Time, withAudit bool) (pilotGuardBaselinePair, error) {
+	var zero pilotGuardBaselinePair
 	if reader == nil || clock == nil || ctx.Err() != nil {
 		return zero, errPilotAudit
 	}
@@ -41,7 +59,7 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 		}
 		return s, nil
 	}
-	capture := func() (pilotGuardInvariant, error) {
+	capture := func() (pilotGuardBaselinePair, error) {
 		tables, e := read("cat", "/proc/net/ip6_tables_names")
 		security, ok := pilotTablesLoaded(tables)
 		if e != nil || !ok {
@@ -63,6 +81,9 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 				shape != pilotActive && shape != pilotGuardPair {
 				return "", "", errPilotAudit
 			}
+			if withAudit && (shape != pilotBaseline || guard.state != pilotGuardChainAbsent) {
+				return "", "", errPilotAudit
+			}
 			rawRules, rawFilter = rules, filter
 			out.rpdb, out.guard = shape, guard
 			return baseRules, baseFilter, nil
@@ -81,6 +102,16 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 		framed(h, local)
 		framed(h, tables)
 		framed(h, tables4)
+		// Historical digest serialization is unchanged. Share inputs rather
+		// than try to reconstruct historical lookups from projected policy.
+		historical := sha256.New()
+		if withAudit {
+			framed(historical, "nexus-r4-pilot-baseline-v2")
+			framed(historical, string(env.digest[:]))
+			framed(historical, local)
+			framed(historical, tables)
+			framed(historical, tables4)
+		}
 		additional := []string{"nat"}
 		if security {
 			additional = append(additional, "security")
@@ -95,6 +126,25 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 			}
 			framed(h, table)
 			framed(h, s)
+			if withAudit {
+				framed(historical, s)
+			}
+		}
+		if withAudit {
+			var wan netip.Addr
+			for i, mark := range []string{"0", "0x40000000", "0x40000001"} {
+				s, e := read("ip", "-6", "route", "get", c.target.Addr().String(), "mark", mark)
+				if e != nil {
+					return zero, errPilotAudit
+				}
+				m := []uint32{0, c.mark, c.mark | 1}[i]
+				src, ok := cycleRouteSource(s, c.target.Addr(), "ppp0", m)
+				if !ok || i != 0 && src != wan {
+					return zero, errPilotAudit
+				}
+				wan = src
+				framed(historical, s)
+			}
 		}
 		finalRules, e := read("ip", "-6", "rule", "show")
 		if e != nil || finalRules != rawRules {
@@ -115,7 +165,12 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 		copy(out.baseline[:], h.Sum(nil))
 		out.current = pilotGuardDigest("nexus-pilot-current-invariant-environment-v1",
 			string(out.baseline[:]), rawRules, rawFilter)
-		return out, nil
+		pair := pilotGuardBaselinePair{invariant: out}
+		if withAudit {
+			framed(historical, finalRules)
+			copy(pair.audit.digest[:], historical.Sum(nil))
+		}
+		return pair, nil
 	}
 	a, e := capture()
 	if e != nil {
@@ -127,7 +182,10 @@ func observePilotGuardInvariant(ctx context.Context, reader EnvironmentReader, c
 		end.Sub(start) > MaxCaptureSpan || ctx.Err() != nil {
 		return zero, errPilotAudit
 	}
-	a.at = end
+	a.invariant.at = end
+	if withAudit {
+		a.audit.at = end
+	}
 	return a, nil
 }
 
