@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/kernelrules"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
