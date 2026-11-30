@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** containment `46e08b18` CI 46410229552 SUCCESS; PREPARED unified capability projection. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** containment 46e08b18 CI SUCCESS; canonical capability projection/ledger `126c5c05` CI 46411328574 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

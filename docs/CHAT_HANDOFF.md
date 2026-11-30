@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Containment 46e08b18 CI SUCCESS. PREPARED unified capability projection. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
+CI optimization STABLE. Containment 46e08b18 CI SUCCESS. Capability projection/ledger 126c5c05 CI 46411328574 pending; no integrated degraded mode. Native IPv6 gate OPEN/deferred, marked admission and production closed.
 
 ## Closed offline stage
 
@@ -519,3 +519,7 @@ Published and verified `work/wan-containment-preview` exact `46e08b18b101e0e12ff
 
 ## PREPARED — unified capability projection (2026-11-30)
 Verified containment 46e08b18b101e0e12ff580f58f60eced31b58bfd CI 46410229552 SUCCESS 12/12, artifact 15374320824 nonexpired, metadata SHA256 63671278299b5bd0262ab3f8dd5640b9cba3a9aa8022e4a2863b2463fc9cc715 (archive not downloaded). Main base 07d958b7c16ae30598ddccafe0ba5176c71ef79f. Next: canonical separate offline projection covering all managed identities with IPv4 policy and partitioning routed IPv6 targets vs explicitly contained identities; exact target coverage and no mark for contained IPv6; retain strict legacy projection/driver admission. Test mixed/fully contained/recovered, shared WAN mark ownership, tampering and ordering. No journal schema change, native executor integration or physical action. Publish candidate and exact CI, then review transaction/persistence design.
+
+
+## CANDIDATE — canonical capability projection and ledger preview (2026-11-30)
+Published and verified work/wan-capability-projection `126c5c051bb64e69cd7ef67edd308a2ca29b8a45`, parent 46e08b18. CI [46411328574](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46411328574) queued at first read. Six files: routing capability_projection.go/test, kernelrules rules.go (extract existing allocator without changing semantics), capability_preview.go/test, docs/WAN_DEGRADED_RECOVERY.md. Canonical private projection holds all managed identities, independent IPv4 policy, routed IPv6 targets and contained identities, explicit initialization, detached copies; shared IPv6 route/mark retained for remaining routed clients, absent from desired ledger only after last user leaves. Existing executor, persisted schema and native interlock unchanged. Five new test entrypoints; no local tests. Next independent cumulative pure firewall composition may proceed while CI runs, without promotion or admission; use same canonical projection for all rules, preserve exact legacy dual-stack behavior, cover temporary guard when either side contained and no marking of contained identities. No router action.
