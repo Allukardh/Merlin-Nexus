@@ -1,6 +1,6 @@
 # Status — current engineering state (2026-11-29 BRT)
 
-**Current G5 frontier:** recovery reader e69e3545 CI SUCCESS; integrated interruption matrix `fc0549f3` CI 46423626853 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
+**Current G5 frontier:** interruption matrix fc0549f3 CI SUCCESS; capability-aware route verification `a3e6a68d` CI 46425367779 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission.
 
 ---
 
