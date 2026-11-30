@@ -90,14 +90,7 @@ func stagePilotGuardWithClock(ctx context.Context, p pilotGuardStagePlan, expect
 		return e == nil && got != nil && *got == *record
 	}
 	observe := func(want pilotGuardStage, record *guardJournalRecord) bool {
-		start := clock()
-		last := start
-		current := func() bool {
-			now := clock()
-			ok := !start.IsZero() && !now.Before(last) && now.Sub(start) <= MaxEnvironmentAge && ctx.Err() == nil
-			last = now
-			return ok
-		}
+		current := pilotStageWindow(ctx, clock)
 		if !current() || !sameRecord(record) || !current() ||
 			port.verifyGuardStageScope(ctx, p.intent.scope) != nil || !current() {
 			return false
@@ -136,4 +129,16 @@ func stagePilotGuardWithClock(ctx context.Context, p pilotGuardStagePlan, expect
 		return errRuleOwnership
 	}
 	return nil
+}
+
+// Bound an entire synchronous observation, including journal checks.
+func pilotStageWindow(ctx context.Context, clock func() time.Time) func() bool {
+	start := clock()
+	last := start
+	return func() bool {
+		now := clock()
+		ok := !start.IsZero() && !now.Before(last) && now.Sub(start) <= MaxEnvironmentAge && ctx.Err() == nil
+		last = now
+		return ok
+	}
 }

@@ -18,6 +18,7 @@ type pilotGuardInvariant struct {
 	index uint32
 	source netip.Addr
 	rpdb pilotShape
+	stage pilotGuardStage
 	guard pilotGuardChainEvidence
 	at time.Time
 }
@@ -45,7 +46,16 @@ func observePilotGuardBaselinePair(ctx context.Context, reader EnvironmentReader
 }
 
 func collectPilotGuardBaseline(ctx context.Context, reader EnvironmentReader, clock func() time.Time, withAudit bool) (pilotGuardBaselinePair, error) {
+	return collectPilotGuardBaselineWithPlan(ctx, reader, clock, withAudit, nil)
+}
+
+// Only the live staging coordinator can request intermediate projection.
+// Persistent inspection always uses the ordinary plan-free collector.
+func collectPilotGuardBaselineWithPlan(ctx context.Context, reader EnvironmentReader, clock func() time.Time, withAudit bool, plan *pilotGuardStagePlan) (pilotGuardBaselinePair, error) {
 	var zero pilotGuardBaselinePair
+	if plan != nil && (withAudit || !plan.valid()) {
+		return zero, errPilotAudit
+	}
 	if reader == nil || clock == nil || ctx.Err() != nil {
 		return zero, errPilotAudit
 	}
@@ -87,10 +97,37 @@ func collectPilotGuardBaseline(ctx context.Context, reader EnvironmentReader, cl
 			if e != nil {
 				return "", "", e
 			}
-			baseFilter, guard, e := projectPilotGuardFilter(filter)
-			if e != nil || guard.state == pilotGuardChainExact &&
-				shape != pilotActive && shape != pilotGuardPair {
-				return "", "", errPilotAudit
+			var baseFilter string
+			var guard pilotGuardChainEvidence
+			if plan == nil {
+				baseFilter, guard, e = projectPilotGuardFilter(filter)
+				if e != nil || guard.state == pilotGuardChainExact &&
+					shape != pilotActive && shape != pilotGuardPair {
+					return "", "", errPilotAudit
+				}
+			} else {
+				if shape != pilotActive {
+					return "", "", errPilotAudit
+				}
+				out.stage, e = observePilotGuardStage(*plan, filter)
+				if e != nil {
+					return "", "", errPilotAudit
+				}
+				guard, e = projectPilotGuardChain(filter)
+				if e != nil {
+					return "", "", errPilotAudit
+				}
+				// The exact plan has already established the complete
+				// intermediate shape and matching original filter.
+				// Remove only those validated rows from the digest input.
+				rows := strings.Split(filter, "\n")
+				kept := make([]string, 0, len(rows))
+				for _, row := range rows {
+					if !strings.Contains(row, pilotGuardChainPrefix) {
+						kept = append(kept, row)
+					}
+				}
+				baseFilter = strings.Join(kept, "\n")
 			}
 			if withAudit && (shape != pilotBaseline || guard.state != pilotGuardChainAbsent) {
 				return "", "", errPilotAudit

@@ -28,8 +28,17 @@ func (r boundGuardJournalRecord) valid() bool {
 // No digest is derived from the journal's expected identity. The caller
 // still owns exclusion, real socket reservation and runtime proof.
 func bindGuardJournal(p pilotGuardStagePlan, before pilotGuardBaselinePair, active pilotGuardInvariant, now time.Time) (boundGuardJournalRecord, error) {
+	if !p.valid() || p.attempt.Load() {
+		return boundGuardJournalRecord{}, errRuleOwnership
+	}
+	return bindGuardJournalEvidence(p, before, active, now)
+}
+
+// The coordinator consumes the latch before it reads active evidence.
+// This helper does not grant an attempt or execute any operation.
+func bindGuardJournalEvidence(p pilotGuardStagePlan, before pilotGuardBaselinePair, active pilotGuardInvariant, now time.Time) (boundGuardJournalRecord, error) {
 	var zero boundGuardJournalRecord
-	if !p.valid() || p.attempt.Load() || now.IsZero() ||
+	if !p.valid() || now.IsZero() ||
 		before.audit.digest != p.intent.scope.baseline ||
 		before.audit.at.IsZero() || !before.audit.at.Equal(before.invariant.at) ||
 		before.invariant.rpdb != pilotBaseline || active.rpdb != pilotActive ||
