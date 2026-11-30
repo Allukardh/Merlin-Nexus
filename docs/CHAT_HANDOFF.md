@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. V4, WAN observation and managed capability 6f3ec260 CI SUCCESS. PREPARED managed IPv6 containment preview. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
+CI optimization STABLE. V4, WAN observation and managed capability 6f3ec260 CI SUCCESS. Containment preview 46e08b18 on work/wan-containment-preview, CI 46410229552 in progress. No integrated degraded mode; native IPv6 gate OPEN/deferred; marked admission and production closed.
 
 ## Closed offline stage
 
@@ -511,3 +511,7 @@ Published and verified `work/wan-capability-contract` exact `6f3ec260ad79b03f5af
 
 ## PREPARED — managed IPv6 containment preview (2026-11-30)
 Verified capability candidate `6f3ec260ad79b03f5af36011ef6bc97df5763aae` CI 46407665544 completed SUCCESS 12/12, ARM64 artifact 15372822762 nonexpired, metadata SHA256 52ee135956d87e413cec1b5019b2518902ce2f054c6c2627ea01f63bbc8663ea; archive not downloaded. Main base 447ee156df886f7a75795803f108c9093d8df4c5. Operator '.' continues offline. Next batch: pure filter specification derived only from validated managed capability requests, canonical MAC and known br0 prefixes; exact same-LAN local exception, deny remaining forwarded IPv6 for contained devices regardless of external egress, omit owned marks/route request for contained devices in future composition. No change to existing firewall builder/driver, no executable chain admission; inbound policy and local control untouched, unsupported routed LAN scope explicit. Test malformed scope, stable ordering, mixed VPN/WAN, loss/recovery, no global enable. Publish reachable candidate and CI; keep journal/transaction integration and physical admission closed. No physical action.
+
+
+## CANDIDATE — managed IPv6 containment preview (2026-11-30)
+Published and verified `work/wan-containment-preview` exact `46e08b18b101e0e12ff580f58f60eced31b58bfd`, parent 6f3ec260. CI [46410229552](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46410229552) in progress at first observation. Added internal/firewall/containment.go and containment_test.go, updated docs/WAN_DEGRADED_RECOVERY.md. Pure child-chain filter rule bodies from canonical managed capability requests, exact br0/MAC scope, sorted connected unicast prefixes with same-LAN egress RETURN, then deny remaining IPv6 forwarded from contained MAC (not only 2000::/3). No synthetic route or mark, no existing driver admission; ContainedMACs specifies future marking exclusion. Four top-level tests cover exact rule bodies, mixed VPN/WAN isolation, recovery, canonical order, invalid scope and existing builder regression. No live changes, no new dependency or schema, no test executed locally (previous clone DNS limitation, not retried). This is only client-originated forward containment; inbound/established flow, bridge/offload enforcement and local exception ownership remain to be validated; no unmanaged ownership expansion. First next action verify CI/artifact, then canonical capability projection and exact identity/ledger coverage; design transaction/persistence/rollback and guarded admission before integrating. Native IPv6 physical gate remains open/deferred; no operator action needed.
