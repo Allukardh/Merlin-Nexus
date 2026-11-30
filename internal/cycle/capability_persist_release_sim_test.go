@@ -45,7 +45,10 @@ func(f *capabilityReleaseSim)Run(ctx context.Context,n string,args ...string)(st
 // Execute a single persistence/phase/release step with a real temporary
 // journal and committed record. No native backend, operational writer or
 // physical proof is provided. Ambiguous errors stop the current invocation.
-func capabilitySimPersistReleaseOne(ctx context.Context,r CapabilityRecoveryReader,f *capabilityReleaseSim,expected string,safe bool)(done bool,err error){
+func capabilitySimPersistReleaseOne(ctx context.Context,r CapabilityRecoveryReader,f *capabilityReleaseSim,expected string,safe bool)(bool,error){
+	return capabilitySimPersistReleaseWithEvidence(ctx,r,f,expected,safe,nil)
+}
+func capabilitySimPersistReleaseWithEvidence(ctx context.Context,r CapabilityRecoveryReader,f *capabilityReleaseSim,expected string,safe bool,evidence func(control.CapabilityJournal,string)error)(done bool,err error){
 	lock,err:=runlock.Acquire(r.Controller.LockPath)
 	if err!=nil{return false,err}
 	defer func(){if e:=lock.Release();err==nil&&e!=nil{done=false;err=e}}()
@@ -74,6 +77,7 @@ func capabilitySimPersistReleaseOne(ctx context.Context,r CapabilityRecoveryRead
 		k,err:=InspectCapabilityKernel(ctx,f,*j)
 		if err!=nil{return fail(err)}
 		if k.ActiveSide!=active{return fail(fmt.Errorf("wrong active side"))}
+		if evidence!=nil{if err=evidence(*j,d);err!=nil{return fail(err)}}
 		return k.Guard4,k.Guard6,side,nil
 	}
 	g4,g6,side,err:=audit()
@@ -88,6 +92,7 @@ func capabilitySimPersistReleaseOne(ctx context.Context,r CapabilityRecoveryRead
 	if j.Phase=="capability_persist"||j.Phase=="capability_rollback"{
 		if g4!=runtime.CapabilityGuardAttached||g6!=runtime.CapabilityGuardAttached{return false,fmt.Errorf("both guards required")}
 		if side!=want{
+			if evidence!=nil{return false,fmt.Errorf("integrated release requires actual committed writer first")}
 			if f.failPersist=="before"{return false,fmt.Errorf("injected before persistence")}
 			if err=capabilitySimReplace(r.Committed.Path,j.After);err!=nil{return false,err}
 			if f.failPersist=="after"{return false,fmt.Errorf("injected after persistence")}

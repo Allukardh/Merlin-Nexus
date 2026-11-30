@@ -94,18 +94,29 @@ func TestCapabilityDurableLifecycleMixedScope(t *testing.T){
 				want:=[]byte(j.After);side:="after"
 				if rollback{want=prior;side="before"}
 				raw,err:=os.ReadFile(r.Committed.Path);if err!=nil||!bytes.Equal(raw,want){t.Fatal("wrong committed bytes before release",err)}
+				// Rebind synthetic independent claims to each actual durable
+				// receipt, then run the same integrated observation as the
+				// writer, under the driver's existing shared lock.
+				checked:=0
+				confirm:=func(c control.CapabilityJournal,digest string)error{
+					checked++
+					fp,ind,now:=evidence(c,side)
+					if fp!=digest{return fmt.Errorf("release/cleanup journal binding changed")}
+					return requireCapabilityRetirementEvidenceLocked(ctx,r,digest,audit,"1.1.1.1","2606:4700:4700::1111",ind,func()int64{return now},10)
+				}
 				release:=&capabilityReleaseSim{capabilityKernelFake:f.capabilityKernelFake,journal:r.Controller.Journal}
 				for i:=0;i<4;i++{
-					done,err:=capabilitySimPersistReleaseOne(ctx,r,release,capabilitySimFingerprint(t,r),true)
+					done,err:=capabilitySimPersistReleaseWithEvidence(ctx,r,release,capabilitySimFingerprint(t,r),true,confirm)
 					if err!=nil||done!=(i==3){t.Fatalf("release %d: %t / %v",i,done,err)}
 				}
 				cur,err=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
 				clean:=&capabilityCleanupSim{capabilityKernelFake:f.capabilityKernelFake,journal:r.Controller.Journal,chains:capabilityRetiredChains(*cur)}
 				for i:=0;i<5;i++{
-					done,err:=capabilitySimCleanupOne(ctx,r,clean,capabilitySimFingerprint(t,r),true)
+					done,err:=capabilitySimCleanupWithEvidence(ctx,r,clean,capabilitySimFingerprint(t,r),true,confirm)
 					if err!=nil||done!=(i==4){t.Fatalf("cleanup %d: %t / %v",i,done,err)}
 				}
 				cur,err=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
+				if checked<=9{t.Fatal("missing per-effect retirement audit")}
 				fp,ind,now:=evidence(*cur,side)
 				l,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)}
 				err=clearCompletedCapabilityJournalLocked(ctx,r,fp,audit,"1.1.1.1","2606:4700:4700::1111",ind,func()int64{return now},10,nil)

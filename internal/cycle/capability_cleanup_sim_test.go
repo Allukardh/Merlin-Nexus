@@ -76,7 +76,10 @@ func capabilitySimReplace(path string,raw []byte)error{
 // Execute at most one retired chain under the same lock as recovery.
 // On ambiguous effect return without confirming; the next invocation
 // independently re-observes the exact detached prefix or absence.
-func capabilitySimCleanupOne(ctx context.Context,r CapabilityRecoveryReader,f *capabilityCleanupSim,expected string,safe bool)(done bool,err error){
+func capabilitySimCleanupOne(ctx context.Context,r CapabilityRecoveryReader,f *capabilityCleanupSim,expected string,safe bool)(bool,error){
+	return capabilitySimCleanupWithEvidence(ctx,r,f,expected,safe,nil)
+}
+func capabilitySimCleanupWithEvidence(ctx context.Context,r CapabilityRecoveryReader,f *capabilityCleanupSim,expected string,safe bool,evidence func(control.CapabilityJournal,string)error)(done bool,err error){
 	lock,err:=runlock.Acquire(r.Controller.LockPath)
 	if err!=nil{return false,err}
 	defer func(){if e:=lock.Release();err==nil&&e!=nil{done=false;err=e}}()
@@ -99,7 +102,9 @@ func capabilitySimCleanupOne(ctx context.Context,r CapabilityRecoveryReader,f *c
 		side,_,err:=r.readSide(*j)
 		if err!=nil||side!=want{return fmt.Errorf("simulation committed side mismatch")}
 		_,err=InspectCapabilityKernel(ctx,f,*j)
-		return err
+		if err!=nil{return err}
+		if evidence!=nil{return evidence(*j,d)}
+		return nil
 	}
 	if err=audit();err!=nil{return false,err}
 	i:=len(j.Cleanup)
