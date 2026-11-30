@@ -253,3 +253,8 @@ Actual mounted RDM export RT-AX88U_Pro-5EE0(20261130-033049).local read directly
 
 ## Broadcom Flow Cache utility (research, not yet verified locally)
 SNBForums developer documentation https://www.snbforums.com/threads/throughput-bandwidth-of-asuswrt-merlin-supported-routers.95723/ lists native fc status/enable/disable. Actual installed executable path, output and flag semantics pending G5-P6N. Not a BusyBox applet or Entware package. Read-only status first; no persistent NVRAM modifications. See R4_TCP_CONTAINMENT.md.
+
+## G5-P6N — actual acceleration status
+Operator RDM and saved System Information HTML read directly. Native /bin/fc status exit0; Flow Cache IPv6 learning Enabled, multicast IPv4/IPv6 Enabled, HW Acceleration Enabled, L2 & L3 mode, unicast learning Enabled max16383 active251, multicast learning Enabled max1152 active0. NVRAM fc_disable=0, runner_disable=0, qos_enable=1, qos_type=1; fc_disable_force and runner_disable_force returned empty (not zero). GUI confirms Runner Enabled and Flow Cache Enabled, BCM4912 B53 ARMv8 four cores 2000MHz, firmware3006.102.9 build Sep23 2026. This establishes current activation, not causal defect. No raw HTML/log or identifying information retained. Developer documents fc disable/enable in https://www.snbforums.com/threads/throughput-bandwidth-of-asuswrt-merlin-supported-routers.95723/ and older AX88U flow-cache workaround https://www.snbforums.com/threads/thread-1-386-1_alpha-build-s-testing-available-build-s.67101/page-13 ; older symptoms not identical.
+
+Runtime disable/enable documented upstream but not yet physically exercised in this project. See G5-P6O for scope; no persistent flags.

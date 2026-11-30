@@ -350,3 +350,13 @@ Research 2026-11-30: https://www.snbforums.com/threads/beta-asuswrt-merlin-386-4
   done
 )
 ```
+
+## G5-P6N — actual acceleration status
+Operator RDM and saved System Information HTML read directly. Native /bin/fc status exit0; Flow Cache IPv6 learning Enabled, multicast IPv4/IPv6 Enabled, HW Acceleration Enabled, L2 & L3 mode, unicast learning Enabled max16383 active251, multicast learning Enabled max1152 active0. NVRAM fc_disable=0, runner_disable=0, qos_enable=1, qos_type=1; fc_disable_force and runner_disable_force returned empty (not zero). GUI confirms Runner Enabled and Flow Cache Enabled, BCM4912 B53 ARMv8 four cores 2000MHz, firmware3006.102.9 build Sep23 2026. This establishes current activation, not causal defect. No raw HTML/log or identifying information retained. Developer documents fc disable/enable in https://www.snbforums.com/threads/throughput-bandwidth-of-asuswrt-merlin-supported-routers.95723/ and older AX88U flow-cache workaround https://www.snbforums.com/threads/thread-1-386-1_alpha-build-s-testing-available-build-s.67101/page-13 ; older symptoms not identical.
+
+## G5-P6O — scoped runtime Flow Cache A/B
+Operator opt-in only. Use local SSH and Windows already outside VPN, prepare both windows, avoid heavy transfers. Temporarily run `/bin/fc disable; /bin/fc status` (no nvram write/commit, no independent runner toggle, no QoS/security/VPN or ONU changes). Verify actual status shows unicast learning disabled before starting Windows probe; hardware/runner status may remain enabled or change as a consequence, record rather than assume. If disable fails or state unclear, skip probe and restore. Execute same two ordinary IPv6 HTTPS controls as P6F/G on Windows, then immediately `/bin/fc enable; /bin/fc status` even on failure; verify original learning/hardware state and GUI Runner/Flow Cache state, report discrepancy, don't blindly repeat. If SSH drops, restoration is priority on reconnect. Runtime change may flush flows, briefly disrupt connections or reduce throughput; no assertion of persistent state or exact restoration before observation. If OFF succeeds, repeat same Windows test once with FC restored ON to test reversibility; if OFF fails, no repeat, no additional accelerator toggle without separate review. This isolates FC learning/runtime operation, not every Broadcom component or firmware defect. Native WAN remains blocker; no marked admission, no CI/code changes.
+
+```powershell
+foreach ($site in @("www.google.com","www.cloudflare.com")) { Write-Host "`n=== $site IPv6 ==="; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" "https://$site/"; Write-Host "curl_exit=$LASTEXITCODE" }
+```
