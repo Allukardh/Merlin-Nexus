@@ -6,7 +6,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 **RESUME OFFLINE — operator accepts degraded IPv4-only native WAN; native dual-stack validation deferred.** G5-P6R shows common ISP/upstream path failure, not exact root cause. Operator elects not to depend on NOC, alternative tunnel or ISP replacement. Outside VPN: native IPv4 internet, no external IPv6 while WAN IPv6 unavailable. Healthy VPN: coordinated IPv4+IPv6 unchanged. Design explicit protected degraded WAN mode for managed fallback, preserve LAN IPv6/local services and ownership boundaries; no global disable or silent mixed egress. Native dual-stack capability retained; design automatic recovery detection and guarded restoration after initial physical acceptance, without ISP/operator dependency at runtime. Until initial gate passes, detect/report only where safe; no automatic release. G5-P6R evidence preserved; native marked admission and production still closed. Resume from `work/g5-integrated` b9811321 CI 46335344771: first offline review/design of family health, explicit fallback and automatic recovery policy, affected lifecycle/recovery gates; confirm Proton path independently before physical claims. See [handoff](docs/CHAT_HANDOFF.md).
 
-Current offline candidates: policy 054970a8 CI 46357363900 PASS; cumulative observation e39cba85 FAIL (incomplete test fixture), corrected candidate `work/wan-family-observation` 5fefae26 CI 46358482949 pending. Verify exact CI before next implementation. See latest handoff. No live mutation.
+Current offline baseline: corrected WAN observation `5fefae26` CI 46358482949 PASS 12/12; PREPARED managed capability contract from this SHA, see latest handoff. No live mutation.
 
 ## Mandatory fast startup
 

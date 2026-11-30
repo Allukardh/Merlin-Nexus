@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** V4 b9811321 and WAN policy `054970a8` CI SUCCESS; observation `e39cba85` CI FAIL, test fixture corrected in `5fefae26` CI 46358482949 pending. Verify exact CI next; no integrated degraded mode. Native IPv6 physical gate OPEN/deferred, no marked admission or production. See [current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** V4 and cumulative WAN observation `5fefae26` CI 46358482949 SUCCESS. PREPARED managed WAN capability contract. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

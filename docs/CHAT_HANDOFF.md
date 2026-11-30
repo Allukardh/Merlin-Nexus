@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Bound V4 b9811321 and WAN policy 054970a8 CI SUCCESS. Observation e39cba85 failed fixture, corrected 5fefae26 on work/wan-family-observation CI 46358482949 pending. Verify corrected CI next. Native IPv6 physical gate OPEN/deferred, marked admission and production closed. See latest section. Operator '.' means offline continue.
+CI optimization STABLE. V4 b9811321 and cumulative WAN observation 5fefae26 CI SUCCESS. PREPARED managed WAN capability contract; no integrated degraded mode. Native IPv6 gate OPEN/deferred, marked admission and production closed. See latest section.
 
 ## Closed offline stage
 
@@ -499,3 +499,7 @@ Second coherent batch published on `work/wan-family-observation` exact `e39cba85
 
 ## CANDIDATE — WAN observation fixture corrected (2026-11-30)
 Policy 054970a8 CI 46357363900 completed SUCCESS, all 12 jobs, artifact 15349096479 available (metadata verified, archive not downloaded), digest sha256:33d4478528201720cd282bf4b8b75e2a9ae2de378b738cd8906e19ad435077cf. Cumulative e39cba85 CI 46357648444 FAILED in normal and non-cycle race (jobs 141645388249 and 141645388051): TestFreshWANRouterTCPCorroboratedLoss expected Down, got Unknown; all eight cycle shards passed, final verification skipped. Source review shows stableFamily requires pathRoutes(current, WGC).HandshakeRead, omitted by positive comparator fixture. Corrected fixture records successful handshake inventory in both snapshots, plausible times, retains route-drift check and adds current-handshake-read refusal and restoration assertions. No production code, policy or workflow changed. Exact corrected candidate 5fefae263da9b24b062de96da3ddf9e052441f42 on work/wan-family-observation verified, CI [46358482949](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46358482949) queued at first read. Local Go available but clone DNS fails, no local test execution. First next action verify exact corrected CI and artifact; if successful resume managed containment projection design. No additional implementation tonight per operator's narrow correction request; no router action or marked admission.
+
+
+## PREPARED — managed WAN capability contract (2026-11-30 morning)
+Operator at work authorizes continued safe offline development; no physical action. Corrected cumulative observation `5fefae263da9b24b062de96da3ddf9e052441f42` on work/wan-family-observation verified, CI 46358482949 completed SUCCESS all 12 jobs; artifact 15349547077 nonexpired, metadata SHA256 d0c9b1617ecc50cfeda5caeba82a3984725152df2bf79c90017559d3a0291200 (archive not independently downloaded). Main base 095a2aaa394b811fc5c8ff5b2db0c95451def028. Next bounded batch: inspect actual routing/projection/firewall/assignment transaction and recovery compatibility; implement isolated pure managed capability and transition contract if safe, without admitting degraded projections into existing native executor or rewriting legacy persisted state. Preserve exact dual-stack defaults, ownership and kill-switch, unknown != outage. Publish reachable candidate work/wan-capability-contract with full CI. Native dual-stack acceptance deferred, production/marked interlock closed. No router actions, no new dependencies. First unfinished action source review, then focused tests and candidate publication.
