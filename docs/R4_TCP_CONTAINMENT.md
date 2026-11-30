@@ -461,3 +461,44 @@ Operator-only, separately scoped opt-in. Previous ON baseline recorded. Confirm 
 ```powershell
 foreach ($site in @("www.google.com","www.cloudflare.com")) { Write-Host "`n=== $site IPv6 ==="; curl.exe -q -6 --noproxy "*" --connect-timeout 4 --max-time 7 -sS -I -o NUL -w "http=%{http_code} tcp=%{time_connect}s tls=%{time_appconnect}s\n" "https://$site/"; Write-Host "curl_exit=$LASTEXITCODE" }
 ```
+
+## G5-P6G — AiProtection OFF result
+Operator confirms computer outside VPN, corresponding VPN Director rule disabled in actual GUI screenshot. Four visible rules, only PS5 enabled; five WireGuard client instances active, OpenVPN instances disabled. No inference of actual packet path solely from GUI. Operator states AiProtection disabled during test: Google/Cloudflare IPv6 curl28 after 4014/4007ms, HTTP000 TCP/TLS0 both. No observed improvement relative to ON baseline. AiProtection less likely explanation; not definitive exclusion of all persistent hooks/state. Restore master and all three originally enabled modules now; restoration not yet confirmed. No further protection disabling, no tunnel stop/reboot. No raw screenshot, address, device label or private identifier in Git. Native IPv6 connectivity remains blocked on tested targets; cause unresolved.
+
+## G5-P6H — passive IPv6 policy and lifetime review
+Before reconnecting PPPoE or touching WireGuard, collect actual current ppp0/br0 address lifetimes, complete IPv6 RPDB and route tables, IPv6 loaded-table inventory and read-only rule listings, plus filter counters (no zeroing). Consult canonical native inventory first. Native ip/ip6tables paths checked via verified BusyBox which; `table all`, filter listing counters and specific grep flags may have firmware-specific limitations, report actual errors without guessing. Only query tables listed in proc inventory, cannot exclude concurrent changes; no deliberate module loading. Counters are cumulative, do not attribute a particular drop to the earlier probes. Route listing is not reachability evidence. Raw output may include private addresses; sanitize derived evidence before Git, never commit raw. No active probe, capture, policy or service change. Restore AiProtection before this step. Operator executes exact block:
+
+```sh
+(
+  ipbin=$(/bin/busybox which ip) || exit 1
+  fw=$(/bin/busybox which ip6tables) || exit 1
+  case "$ipbin" in /bin/ip|/sbin/ip|/usr/bin/ip|/usr/sbin/ip) ;; *) echo 'native_ip_unverified'; exit 1 ;; esac
+  case "$fw" in /bin/ip6tables|/sbin/ip6tables|/usr/bin/ip6tables|/usr/sbin/ip6tables) ;; *) echo 'native_ip6tables_unverified'; exit 1 ;; esac
+
+  echo '=== IPv6 ADDRESS LIFETIMES ==='
+  "$ipbin" -6 addr show dev ppp0
+  "$ipbin" -6 addr show dev br0
+  echo '=== IPv6 POLICY RULES ==='
+  "$ipbin" -6 rule show
+  echo '=== IPv6 ROUTES ==='
+  "$ipbin" -6 route show table all
+  printf 'routes_exit=%s\n' "$?"
+  echo '=== LOADED IPv6 TABLES ==='
+  tables=$(/bin/busybox cat /proc/net/ip6_tables_names) || exit 1
+  printf '%s\n' "$tables"
+  for table in filter mangle raw nat security; do
+    if printf '%s\n' "$tables" | /bin/busybox grep -qx "$table"; then
+      echo "=== $table RULES ==="
+      "$fw" -t "$table" -S
+      printf 'listing_exit=%s\n' "$?"
+      if [ "$table" = filter ]; then
+        echo '=== FILTER COUNTERS ==='
+        "$fw" -t filter -L -n -v -x
+        printf 'counters_exit=%s\n' "$?"
+      fi
+    fi
+  done
+)
+```
+
+Review for unexpected active routing rules, route/source/expiry inconsistencies, stale legacy overlays or relevant filter rules/counters. Do not infer causation from table presence alone. If no actionable discrepancy, consider separately scoped WAN session reconnect with explicit operator approval and pre/post evidence; no automatic action or further blind probe. No new CI/code, marked admission remains closed.
