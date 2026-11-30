@@ -134,7 +134,7 @@ func PrepareCapabilityCommitFromLegacy(r Record,after routing.CapabilityInput,sa
 	raw,err:=EncodeLegacyCapabilityTransition(r,after,sample,prepared)
 	if err!=nil { return CapabilityRecord{},nil,err }
 	raw,err=bindCapabilityDecisions(raw,evaluated);if err!=nil{return CapabilityRecord{},nil,err}
-	return prepareCapabilityCommit(raw,r.Profile,r.Kernel.Slot,r.Decisions)
+	return prepareCapabilityCommit(raw,r.Profile,r.Kernel.Slot,r.Decisions,false)
 }
 
 // PrepareCapabilityCommit continues from a validated proposed schema-2
@@ -150,7 +150,7 @@ func PrepareCapabilityCommit(r CapabilityRecord,after routing.CapabilityInput,sa
 	})
 	if err!=nil { return CapabilityRecord{},nil,err }
 	raw,err=bindCapabilityDecisions(raw,evaluated);if err!=nil{return CapabilityRecord{},nil,err}
-	return prepareCapabilityCommit(raw,r.Profile,r.Slot,r.Decisions)
+	return prepareCapabilityCommit(raw,r.Profile,r.Slot,r.Decisions,false)
 }
 
 // Compatibility callers omit evaluated state; integrated callers bind one
@@ -164,17 +164,20 @@ func bindCapabilityDecisions(raw []byte,evaluated []map[string]decision.Adaptive
 	return EncodeCapabilityTransition(e.Request)
 }
 
-func prepareCapabilityCommit(raw []byte,profile,slot string,prior map[string]decision.AdaptiveState) (CapabilityRecord,[]byte,error) {
+func prepareCapabilityCommit(raw []byte,profile,slot string,prior map[string]decision.AdaptiveState,stateOnly bool) (CapabilityRecord,[]byte,error) {
 	var zero CapabilityRecord
 	e,err:=DecodeCapabilityTransition(raw)
 	if err!=nil { return zero,nil,err }
-	if e.Preview.Action!="guarded_change" { return zero,nil,fmt.Errorf("no-op requires separate state-only handling") }
+	if stateOnly{
+		if e.Preview.Action!="no_policy_change"||e.Request.Decisions==nil{return zero,nil,fmt.Errorf("explicit no-policy-change decisions required")}
+	}else if e.Preview.Action!="guarded_change" { return zero,nil,fmt.Errorf("no-op requires separate state-only handling") }
 	p,err:=routing.ProjectCapabilities(e.Request.After)
 	if err!=nil { return zero,nil,err }
 	in,err:=canonicalCapabilityInput(p)
 	if err!=nil { return zero,nil,err }
 	nextSlot:="A"
 	if slot=="A" { nextSlot="B" } else if slot!="B" { return zero,nil,fmt.Errorf("invalid prior slot") }
+	if stateOnly{nextSlot=slot}
 	chains,err:=capabilityFinalChains(p,e.Request.LAN,nextSlot)
 	if err!=nil { return zero,nil,err }
 	id:=e.Request.Binding
@@ -210,4 +213,27 @@ func prepareCapabilityCommit(raw []byte,profile,slot string,prior map[string]dec
 		Ledger:kernelrules.Ledger{IPv4:l.IPv4,IPv6:l.IPv6},Chains:chains,Decisions:states}
 	if err=r.Validate();err!=nil { return zero,nil,err }
 	return r,raw,nil
+}
+
+// PrepareCapabilityStateOnly reconstructs a proposed schema-2 successor
+// from the exact committed record and canonical no-policy-change envelope.
+// It cannot migrate schema 1, change the active slot, or write any file.
+func PrepareCapabilityStateOnly(r CapabilityRecord,raw []byte)(CapabilityRecord,error){
+	var zero CapabilityRecord
+	d,err:=CapabilityRecordDigest(r);if err!=nil{return zero,err}
+	e,err:=DecodeCapabilityTransition(raw);if err!=nil{return zero,err}
+	id:=e.Request.Binding
+	if id.BeforeDigest!=d||id.BootID!=r.BootID||id.IntentFingerprint!=r.IntentFingerprint||
+		id.ProfileFingerprint!=r.ProfileFingerprint||id.LastSampleUnix!=r.LastSampleUnix||
+		id.PreparedUnix<r.CommittedUnix||!reflect.DeepEqual(e.Request.Before,r.Input)||
+		!reflect.DeepEqual(e.Request.LAN,r.LAN)||!reflect.DeepEqual(e.Request.Prior,r.Ledger){
+		return zero,fmt.Errorf("state-only envelope differs from exact prior")
+	}
+	next,_,err:=prepareCapabilityCommit(raw,r.Profile,r.Slot,r.Decisions,true)
+	if err!=nil{return zero,err}
+	if !reflect.DeepEqual(next.Input,r.Input)||!reflect.DeepEqual(next.Ledger,r.Ledger)||
+		!reflect.DeepEqual(next.Chains,r.Chains)||next.Slot!=r.Slot||!reflect.DeepEqual(next.LAN,r.LAN){
+		return zero,fmt.Errorf("state-only successor changed committed policy")
+	}
+	return next,nil
 }

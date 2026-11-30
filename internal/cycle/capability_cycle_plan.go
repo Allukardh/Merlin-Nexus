@@ -31,6 +31,7 @@ type capabilityCyclePlan struct{
 	Ranking []decision.Path
 	Selection routing.CapabilitySelection
 	Envelope []byte
+	StateOnlyAfter []byte
 	// Proposed, not committed. Do not advance history or counters on
 	// preparation alone. Persistence must bind the actual successor.
 	Recovery decision.WANRecoveryState
@@ -110,5 +111,17 @@ func prepareCapabilityCycleWindow(p config.AdaptiveProfile,policy decision.WANRe
 		Before:prior.input,After:selection.Desired,LAN:prior.lan,Prior:prior.ledger,Decisions:evaluated,
 	})
 	if e!=nil{return zero,e}
-	return capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery},nil
+	out:=capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery}
+	// Do not implicitly migrate an unchanged legacy record. Its existing
+	// state-only lifecycle remains separate until explicit migration.
+	if len(selection.Changes)==0{
+		var header struct{Schema int}
+		if e=json.Unmarshal(raw,&header);e!=nil{return zero,e}
+		if header.Schema==runtime.CapabilityRecordSchema{
+			r,e:=runtime.DecodeCapabilityRecord(raw);if e!=nil{return zero,e}
+			next,e:=runtime.PrepareCapabilityStateOnly(r,envelope);if e!=nil{return zero,e}
+			out.StateOnlyAfter,e=runtime.EncodeCapabilityRecord(next);if e!=nil{return zero,e}
+		}
+	}
+	return out,nil
 }

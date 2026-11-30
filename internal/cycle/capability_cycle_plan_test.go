@@ -32,7 +32,9 @@ func TestCapabilityCyclePlanBindsExactCommittedPolicy(t *testing.T){
 		if e!=nil{t.Fatal(e)}
 		prior,e:=decodeCapabilityCyclePrior(raw);if e!=nil{t.Fatal(e)}
 		if env.Request.Binding.BeforeDigest!=prior.digest||env.Request.Binding.LastSampleUnix!=prior.sample||got.Assessment.Candidate!=decision.WANIPv4Candidate{t.Fatal(got,env.Request.Binding)}
-		want:="guarded_change";if contained{want="no_policy_change"}
+		want:="guarded_change";if contained{want="no_policy_change"
+			r,e:=runtime.DecodeCapabilityRecord(got.StateOnlyAfter);if e!=nil||r.LastSampleUnix!=210||r.CommittedUnix!=220||r.Slot!="B"{t.Fatal(r,e)}
+		}else if got.StateOnlyAfter!=nil{t.Fatal("guarded change has state-only successor")}
 		if env.Preview.Action!=want||len(got.Selection.Desired.Devices)!=2||got.Selection.Desired.Devices[0].IPv6!=routing.IPv6Contain||got.Selection.Desired.Devices[1].Destination!="wgc2"{t.Fatal(env.Preview.Action,got.Selection)}
 		// A mismatched sample/record identity cannot produce an envelope.
 		for _,name:=range []string{"boot","intent","replay","noncanonical","base"}{
