@@ -7,6 +7,9 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
+	"sync"
+	"sync/atomic"
 )
 
 type stagingGuardFake struct {
@@ -15,6 +18,7 @@ type stagingGuardFake struct {
 	stage pilotGuardStage
 	ops []pilotGuardStage
 	verify func() error
+	onRead func()
 	onChange func(pilotGuardStage) (bool,error)
 }
 func (f *stagingGuardFake) verifyGuardStageScope(ctx context.Context,s pilotEgressScope) error {
@@ -24,6 +28,7 @@ func (f *stagingGuardFake) verifyGuardStageScope(ctx context.Context,s pilotEgre
 }
 func (f *stagingGuardFake) readGuardStage(ctx context.Context)(pilotGuardStageSnapshot,error){
 	p,e:=capturePilotFirewall(ctx,f.r)
+	if f.onRead != nil { f.onRead() }
 	return pilotGuardStageSnapshot{p,f.r.reads["ip -6 rule show"],f.r.reads["cat /proc/sys/kernel/random/boot_id"],f.r.reads["ip -6 addr show dev wgc1"]},e
 }
 func (f *stagingGuardFake) changeGuardStage(_ context.Context,p pilotGuardStagePlan,next pilotGuardStage) error {
@@ -112,7 +117,12 @@ func TestStagePilotGuardUncertainJournal(t *testing.T){
 			n:=0;if phase==guardOwned{n=3}
 			if len(f.ops)!=n{t.Fatal(phase,persist,f.ops)}
 			r,e:=j.loadGuard()
-			if phase==guardAdding&&!persist{if e==nil{t.Fatal("legacy replaced")};continue}
+			if phase==guardAdding&&!persist{
+				if e==nil{t.Fatal("legacy replaced")}
+				copied:=p
+				if e:=stagePilotGuard(context.Background(),copied,baseline,j,f);e==nil||len(f.ops)!=0{t.Fatal("retried unpersisted intent",e)}
+				continue
+			}
 			want:=p.intent
 			if phase==guardOwned&&persist{want.phase=guardOwned}
 			if e!=nil||r==nil||*r!=want{t.Fatal(r,e,want)}
@@ -144,4 +154,62 @@ func TestStagePilotGuardRefusesPolicyDrift(t *testing.T){
 			if n==1{r,e:=j.loadGuard();if e!=nil||r==nil||*r!=p.intent{t.Fatal(r,e)}}
 		})
 	}
+}
+
+func TestStagePilotGuardOneShotConcurrentCopies(t *testing.T) {
+	j,p,baseline,f:=stagingGuardFixture(t)
+	var calls atomic.Int32
+	f.verify=func()error{calls.Add(1);return errRuleOwnership}
+	var wg sync.WaitGroup
+	for i:=0;i<16;i++{
+		copyOfPlan:=p
+		wg.Add(1)
+		go func(){
+			defer wg.Done()
+			if e:=stagePilotGuard(context.Background(),copyOfPlan,baseline,j,f);e==nil{t.Error("accepted failed proof")}
+		}()
+	}
+	wg.Wait()
+	if calls.Load()!=1||len(f.ops)!=0{t.Fatal(calls.Load(),f.ops)}
+}
+
+func TestStagePilotGuardTemporalAndJournalBoundaries(t *testing.T){
+	for _,kind:=range []string{"legacy_drift","intent_drift","slow_scope","slow_read","clock_reverse","late_cancel","slow_final_journal"}{
+		t.Run(kind,func(t *testing.T){
+			j,p,baseline,f:=stagingGuardFixture(t)
+			now:=time.Unix(100,0)
+			ctx,cancel:=context.WithCancel(context.Background());defer cancel()
+			reads:=0
+			wrapper:=&stagingGuardTimedJournal{guardJournalFile:j}
+			f.verify=func()error{
+				if kind=="slow_scope"{now=now.Add(MaxEnvironmentAge+time.Second)}
+				return nil
+			}
+			f.onRead=func(){
+				reads++
+				switch kind{
+				case "legacy_drift":
+					if reads==1{if e:=j.write("changed legacy");e!=nil{t.Fatal(e)}}
+				case "intent_drift":
+					if reads==2{if e:=j.write("changed intent");e!=nil{t.Fatal(e)}}
+				case "slow_read":now=now.Add(MaxEnvironmentAge+time.Second)
+				case "clock_reverse":now=now.Add(-time.Second)
+				case "late_cancel":cancel()
+				case "slow_final_journal":
+					if reads==2{wrapper.afterGuardLoad=func(){now=now.Add(MaxEnvironmentAge+time.Second)}}
+				}
+			}
+			if e:=stagePilotGuardWithClock(ctx,p,baseline,wrapper,f,func()time.Time{return now});e==nil||len(f.ops)!=0{t.Fatal(kind,e,f.ops)}
+		})
+	}
+}
+
+type stagingGuardTimedJournal struct {
+	guardJournalFile
+	afterGuardLoad func()
+}
+func (j *stagingGuardTimedJournal) loadGuard()(*guardJournalRecord,error){
+	r,e:=j.guardJournalFile.loadGuard()
+	if j.afterGuardLoad!=nil{j.afterGuardLoad()}
+	return r,e
 }

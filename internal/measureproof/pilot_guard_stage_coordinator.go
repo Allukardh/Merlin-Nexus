@@ -3,6 +3,7 @@ package measureproof
 import (
 	"context"
 	"strings"
+	"time"
 )
 
 // Raw observations supplied by a future trusted port. No expected policy
@@ -43,6 +44,7 @@ func derivePilotGuardStagePolicy(p pilotGuardStagePlan, s pilotGuardStageSnapsho
 }
 
 type pilotGuardStageJournal interface {
+	load() (*pilotRecord, error)
 	loadGuard() (*guardJournalRecord, error)
 	replaceGuard(*guardJournalRecord, guardJournalRecord) error
 }
@@ -65,29 +67,50 @@ type pilotGuardStagingPort interface {
 // A successful result records structural ownership only, never admission,
 // wire egress or recovery authority. Never retry after any error.
 func stagePilotGuard(ctx context.Context, p pilotGuardStagePlan, expectedPolicy [32]byte, j pilotGuardStageJournal, port pilotGuardStagingPort) error {
-	if ctx.Err() != nil || j == nil || port == nil || !p.valid() ||
+	return stagePilotGuardWithClock(ctx, p, expectedPolicy, j, port, time.Now)
+}
+
+func stagePilotGuardWithClock(ctx context.Context, p pilotGuardStagePlan, expectedPolicy [32]byte, j pilotGuardStageJournal, port pilotGuardStagingPort, clock func() time.Time) error {
+	if !p.valid() || !p.attempt.CompareAndSwap(false, true) {
+		return errRuleOwnership
+	}
+	// Consume even on preflight failure. A copied plan cannot retry an
+	// uncertain initial write that left the legacy record on disk.
+	if ctx.Err() != nil || j == nil || port == nil || clock == nil ||
 		expectedPolicy == ([32]byte{}) {
 		return errRuleOwnership
 	}
+	sameRecord := func(record *guardJournalRecord) bool {
+		if record == nil {
+			want := pilotRecord{p.intent.scope.boot, p.intent.scope.baseline, pilotLookupOwned}
+			got, e := j.load()
+			return e == nil && got != nil && *got == want
+		}
+		got, e := j.loadGuard()
+		return e == nil && got != nil && *got == *record
+	}
 	observe := func(want pilotGuardStage, record *guardJournalRecord) bool {
-		if ctx.Err() != nil {
-			return false
+		start := clock()
+		last := start
+		current := func() bool {
+			now := clock()
+			ok := !start.IsZero() && !now.Before(last) && now.Sub(start) <= MaxEnvironmentAge && ctx.Err() == nil
+			last = now
+			return ok
 		}
-		if record != nil {
-			got, e := j.loadGuard()
-			if e != nil || got == nil || *got != *record {
-				return false
-			}
-		}
-		if port.verifyGuardStageScope(ctx, p.intent.scope) != nil || ctx.Err() != nil {
+		if !current() || !sameRecord(record) || !current() ||
+			port.verifyGuardStageScope(ctx, p.intent.scope) != nil || !current() {
 			return false
 		}
 		s, e := port.readGuardStage(ctx)
-		if e != nil || ctx.Err() != nil {
+		if e != nil || !current() {
 			return false
 		}
 		state, evidence, e := derivePilotGuardStagePolicy(p, s)
-		return e == nil && state == want && evidence.baseline == expectedPolicy && ctx.Err() == nil
+		// The exact record must still be present after the potentially
+		// slow proof. Bound the entire observation, including this read.
+		return e == nil && state == want && evidence.baseline == expectedPolicy &&
+			current() && sameRecord(record) && current()
 	}
 	// The concrete V3 journal only replaces the exact legacy lookup-owned
 	// record; a previously persisted V3 intent cannot start again.

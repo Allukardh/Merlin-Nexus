@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/netip"
 	"strings"
+	"sync/atomic"
 )
 
 // A stage plan is process-local expected listing data, not a mutation
@@ -16,6 +17,9 @@ type pilotGuardStagePlan struct {
 	intent guardJournalRecord
 	filter [32]byte
 	chain, jump string
+	// Copies share the same process-local one-shot latch. This is not a
+	// durable marker and cannot authorize a new attempt after restart.
+	attempt *atomic.Bool
 }
 
 type pilotGuardStage uint8
@@ -35,7 +39,7 @@ func pilotStageJump(scope pilotEgressScope, chain string) string {
 }
 
 func (p pilotGuardStagePlan) valid() bool {
-	if !p.intent.valid() || p.intent.phase != guardAdding || p.intent.position != 1 ||
+	if p.attempt == nil || !p.intent.valid() || p.intent.phase != guardAdding || p.intent.position != 1 ||
 		p.filter == ([32]byte{}) || !validPilotGuardChainName(p.chain) ||
 		p.jump != pilotStageJump(p.intent.scope, p.chain) {
 		return false
@@ -76,7 +80,7 @@ func preparePilotGuardStageWith(scope pilotEgressScope, raw string, entropy io.R
 			rule: pilotGuardDigest("nexus-pilot-guard-chain-rule-v1", jump, "-A "+chain+" -j DROP"),
 			token: pilotGuardDigest("nexus-pilot-guard-chain-token-v1", chain),
 		},
-		filter: g.filter, chain: chain, jump: jump,
+		filter: g.filter, chain: chain, jump: jump, attempt: &atomic.Bool{},
 	}
 	if !p.valid() {
 		return zero, errRuleOwnership
