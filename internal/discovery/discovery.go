@@ -155,6 +155,33 @@ func latestHandshake(raw string) (int64, bool) {
 // Read is inspection only. Successful table discovery is not proof of
 // end-to-end connectivity; a missing/ambiguous observation is not an outage.
 func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader, now int64) Snapshot {
+	return read(ctx,runner,files,now,false)
+}
+
+// ReadWithoutRequiredWAN6 is limited to a caller that has independently
+// selected a policy with no forwarded WAN IPv6. It still reads the actual
+// IPv6 main table and reports its coverage honestly. A successful read
+// with no default or split-default row is distinct from failed or
+// ambiguous discovery. This is structural discovery, never containment
+// proof or automatic permission to choose a degraded policy.
+func ReadWithoutRequiredWAN6(ctx context.Context,runner systemio.Runner,files systemio.FileReader,now int64) Snapshot {
+	return read(ctx,runner,files,now,true)
+}
+
+func noIPv6DefaultRows(raw string)bool{
+	for _,line:=range strings.Split(raw,"\n"){
+		fields:=strings.Fields(line)
+		if len(fields)==0{continue}
+		// Reject explicit default/split-default tokens even on unusual
+		// route rows (e.g. unreachable/blackhole or multipath).
+		for _,v:=range fields{
+			switch v{case "default","::/0","::/1","8000::/1":return false}
+		}
+	}
+	return true
+}
+
+func read(ctx context.Context,runner systemio.Runner,files systemio.FileReader,now int64,optionalWAN6 bool) Snapshot {
 	s := Snapshot{ObservedAt: now}
 	var err error
 	s.Inventory, s.IntentFingerprint, err = readInventory(ctx, runner, files)
@@ -176,7 +203,7 @@ func Read(ctx context.Context, runner systemio.Runner, files systemio.FileReader
 		raw, ok := read(family+" main routes", "ip", family, "route", "show", "table", "main")
 		r := Routes{ReadOK: ok, Raw: raw, Interface: wanInterface(raw)}
 		r.Coverage = ok && coverage(raw, r.Interface, family)
-		if !r.Coverage { s.Issues = append(s.Issues, family+" WAN default missing or ambiguous") }
+		if !r.Coverage && !(optionalWAN6 && family=="-6" && ok && noIPv6DefaultRows(raw)) { s.Issues = append(s.Issues, family+" WAN default missing or ambiguous") }
 		if family == "-4" { s.WAN4 = r } else { s.WAN6 = r }
 	}
 	ifaces, ok := read("WireGuard interfaces", "wg", "show", "interfaces")

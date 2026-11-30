@@ -59,3 +59,35 @@ func TestInvalidIntentAndMissingCommandsNeverClaimComplete(t *testing.T) {
 		t.Fatalf("snapshot=%+v", s)
 	}
 }
+
+func TestReadWithoutRequiredWAN6KeepsLegacyStrictAndCoverageHonest(t *testing.T){
+	for _,tc:=range []struct{name,raw string;missing,complete,coverage bool}{
+		{"absent","2001:db8:1::/64 dev br0 proto kernel",false,true,false},
+		{"present","default dev ppp0",false,true,true},
+		{"ambiguous","default dev ppp0\ndefault dev eth0",false,false,false},
+		{"split","::/1 dev ppp0",false,false,false},
+		{"blackhole","blackhole default",false,false,false},
+		{"failed","",true,false,false},
+	}{
+		t.Run(tc.name,func(t *testing.T){
+			f:=&fakeFiles{raw:"<1>Notebook>192.0.2.10>>WGC1"}
+			r:=fakeRunner{
+				"nvram get dhcp_staticlist":"<02:00:00:00:00:10>192.0.2.10>Notebook",
+				"ip -4 rule show":"0: from all lookup local\n32766: from all lookup main",
+				"ip -6 rule show":"0: from all lookup local\n32766: from all lookup main",
+				"ip -4 route show table main":"default dev ppp0",
+				"wg show interfaces":"wgc1",
+				"wg show wgc1 latest-handshakes":"peer 123",
+				"ip -4 route show table wgc1":"default dev wgc1",
+				"ip -6 route show table wgc1":"default dev wgc1",
+			}
+			if !tc.missing{r["ip -6 route show table main"]=tc.raw}
+			legacy:=Read(context.Background(),r,f,150)
+			got:=ReadWithoutRequiredWAN6(context.Background(),r,f,150)
+			if legacy.ObservationComplete!=tc.coverage||got.ObservationComplete!=tc.complete||got.WAN6.Coverage!=tc.coverage||got.WAN6.ReadOK==tc.missing||got.ApplyEnabled{t.Fatalf("legacy %+v / capability %+v",legacy,got)}
+			if legacy.IntentFingerprint!=got.IntentFingerprint||got.WAN6.Raw!=tc.raw{t.Fatal("native evidence changed")}
+			delete(r,"ip -4 route show table main")
+			if ReadWithoutRequiredWAN6(context.Background(),r,f,150).ObservationComplete{t.Fatal("IPv4 failure waived")}
+		})
+	}
+}
