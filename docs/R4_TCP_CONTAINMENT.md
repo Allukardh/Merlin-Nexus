@@ -301,3 +301,52 @@ Operator opt-in required by execution, not an automatic consequence of diagnosti
   /bin/busybox rmdir "$work"
 )
 ```
+
+## G5-P6 physical result — PARTIAL PASS
+Actual RDM export read directly: capture_ready=1; ping_exit=124; outgoing exit0, 1 captured/1 received by filter/0 dropped; incoming exit124, 0 captured/0 received by filter/0 dropped. Both tcpdump instances listened on ppp0, LINUX_SLL (Linux cooked v1), snaplen64. Positive outgoing ICMPv6 matching observation; no reply observed within window; inbound capture remains inconclusive. No exact per-attempt ICMP ID correlation, no proof packet reached target or kernel/remote reason for timeout. Zero reported drops not proof of no loss elsewhere. Do not rerun same ICMP probe or treat timeout as tcpdump failure. Verified bounded timeouts in this scope. No raw packet, address of client, prompt or account data retained. G5-P5 remains retired, marked native admission closed. No new CI.
+
+## G5-P6B — WAN TCP positive control
+Distinct control for TCP handshake instead of repeating unanswered ICMP. One operator opt-in ordinary unmarked HTTPS HEAD request to fixed public Cloudflare endpoint via WAN ppp0 only, curl -q disables user config, no proxy, IPv6, explicit interface syntax if!ppp0, fixed local port 49387, fixed DNS resolution, no redirect or retries, normal TLS verification, discard response. Native curl existence/version not yet confirmed; verify exact path via BusyBox which, stop if unavailable/non-native; actual flag compatibility remains unverified. Documentation https://curl.se/docs/manpage.html and https://man7.org/linux/man-pages/man7/pcap-filter.7.html. Two independent tcpdump direction filters, exact target/local and remote ports, direct IPv6 TCP SYN and SYN-ACK only, snaplen80, one match each, no promiscuity, stdout discarded, no pcap. Bounded 20s plus 2s kill timeout; curl max7s and outer9s. Readiness not atomic, fixed port may already be in use, possible unrelated same tuple traffic, direct IPv6 header excludes extensions, no packet continuity or absence-of-leak proof. Positive handshake evidence requires both captures ready and one each with no reported drops; curl may fail later at TLS/HTTP and still give handshake evidence; if no match or unsupported option stop, do not retry. No native marked admission, WGC/production route or firewall mutation, installs or namespace fallback. No application content retained. This tests ordinary WAN only, not WGC or custom native observer. Return all status/stderr.
+
+```sh
+(
+  target=2606:4700:4700::1111
+  port=49387
+  curlbin=$(/bin/busybox which curl) || { echo 'p6b=curl_unavailable'; exit 1; }
+  case "$curlbin" in /bin/curl|/sbin/curl|/usr/bin/curl|/usr/sbin/curl) ;; *) echo 'p6b=native_curl_unverified'; exit 1 ;; esac
+  "$curlbin" -q --version || exit 1
+
+  umask 077
+  work=/tmp/nexus-g5p6b-$$
+  /bin/busybox mkdir "$work" || exit 1
+
+  /opt/libexec/timeout-coreutils -s INT -k 2 20 /opt/bin/tcpdump -p -nn -i ppp0 -Q out -s 80 -c 1 "ip6 and ip6[6] = 6 and dst host $target and tcp src port $port and tcp dst port 443 and (ip6[53] & 0x12 = 0x02)" >/dev/null 2>"$work/out" &
+  out=$!
+  /opt/libexec/timeout-coreutils -s INT -k 2 20 /opt/bin/tcpdump -p -nn -i ppp0 -Q in -s 80 -c 1 "ip6 and ip6[6] = 6 and src host $target and tcp src port 443 and tcp dst port $port and (ip6[53] & 0x12 = 0x12)" >/dev/null 2>"$work/in" &
+  inpid=$!
+
+  ready=0
+  for attempt in 1 2 3 4 5; do
+    if /bin/busybox grep -q 'listening on ppp0' "$work/out" && /bin/busybox grep -q 'listening on ppp0' "$work/in" && kill -0 "$out" 2>/dev/null && kill -0 "$inpid" 2>/dev/null; then
+      ready=1
+      break
+    fi
+    /bin/busybox sleep 1
+  done
+  printf 'capture_ready=%s\n' "$ready"
+  if [ "$ready" -eq 1 ]; then
+    /opt/libexec/timeout-coreutils -k 2 9 "$curlbin" -q -6 --http1.1 --noproxy '*' --interface 'if!ppp0' --local-port "$port" --resolve "one.one.one.one:443:[$target]" --connect-timeout 4 --max-time 7 -sS -I -o /dev/null https://one.one.one.one/
+    printf 'curl_exit=%s\n' "$?"
+  else
+    echo 'curl=not_run'
+  fi
+  wait "$out"
+  printf 'out_exit=%s\n' "$?"
+  /bin/busybox cat "$work/out"
+  wait "$inpid"
+  printf 'in_exit=%s\n' "$?"
+  /bin/busybox cat "$work/in"
+  /bin/busybox rm "$work/out" "$work/in"
+  /bin/busybox rmdir "$work"
+)
+```
