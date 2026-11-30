@@ -16,6 +16,9 @@ import (
 func capabilityReaderFixture(t *testing.T,j control.CapabilityJournal,after bool) (CapabilityRecoveryReader,string,runtime.CapabilityRecoveryObservation) {
 	t.Helper()
 	dir:=t.TempDir()
+	// Match the private operational store contract independent of the
+	// testing package directory mode and runner umask.
+	if err:=os.Chmod(dir,0700);err!=nil{t.Fatal(err)}
 	r:=CapabilityRecoveryReader{Controller:control.Controller{LockPath:filepath.Join(dir,"lock"),Journal:control.Store{Path:filepath.Join(dir,"transaction.json")}},
 		Committed:runtime.Store{Path:filepath.Join(dir,"committed.json")}}
 	raw,err:=control.EncodeCapabilityJournal(j)

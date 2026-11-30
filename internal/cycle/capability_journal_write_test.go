@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"errors"
+	"strings"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"github.com/Allukardh/Merlin-Nexus/internal/runlock"
@@ -66,6 +68,15 @@ func TestCapabilityJournalFileRefusesInvalidOrAmbiguousState(t *testing.T){
 			before,readErr:=os.ReadFile(path)
 			got,err:=advanceCapabilityJournalFile(ctx,r.Controller,d,s,now)
 			if err==nil||!reflect.DeepEqual(got,control.CapabilityJournal{}){t.Fatalf("invalid accepted %+v / %v",got,err)}
+			// Distinguish key negative cases from unrelated setup failures.
+			switch name{
+			case "busy":if !errors.Is(err,runlock.ErrBusy){t.Fatalf("expected busy, got %v",err)}
+			case "canceled":if !errors.Is(err,context.Canceled){t.Fatalf("expected cancellation, got %v",err)}
+			case "public_parent":if !strings.Contains(err.Error(),"parent not private"){t.Fatalf("expected private parent rejection, got %v",err)}
+			case "lock_alias":if !strings.Contains(err.Error(),"aliases control lock"){t.Fatalf("expected lock alias rejection, got %v",err)}
+			case "stale","time":if !strings.Contains(err.Error(),"stale journal identity or timestamp"){t.Fatalf("expected identity/time rejection, got %v",err)}
+			case "phase":if !strings.Contains(err.Error(),"invalid capability phase edge"){t.Fatalf("expected phase rejection, got %v",err)}
+			}
 			after,e:=os.ReadFile(path)
 			if name=="absent"{if !os.IsNotExist(e){t.Fatal("journal recreated")};return}
 			if readErr!=nil||e!=nil||!bytes.Equal(before,after){t.Fatal("rejected write changed evidence",readErr,e)}

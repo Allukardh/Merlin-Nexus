@@ -97,7 +97,11 @@ func TestCapabilitySimUnchangedVPNAtEverySwitchMutation(t *testing.T){
 	down:=capabilityJournalFixtureScope(t,true)
 	up:=capabilitySimSuccessor(t,down,func(in *routing.CapabilityInput){in.Devices[0].IPv6=routing.IPv6Forward;in.WAN6="ppp0"})
 	join:=capabilitySimSuccessor(t,down,func(in *routing.CapabilityInput){in.Devices[0].Destination="wgc2";in.Devices[0].IPv6=routing.IPv6Forward})
-	leave:=capabilitySimSuccessor(t,join,func(in *routing.CapabilityInput){in.Devices[0].Destination="wan";in.Devices[0].IPv6=routing.IPv6Contain})
+	// An all-VPN committed record intentionally omits unused WAN
+	// interfaces. Reintroduce the observed fixture's explicit WAN4.
+	joined,err:=runtime.DecodeCapabilityRecord(join.After)
+	if err!=nil||joined.Input.WAN4!=""{t.Fatal("expected canonical all-VPN state",err)}
+	leave:=capabilitySimSuccessor(t,join,func(in *routing.CapabilityInput){in.Devices[0].Destination="wan";in.Devices[0].IPv6=routing.IPv6Contain;in.WAN4="ppp0"})
 	for _,tc:=range []struct{name string;j control.CapabilityJournal}{{"degrade",down},{"restore",up},{"join_shared_mark",join},{"leave_shared_mark",leave}}{
 		t.Run(tc.name,func(t *testing.T){
 			j:=capabilityAdvancePhase(t,capabilityAdvanceGuarded(t,tc.j),"capability_apply")
