@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Projection 126c5c05 and mixed firewall 9d00c7e5 CI SUCCESS. Capability transition envelope df943f20 CI 46413029124 pending. No integrated degraded mode. Native IPv6 gate OPEN/deferred, marked admission and production closed.
+CI optimization STABLE. Capability transition df943f20 CI SUCCESS. PREPARED recovery sequencing contract. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
 
 ## Closed offline stage
 
@@ -535,3 +535,7 @@ Verified projection 126c5c05 CI 46411328574 SUCCESS, artifact 15374241895 SHA256
 
 ## CANDIDATE — capability transition envelope (2026-11-30)
 Published and verified `work/wan-capability-transaction` exact `df943f20523909dfbf3d0011b193392f478928b5`, parent 9d00c7e5. CI [46413029124](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46413029124) queued at initial check. Three files: internal/runtime/capability_transition.go/test, docs/WAN_DEGRADED_RECOVERY.md. Pure BuildCapabilityTransition derives all before/after components, exact prior/desired rule ledgers and firewall previews, validates affected scope agreement, stable inventory, syntactically bound boot/intent/profile/before digest and strictly increasing sample time. Equal rule ledger is not no-op when individual capability changes. Experimental versioned JSON envelope reconstructs derived fields on decode and rejects noncanonical bytes, invalid schema and tampering; no authentication or live freshness/ownership proof, no actual committed schema or journal changes. Legacy runtime Store refusal/non-overwrite tested. Four new test entrypoints. No local tests (prior clone DNS limitation not retried). First next action verify exact CI and artifact; then define ordered guard/stage/persist/recovery contract and compatibility of actual shared journal, not a second live store. Physical containment, independent egress/client proof, native admission and unmanaged scope remain open. No router action.
+
+
+## PREPARED — capability recovery sequencing contract (2026-11-30)
+Verified df943f20523909dfbf3d0011b193392f478928b5 on work/wan-capability-transaction, CI 46413029124 SUCCESS 12/12; artifact 15374992912 nonexpired metadata SHA256 08bb3da6bb33740488e701ffea76e2578f649102a87d9a3d5c03d31661f319a4 (archive not downloaded). Main base 25282ca67fce80f856fcc9421f2a0e219178d3d7. Operator '.' continues offline. Next review existing forward/rollback receipts and implement pure recovery assessment contract bound to exact canonical capability transition envelope, distinguish pre-persist/after-persist and guard status, reject ambiguous observations and avoid authorizing native actions. No new operational journal or driver. Test interruptions, equal ledger vs policy mismatch, ambiguous persistence, guard uncertainty and replay/scope. Native admission closed, no router action. Publish candidate and exact CI.
