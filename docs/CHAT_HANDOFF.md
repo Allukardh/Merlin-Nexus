@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Containment 46e08b18 CI SUCCESS. Capability projection/ledger 126c5c05 and cumulative mixed firewall 9d00c7e5 CI 46411328574/46411661096 in progress. No integrated degraded mode. Native IPv6 gate OPEN/deferred, marked admission and production closed.
+CI optimization STABLE. Projection 126c5c05 and mixed firewall 9d00c7e5 CI SUCCESS. PREPARED capability transaction/persistence contract. Native IPv6 gate OPEN/deferred, marked admission and production closed.
 
 ## Closed offline stage
 
@@ -527,3 +527,7 @@ Published and verified work/wan-capability-projection `126c5c051bb64e69cd7ef67ed
 
 ## CANDIDATE — mixed capability firewall composition (2026-11-30)
 Published and verified `work/wan-capability-firewall` exact `9d00c7e508d7e2db9c8845ce4b1b75c379839c3c`, parent 126c5c05. CI [46411661096](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46411661096) and prior CI 46411328574 both in progress at last read; no promotion, cancellation or duplicate dispatch. Five files: internal/firewall/plan.go (shared pure composer, legacy behavior unchanged by design), containment.go (shared prefix validation), capability_preview.go/test, docs/WAN_DEGRADED_RECOVERY.md. Rule body preview from same canonical projection as desired ledger; all managed IPv4 covered, routed IPv6 retains mark and egress guard, contained IPv6 has no mark and drops all remaining forwarded traffic after local exceptions. Both transition directions use full external IPv6 temporary guard for affected identities if either side contained; no-op and unaffected VPN preserved. Stable inventory/base required. Three new test entrypoints, legacy dual-stack parity and refusal matrix. Preview is not executable Chain/Plan, no live apply or ownership receipt. No local tests executed; prior clone DNS limitation not retried. Next verify both CI conclusions/artifacts; then review capability-aware transaction/persistence and recovery contract, including version compatibility, exact attachment ordering, postconditions, rollback and no-op paths. Inbound/established traffic, offload, physical proof, unmanaged scope and native admission still open. No operator action.
+
+
+## PREPARED — capability transaction and persistence contract (2026-11-30)
+Verified projection 126c5c05 CI 46411328574 SUCCESS, artifact 15374241895 SHA256 b277bb1b70a7a3b549f083121ea8c2acdff6ce671681145ad4f6c9f8b2dda727; cumulative firewall 9d00c7e508d7e2db9c8845ce4b1b75c379839c3c CI 46411661096 SUCCESS, artifact 15375651309 SHA256 944547ee1d4a10542fa8f6930190071dd71dcb2edb424eee479a905f596f0715. Both nonexpired metadata, archives not downloaded. Main base e277136d45c672e76f7ef690d6679fb68e1a0113. Operator '.' continues offline. Next examine existing runtime/control journal and transaction lifecycle, implement isolated canonical capability transition record with exact before/after identity, desired ledger/firewall and explicit schema/version refusal; test no-op, same-WAN changes, tamper and restart compatibility. Avoid introducing a second live journal or bypassing existing native interlocks. No native writes or production admission. Candidate and CI, then next integration review.
