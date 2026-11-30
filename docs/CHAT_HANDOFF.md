@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Record 9ac52316 and journal compatibility ca2e7857 CI SUCCESS. Shared capability journal eaf32867 CI 46419872896 pending; read-only, no native admission. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
+CI optimization STABLE. Record and journal compatibility ca2e7857 CI SUCCESS. Capability journal eaf32867 CI FAIL (unused import); corrected 92c2a890 CI 46420246283 pending. PREPARED receipt advancement; no native admission or production.
 
 ## Closed offline stage
 
@@ -571,3 +571,7 @@ Verified capability record 9ac523162fbe673852f039f92fcf3481e2598f52 CI 464180956
 
 ## CANDIDATE — shared journal schema-2 capability payload (2026-11-30)
 Published and verified `work/wan-capability-journal` exact `eaf328677c94ff2c34c678aa8a27b090baf1d04d`, parent ca2e7857. CI [46419872896](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46419872896) queued at first read. Four files: internal/control/capability_journal.go, internal/cycle/capability_journal.go/test, docs/WAN_DEGRADED_RECOVERY.md. Shared Store.Path has explicit schema-2 read-only LoadCapability, strict bounded canonical codec, exact prior/desired/envelope digests and named policy specs, exclusive phases, ordered stage/guard/release receipts. Legacy Load/Save/clear refuse new format. cycle adapter independently regenerates immutable payload from exact canonical legacy or capability prior, detects rehashed inconsistencies, validates phase timestamp floor. Three test groups cover both loss/recovery, receipt matrix, tampering and shared path refusal. No schema-2 writer, no controller admission, no new path. No local tests executed; prior DNS limitation not retried. Next verify exact CI/artifact, then connect typed committed/journal observation to existing shared lock and recovery assessment; implement actual allowed phase/receipt advancement and simulated executor with fault injection before native admission. Structural receipt declarations not live evidence, cannot authorize writes or release. Physical independent containment/egress/delegated-client acceptance still open. No operator action.
+
+
+## CORRECTED / PREPARED — capability journal build and receipt advancement (2026-11-30)
+Exact eaf32867 CI 46419872896 FAILED normal, non-cycle race and discovery; all three logs identify only unused firewall import in internal/control/capability_journal.go:11. Shards and verify skipped, no artifact, behavioral tests unverified. Removed import only plus docs in `92c2a890ce76c214b2c3fa82bfaa085f62d2f556` on work/wan-capability-journal; branch verified, CI [46420246283](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46420246283) in progress. Prior ca2e7857 remains green. Continue independent cumulative offline phase/receipt advancement contract while CI runs: exact observed fingerprint, immutable payload, one ordered receipt or allowed phase step, no skip/rewrite, no native writes. Validate typed reconstruction before and after. No approval or admission claim. No local tests (prior DNS limitation not retried); no router action.
