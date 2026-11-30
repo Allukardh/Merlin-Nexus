@@ -112,7 +112,9 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 			}
 		}
 		observed[c.Name]=o
-		if c.Table=="mangle"&&o.Complete{markOwned[c.Name]=true}
+		// The only permitted incomplete mangle object is an exact detached
+		// shrinking prefix with a historical started cleanup receipt.
+		if c.Table=="mangle"&&(o.Complete||o.Exists&&cleanup[c.Name]=="started"){markOwned[c.Name]=true}
 	}
 	if len(preflight.MarkConflicts(first[4],markOwned))!=0{return zero,fmt.Errorf("native mark collision")}
 	guard:=func(c firewall.Chain)(runtime.CapabilityGuardState,error){

@@ -58,7 +58,7 @@ func TestCapabilityIntegratedAuditBeforeAndAfter(t *testing.T){
 	}
 }
 func TestCapabilityIntegratedAuditRefusesMissingOrChangedEvidence(t *testing.T){
-	for _,name:=range []string{"scope","path","containment","identity","stale","route","digest","side","kernel_drift","route_drift","callback_error","canceled"}{
+	for _,name:=range []string{"scope","path","containment","identity","stale","route","digest","side","kernel_drift","native_drift","route_drift","callback_error","canceled"}{
 		t.Run(name,func(t *testing.T){
 			j:=capabilityAdvanceGuarded(t,capabilityJournalFixture(t))
 			for _,phase:=range []string{"capability_apply","capability_verify","capability_persist"}{j=capabilityAdvancePhase(t,j,phase)}
@@ -80,6 +80,7 @@ func TestCapabilityIntegratedAuditRefusesMissingOrChangedEvidence(t *testing.T){
 			got,err:=r.ObserveIntegrated(ctx,d,f,"1.1.1.1","",func(_ context.Context,_,_ string)(CapabilityIndependentEvidence,error){
 				switch name{
 				case "kernel_drift":f.raw[2]+="-N NXUNKNOWN\n"
+				case "native_drift":f.raw[2]+="-A FORWARD -j DROP\n"
 				case "route_drift":f.wrongRoute=true
 				case "callback_error":return v,fmt.Errorf("independent evidence unavailable")
 				}

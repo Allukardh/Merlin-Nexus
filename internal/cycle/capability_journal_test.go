@@ -21,10 +21,25 @@ import (
 
 func capabilityJournalFixture(t *testing.T) control.CapabilityJournal {
 	t.Helper()
+	return capabilityJournalFixtureScope(t,false)
+}
+func capabilityJournalFixtureScope(t *testing.T,mixed bool) control.CapabilityJournal {
+	t.Helper()
 	ip,mac:="192.0.2.10","02:00:00:00:00:10"
-	p,err:=routing.Project(routing.Plan{Devices:[]routing.DevicePlan{
+	devices:=[]routing.DevicePlan{
 		{IP:ip,MAC:mac,Base:"wgc1",IPv4Target:"wan",IPv6Target:"wan",Decision:decision.AdaptiveResult{Destination:"wan",Verified:true}},
-	}},"ppp0","ppp0")
+	}
+	preferred:=map[string]string{ip:"wgc1"}
+	assignments:=[]routing.Assignment{{IP:ip,MAC:mac,Destination:"wan"}}
+	decisions:=map[string]decision.AdaptiveState{ip:{}}
+	if mixed{
+		ip2,mac2:="192.0.2.11","02:00:00:00:00:11"
+		devices=append(devices,routing.DevicePlan{IP:ip2,MAC:mac2,Base:"wgc2",IPv4Target:"wgc2",IPv6Target:"wgc2",Decision:decision.AdaptiveResult{Destination:"wgc2",Verified:true}})
+		preferred[ip2]="wgc2"
+		assignments=append(assignments,routing.Assignment{IP:ip2,MAC:mac2,Destination:"wgc2"})
+		decisions[ip2]=decision.AdaptiveState{}
+	}
+	p,err:=routing.Project(routing.Plan{Devices:devices},"ppp0","ppp0")
 	if err!=nil { t.Fatal(err) }
 	l,err:=kernelrules.Build(p,kernelrules.Ledger{})
 	if err!=nil { t.Fatal(err) }
@@ -33,9 +48,9 @@ func capabilityJournalFixture(t *testing.T) control.CapabilityJournal {
 	if err!=nil { t.Fatal(err) }
 	old:=runtime.Record{Schema:runtime.Schema,BootID:"12345678-1234-1234-1234-123456789abc",
 		IntentFingerprint:strings.Repeat("a",64),Profile:"balanced",ProfileFingerprint:strings.Repeat("b",64),
-		CommittedUnix:100,LastSampleUnix:90,Preferred:map[string]string{ip:"wgc1"},Projection:p,LAN:lan,
-		Kernel:kernelbackend.State{Slot:"A",Ledger:l,Chains:fw.Final,Assignments:[]routing.Assignment{{IP:ip,MAC:mac,Destination:"wan"}}},
-		Decisions:map[string]decision.AdaptiveState{ip:{}}}
+		CommittedUnix:100,LastSampleUnix:90,Preferred:preferred,Projection:p,LAN:lan,
+		Kernel:kernelbackend.State{Slot:"A",Ledger:l,Chains:fw.Final,Assignments:assignments},
+		Decisions:decisions}
 	in,err:=runtime.LegacyCapabilityInput(old)
 	if err!=nil { t.Fatal(err) }
 	in.Devices[0].IPv6=routing.IPv6Contain

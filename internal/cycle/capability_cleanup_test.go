@@ -121,3 +121,24 @@ func TestCapabilityCleanupOrderedScopeAndPhase(t *testing.T){
 	j.Phase="capability_release_before"
 	if ValidateCapabilityJournal(j)==nil{t.Fatal("cleanup receipt outside cleanup accepted")}
 }
+
+func TestCapabilityCleanupMixedMarkPrefixRemainsOwned(t *testing.T){
+	j:=capabilityAdvanceGuarded(t,capabilityJournalFixtureScope(t,true))
+	for _,phase:=range []string{"capability_apply","capability_verify","capability_persist","capability_release_after"}{j=capabilityAdvancePhase(t,j,phase)}
+	for _,c:=range j.Firewall.After.Temporary{j=capabilityAdvancePair(t,j,"release",c.Name,"detached")}
+	j=capabilityAdvancePhase(t,j,"capability_cleanup_after")
+	f:=capabilityKernelFixture(j,true,false,false)
+	for _,c:=range j.Firewall.Before[:2]{
+		j=capabilityAdvance(t,j,CapabilityJournalStep{Kind:"cleanup",Name:c.Name,Status:"started"})
+		capabilityRemoveFixtureChain(f,c,false,0)
+		j=capabilityAdvance(t,j,CapabilityJournalStep{Kind:"cleanup",Name:c.Name,Status:"deleted"})
+	}
+	c:=j.Firewall.Before[2]
+	if len(c.Rules)<2{t.Fatal("fixture needs multiple mark rules")}
+	j=capabilityAdvance(t,j,CapabilityJournalStep{Kind:"cleanup",Name:c.Name,Status:"started"})
+	capabilityRemoveFixtureChain(f,c,true,1)
+	o,err:=InspectCapabilityKernel(context.Background(),f,j)
+	if err!=nil||len(o.Cleanup)!=5||o.Cleanup[2].PrefixLength!=1{t.Fatalf("exact mark prefix refused: %+v / %v",o,err)}
+	f.raw[4]+="-A PREROUTING -j MARK --set-xmark 0x10000/0xf0000\n"
+	if _,err=InspectCapabilityKernel(context.Background(),f,j);err==nil{t.Fatal("native mark collision accepted")}
+}
