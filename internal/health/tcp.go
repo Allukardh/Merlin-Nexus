@@ -2,6 +2,7 @@ package health
 
 import(
  "context"
+ "fmt"
  "net/netip"
  "time"
 
@@ -36,20 +37,41 @@ func tcpFamily(ctx context.Context,r systemio.Runner,d probe.TCPDialer,f *Family
 // where complete ICMP loss occurred and on paths with positive ICMP evidence
 // for comparison. All sockets close immediately; no payload, DNS or writes.
 func MeasureWithTCP(ctx context.Context,r systemio.Runner,d probe.TCPDialer,p config.AdaptiveProfile,s discovery.Snapshot,clock func()time.Time)(Result,error){
+ return measureWithTCP(ctx,r,d,p,s,clock,false)
+}
+
+// MeasureWANFamilies extends the same diagnostic collection to include
+// positive WAN TCP observations even when no ICMP loss triggered the
+// comparator pass. It sends at most one TCP attempt per target/family/path
+// in the existing collection. No independent egress or client proof,
+// automatic fallback or policy write follows from this diagnostic result.
+// Caller supplies a bounded context and an already observed snapshot.
+func MeasureWANFamilies(ctx context.Context,r systemio.Runner,d probe.TCPDialer,p config.AdaptiveProfile,s discovery.Snapshot,clock func()time.Time)(Result,error){
+ if ctx==nil||r==nil||d==nil||clock==nil{return Result{},fmt.Errorf("explicit WAN measurement adapters required")}
+ if e:=ctx.Err();e!=nil{return Result{},e}
+ return measureWithTCP(ctx,r,d,p,s,clock,true)
+}
+
+func measureWithTCP(ctx context.Context,r systemio.Runner,d probe.TCPDialer,p config.AdaptiveProfile,s discovery.Snapshot,clock func()time.Time,wanFamilies bool)(Result,error){
  out,e:=Measure(ctx,r,p,s,clock);if e!=nil||d==nil{return out,e}
  for _,v4:=range []bool{true,false}{
   needed:=false
   for _,v:=range out.Evidence{f:=v.IPv6;if v4{f=v.IPv4};needed=needed||f.AllICMPLost}
-  if !needed{continue}
+  if !needed&&!wanFamilies{continue}
   for i:=range out.Evidence{
    if e=ctx.Err();e!=nil{return out,e}
    f:=&out.Evidence[i].IPv6;if v4{f=&out.Evidence[i].IPv4}
-   if f.AllICMPLost||f.Metric.Health==decision.Up{tcpFamily(ctx,r,d,f,v4)}
+   // Reuse the corroboration pass: no second TCP loop for WAN.
+   // Missing route coverage stays unknown and sends no WAN probe.
+   wan:=s.WAN6;if v4{wan=s.WAN4}
+   explicitWAN:=wanFamilies&&out.Evidence[i].Name=="wan"&&wan.ReadOK&&wan.Coverage&&wan.Interface!=""&&f.Interface==wan.Interface
+   if explicitWAN||needed&&(f.AllICMPLost||f.Metric.Health==decision.Up){tcpFamily(ctx,r,d,f,v4)}
   }
  }
  if e=ctx.Err();e!=nil{return out,e}
  out.FinishedAt=clock().Unix()
  out.Note="preview only; optional bound TCP corroboration of ICMP loss; ranking requires fresh discovery recheck"
+ if wanFamilies{out.Note="diagnostic only; WAN family TCP observations plus loss corroboration; no independent client or egress proof"}
  return out,nil
 }
 func completeTCP(f FamilyEvidence,v4 bool,want probe.TCPStatus)bool{

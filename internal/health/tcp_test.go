@@ -70,3 +70,41 @@ func TestBoundTCPRejectsUntrustedInputWithoutDial(t *testing.T){
  }
  if v:=d.Connect(context.Background(),"wgc1",netip.MustParseAddrPort("127.0.0.1:443"),time.Second);v!=probe.TCPUnknown{t.Fatal(v)}
 }
+
+func TestWANFamilyMeasurementReusesCorroborationWithoutDuplicateTCP(t *testing.T){
+ p,e:=config.Adaptive("balanced");if e!=nil{t.Fatal(e)}
+ route:=func(n string)discovery.Routes{return discovery.Routes{Interface:n,ReadOK:true,Coverage:true,Raw:"default dev "+n}}
+ for _,tc:=range []struct{name string;vpn,missing6 bool;legacyCalls,newCalls int;v6 decision.Health}{
+  {"healthy",false,false,0,4,decision.Up},
+  {"loss_comparator",true,false,8,8,decision.Up},
+  {"missing_wan6",false,true,0,2,decision.Unknown},
+  {"missing_wan6_with_vpn_loss",true,true,6,6,decision.Unknown},
+ }{
+  t.Run(tc.name,func(t *testing.T){
+   s:=discovery.Snapshot{ObservedAt:100,ObservationComplete:true,IntentFingerprint:"fixture",WAN4:route("ppp0"),WAN6:route("ppp0")}
+   if tc.missing6{s.WAN6=discovery.Routes{ReadOK:true,Raw:"2001:db8:1::/64 dev br0 proto kernel"}}
+   if tc.vpn{s.Tunnels=[]discovery.Tunnel{{Name:"wgc1",HandshakeRead:true,HandshakeUnix:90,IPv4:route("wgc1"),IPv6:route("wgc1")}}}
+   clock:=func()time.Time{return time.Unix(110,0)}
+   legacy:=&tcpFixture{}
+   _,e:=MeasureWithTCP(context.Background(),pathFixture{},legacy,p,s,clock)
+   if e!=nil||legacy.calls!=tc.legacyCalls{t.Fatal("legacy changed",legacy.calls,e)}
+   d:=&tcpFixture{}
+   out,e:=MeasureWANFamilies(context.Background(),pathFixture{},d,p,s,clock)
+   if e!=nil||d.calls!=tc.newCalls||out.ApplyEnabled{t.Fatal("unexpected collection",d.calls,e)}
+   cur:=s;cur.ObservedAt=120
+   got,e:=FreshWANRouterTCP(p,Sample{Snapshot:s,Result:out},cur,120,0,300)
+   if e!=nil||got.IPv4!=decision.Up||got.IPv6!=tc.v6{t.Fatal(got,e)}
+   if tc.missing6&&len(out.Evidence[0].IPv6.TCP)!=0{t.Fatal("probed uncovered WAN IPv6")}
+  })
+ }
+}
+func TestWANFamilyMeasurementRefusesMissingAdaptersAndIncompleteDiscovery(t *testing.T){
+ p,s,_:=wanTCPFixture(t)
+ clock:=func()time.Time{return time.Unix(110,0)}
+ if _,e:=MeasureWANFamilies(context.Background(),pathFixture{},nil,p,s.Snapshot,clock);e==nil{t.Fatal("missing dialer accepted")}
+ d:=&tcpFixture{}
+ s.Snapshot.ObservationComplete=false
+ if _,e:=MeasureWANFamilies(context.Background(),pathFixture{},d,p,s.Snapshot,clock);e==nil||d.calls!=0{t.Fatal("incomplete discovery accepted",e,d.calls)}
+ ctx,cancel:=context.WithCancel(context.Background());cancel()
+ if _,e:=MeasureWANFamilies(ctx,pathFixture{},d,p,s.Snapshot,clock);e==nil||d.calls!=0{t.Fatal("canceled collection accepted",e)}
+}
