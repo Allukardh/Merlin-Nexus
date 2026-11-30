@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. Proposed record 9ac52316 and journal compatibility ca2e7857 CI SUCCESS. PREPARED shared journal capability payload. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
+CI optimization STABLE. Record 9ac52316 and journal compatibility ca2e7857 CI SUCCESS. Shared capability journal eaf32867 CI 46419872896 pending; read-only, no native admission. Native IPv6 gate OPEN/deferred; no integrated degraded mode or production.
 
 ## Closed offline stage
 
@@ -567,3 +567,7 @@ Published and verified `work/wan-journal-compatibility` exact `ca2e785782e6e27e0
 
 ## PREPARED — shared journal capability payload (2026-11-30)
 Verified capability record 9ac523162fbe673852f039f92fcf3481e2598f52 CI 46418095645 SUCCESS 12/12, artifact 15378232009 SHA256 bf19f63cda63eb9a465b405b5946bdde76349605aa5ed578225dc015ef985faa; cumulative journal compatibility ca2e785782e6e27e0beb1689ab1b7d72da5cfe55 CI 46418346425 SUCCESS 12/12, artifact 15378277192 SHA256 2ecc24898d828979592edd76d6fadf52c3ffd3069aadc82a9a344ae73c125a79. Both nonexpired metadata, archives not downloaded. Main base 4e7cfff50b4bca321d186c3fab428267dcf3afb4. Next implement shared journal schema-2 capability payload validation with exact prior/desired record and envelope digests, exclusive phases, ordered stage/guard receipts and explicit refusal of all legacy executor paths. Avoid import cycles and do not enable writer until typed runtime validation, actual locked adapter and physical admission exist. No new journal path. Operator '.' continues offline. Publish exact candidate and CI.
+
+
+## CANDIDATE — shared journal schema-2 capability payload (2026-11-30)
+Published and verified `work/wan-capability-journal` exact `eaf328677c94ff2c34c678aa8a27b090baf1d04d`, parent ca2e7857. CI [46419872896](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46419872896) queued at first read. Four files: internal/control/capability_journal.go, internal/cycle/capability_journal.go/test, docs/WAN_DEGRADED_RECOVERY.md. Shared Store.Path has explicit schema-2 read-only LoadCapability, strict bounded canonical codec, exact prior/desired/envelope digests and named policy specs, exclusive phases, ordered stage/guard/release receipts. Legacy Load/Save/clear refuse new format. cycle adapter independently regenerates immutable payload from exact canonical legacy or capability prior, detects rehashed inconsistencies, validates phase timestamp floor. Three test groups cover both loss/recovery, receipt matrix, tampering and shared path refusal. No schema-2 writer, no controller admission, no new path. No local tests executed; prior DNS limitation not retried. Next verify exact CI/artifact, then connect typed committed/journal observation to existing shared lock and recovery assessment; implement actual allowed phase/receipt advancement and simulated executor with fault injection before native admission. Structural receipt declarations not live evidence, cannot authorize writes or release. Physical independent containment/egress/delegated-client acceptance still open. No operator action.

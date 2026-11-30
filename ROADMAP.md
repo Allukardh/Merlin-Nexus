@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** record 9ac52316 and journal compatibility `ca2e7857` CI SUCCESS; PREPARED shared journal capability payload. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** record 9ac52316 and journal compatibility ca2e7857 CI SUCCESS; shared capability journal `eaf32867` CI 46419872896 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
