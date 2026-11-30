@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** integrated V4 candidate `b9811321` all 12 CI jobs SUCCESS run 46335344771. G5-P6P link-local peer and G5-P6Q global-source first-hop PASS; native end-to-end IPv6 still blocked. G5-P6R bounded multi-hop trace prepared. No marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** integrated V4 candidate `b9811321` all 12 CI jobs SUCCESS run 46335344771. G5-P6P/P6Q positive inbound peer/global-source return; P6R matching three external responding hops then silence from ASUS and Windows for both destinations. Native IPv6 remains BLOCKED; recommend ISP/NOC escalation, then verify recovery. No marked admission or production approval. See [current handoff](docs/CHAT_HANDOFF.md).
 
 ---
 

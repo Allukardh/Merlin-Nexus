@@ -4,7 +4,7 @@ Canonical repository: Allukardh/Merlin-Nexus, main. Independent successor to AVP
 
 ## Current frontier
 
-**AWAITING G5-P6R — bounded multi-hop WAN trace.** G5-P6Q PASS: native traceroute6 hop limit1, global WAN source, ICMPv6 Time Exceeded returned by same global ISP first hop for both targets (4.085/1.901ms); 4 ppp0 records, zero reported drops. First-hop global-source return proven; end-to-end and delegated-prefix forwarding remain unproven. Next extend native ppp0 traceroute6 to12 hops, one UDP probe/hop, two targets, optional complementary direct-WAN Windows ICMP trace; no configuration mutation. See [G5-P6R](docs/R4_TCP_CONTAINMENT.md#g5-p6r--prepared-bounded-multi-hop-wan-trace). Candidate b9811321 CI 46335344771 preserved, marked admission closed.
+**BLOCKED — G5-P6R common external IPv6 path failure; ISP/NOC escalation recommended.** Actual ASUS UDP and direct-WAN Windows ICMPv6 traces to Google/Cloudflare agree on three external responding hops in ISP allocation AS264521, then silence through hop12 (ASUS hops4–12, Windows hops5–12). Neither destination reached; previous ordinary HTTPS/ICMP failure persists. Prior P6P/P6Q positive peer/global-source return; P6R shows return of ICMP errors to delegated client path as well. Strong evidence prioritizing ISP/upstream forwarding or return path; last responding hop is not proven faulty. No further blind router modifications or repeats. Next operator decision: ISP NOC investigation, then dual-stack recovery verification before native marked admission. Candidate b9811321 CI 46335344771 preserved. See [handoff](docs/CHAT_HANDOFF.md).
 
 ## Mandatory fast startup
 
