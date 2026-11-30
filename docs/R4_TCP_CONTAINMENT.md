@@ -165,3 +165,71 @@ Operator terminal export confirms approved executable hash OK and diagnostic_exi
 
 ## G5-P4 targeted OUTPUT follow-up — PASS
 Actual terminal confirms stable ordered OUTPUT: ACCEPT, UDP then TCP destination port 53 with u32 DNS predicates, both jump OUTPUT_DNS. No direct overlap with expected TCP/443 at that hook. Candidate comment-free chain shape modeled offline in 527011eb; no native syntax/insertion proof, no ownership/admission from shape. See G5 ownership doc on work/g5-integrated and current handoff. No router action, no raw terminal stored.
+
+## G5-P5 — isolated native grammar calibration (operator opt-in)
+
+
+## STABLE offline V4 candidate / AWAITING PHYSICAL EVIDENCE — G5-P5
+Exact b9811321b0e822739de54242dded8d3af76fab1b CI 46335344771 all 12 jobs SUCCESS 266s, artifact 15340041776 available ZIP digest fb808a82c997ec240af136d053583ca10a3434ca0343639ffc088f464d6b035b, binary cc7f433007cf8bdf6ff73d11f5eb58ab9fd0a49b0ff1334670e8a945d857af54 exact revision verified job 141575526820; archive not independently downloaded. Main prior 22e528b5. Reviewed actual candidate grammar, standing agreement and prior physical evidence. G5-P0/P1/P2/P4 and narrow OUTPUT follow-up complete; P3 retired. No need for more offline persistence layers or another binary transfer. Next G5-P5 is specifically proposed operator opt-in disposable isolated network namespace ip6tables grammar/readback, with explicit proof of different namespace identity, preloaded filter/tcp, pristine initial policy, fixed synthetic tuple/name, exact stages, no root fallback, no connections/capture/route writes/module installs, parent listing/inventory compared without printing. Scope not authorized by period shorthand; operator may choose to execute exact block in R4_TCP_CONTAINMENT.md. Namespace support unknown; if missing/unlisted, stop and return result, not an unsupported-extension proof. Shared kernel, possible incidental module effects/races not fully excluded, table snapshots not atomic; no deliberate unloaded table queries. Namespace process ends without named/persistent namespace or background process. No attempt to load absent table, no production rule mutation or cleanup. Actual synthetic insertion/readback only, not existing DNS precedence, continuous protection, real WG egress or positive AF_PACKET reception. No native writer or admission. Await actual P5 evidence, then decide next concrete gate. No repeated prior physical batteries; no new CI for doc-only checkpoint.
+
+This is a new physical scope, not authorized by `.` alone. Operator may execute the entire block only if comfortable with isolated temporary firewall mutations. `unshare -n` must create a distinct disposable network namespace and its filter table and tcp match must already be listed; no deliberate loading of absent table/match, no root namespace fallback, no installations, no traffic generation or capture, no actual VPN interface modification. Fixed synthetic addresses/name/port for grammar only. Namespace shares kernel resources; not a guarantee of zero global effects. Root filter listing compared before/after, not printed. Readback exact including order; any mismatch stops. No automatic retry. No native cleanup outside disposable namespace. Return terminal output and status, even on refusal. No assumption of namespace support or insertion support. Successful synthetic insertion does not prove production semantics, actual packet traversal or continuous protection.
+
+```sh
+(
+  command -v unshare >/dev/null 2>&1 || { echo 'p5=unshare_unavailable'; exit 1; }
+  command -v readlink >/dev/null 2>&1 || { echo 'p5=readlink_unavailable'; exit 1; }
+  parent=$(readlink /proc/self/ns/net) || exit 1
+  case "$parent" in net:\[*\]) ;; *) echo 'p5=namespace_identity_unavailable'; exit 1 ;; esac
+  inventory=$(cat /proc/net/ip6_tables_names) || exit 1
+  printf '%s\n' "$inventory" | grep -qx filter || exit 1
+  before=$(ip6tables -t filter -S) || exit 1
+  [ "$(cat /proc/net/ip6_tables_names)" = "$inventory" ] || exit 1
+
+  unshare -n sh -c '
+    parent=$1
+    isolated=$(readlink /proc/self/ns/net) || exit 1
+    case "$isolated" in net:\[*\]) ;; *) exit 1 ;; esac
+    [ "$isolated" != "$parent" ] || { echo "p5=not_isolated"; exit 1; }
+    echo "p5_namespace=isolated"
+    inv=$(cat /proc/net/ip6_tables_names) || exit 1
+    printf "%s\n" "$inv" | grep -qx filter || { echo "p5=isolated_filter_not_listed"; exit 1; }
+    grep -qx tcp /proc/net/ip6_tables_matches || { echo "p5=tcp_not_listed"; exit 1; }
+
+    same_ns() { [ "$(readlink /proc/self/ns/net)" = "$isolated" ]; }
+    show_stage() {
+      same_ns || return 1
+      [ "$(cat /proc/net/ip6_tables_names)" = "$inv" ] || return 1
+      observed=$(ip6tables -t filter -S) || return 1
+      [ "$(cat /proc/net/ip6_tables_names)" = "$inv" ] || return 1
+      printf "p5_stage=%s\n%s\n" "$1" "$observed"
+      [ "$observed" = "$2" ]
+    }
+
+    base=$(printf "%s\n" "-P INPUT ACCEPT" "-P FORWARD ACCEPT" "-P OUTPUT ACCEPT")
+    name=NXG_010000000000000000000000
+    declared=$(printf "%s\n%s" "$base" "-N $name")
+    drop="-A $name -j DROP"
+    populated=$(printf "%s\n%s" "$declared" "$drop")
+    jump="-A OUTPUT -s 2001:db8::2/128 -d 2606:4700:4700::1111/128 ! -o wgc1 -p tcp -m tcp --sport 49152 --dport 443 -j $name"
+    attached=$(printf "%s\n%s\n%s" "$declared" "$jump" "$drop")
+
+    show_stage absent "$base" || exit 1
+    same_ns && ip6tables -t filter -N "$name" || exit 1
+    show_stage created "$declared" || exit 1
+    same_ns && ip6tables -t filter -A "$name" -j DROP || exit 1
+    show_stage populated "$populated" || exit 1
+    same_ns && ip6tables -t filter -I OUTPUT 1 -s 2001:db8::2/128 -d 2606:4700:4700::1111/128 ! -o wgc1 -p tcp -m tcp --sport 49152 --dport 443 -j "$name" || exit 1
+    show_stage attached "$attached" || exit 1
+    echo "p5_grammar=exact"
+  ' sh "$parent"
+  status=$?
+
+  [ "$(readlink /proc/self/ns/net)" = "$parent" ] || exit 1
+  [ "$(cat /proc/net/ip6_tables_names)" = "$inventory" ] || { echo 'p5_parent=inventory_changed'; exit 1; }
+  after=$(ip6tables -t filter -S) || exit 1
+  [ "$(cat /proc/net/ip6_tables_names)" = "$inventory" ] && [ "$before" = "$after" ] || { echo 'p5_parent=listing_changed'; exit 1; }
+  echo 'p5_parent=stable'
+  printf 'p5_exit=%s\n' "$status"
+  exit "$status"
+)
+```
