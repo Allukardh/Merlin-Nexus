@@ -117,9 +117,15 @@ func (s Store) Load()(*Record,error){
 // directory. The directory must be Nexus-private, and caller holds flock.
 func (s Store) Save(r Record)error{
 	if s.Path==""{return fmt.Errorf("empty journal path")}
+	// The schema-1 writer must never reinterpret an explicit new schema,
+	// or overwrite evidence it cannot decode. The caller holds the
+	// shared control lock; this is not a substitute for phase/identity
+	// checks by the transaction controller.
+	if r.Schema!=0&&r.Schema!=Schema{return fmt.Errorf("unsupported journal write schema %d",r.Schema)}
 	r.Schema=Schema
 	r.UpdatedUnix=time.Now().Unix()
 	if err:=r.Validate();err!=nil{return err}
+	if _,err:=s.Load();err!=nil{return errors.Join(ErrRecoveryRequired,err)}
 	dir:=filepath.Dir(s.Path)
 	if err:=os.MkdirAll(dir,0700);err!=nil{return err}
 	fi,err:=os.Lstat(dir)
@@ -145,6 +151,9 @@ func syncDir(dir string)error{
 }
 
 func (s Store) clear()error{
+	// Preserve unknown, corrupt or future-format recovery evidence.
+	// Only a controller that has independently proved cleanup may call.
+	if _,err:=s.Load();err!=nil{return errors.Join(ErrRecoveryRequired,err)}
 	if err:=os.Remove(s.Path);err!=nil && !errors.Is(err,os.ErrNotExist){return err}
 	return syncDir(filepath.Dir(s.Path))
 }
