@@ -2,7 +2,7 @@
 
 ## Current resume cursor — IN PROGRESS
 
-CI optimization STABLE. V4, WAN observation and managed capability 6f3ec260 CI SUCCESS. Containment preview 46e08b18 on work/wan-containment-preview, CI 46410229552 in progress. No integrated degraded mode; native IPv6 gate OPEN/deferred; marked admission and production closed.
+CI optimization STABLE. Containment 46e08b18 CI SUCCESS. PREPARED unified capability projection. Native IPv6 gate OPEN/deferred; no integrated degraded mode, marked admission or production.
 
 ## Closed offline stage
 
@@ -515,3 +515,7 @@ Verified capability candidate `6f3ec260ad79b03f5af36011ef6bc97df5763aae` CI 4640
 
 ## CANDIDATE — managed IPv6 containment preview (2026-11-30)
 Published and verified `work/wan-containment-preview` exact `46e08b18b101e0e12ff580f58f60eced31b58bfd`, parent 6f3ec260. CI [46410229552](https://github.com/Allukardh/Merlin-Nexus/actions/runs/46410229552) in progress at first observation. Added internal/firewall/containment.go and containment_test.go, updated docs/WAN_DEGRADED_RECOVERY.md. Pure child-chain filter rule bodies from canonical managed capability requests, exact br0/MAC scope, sorted connected unicast prefixes with same-LAN egress RETURN, then deny remaining IPv6 forwarded from contained MAC (not only 2000::/3). No synthetic route or mark, no existing driver admission; ContainedMACs specifies future marking exclusion. Four top-level tests cover exact rule bodies, mixed VPN/WAN isolation, recovery, canonical order, invalid scope and existing builder regression. No live changes, no new dependency or schema, no test executed locally (previous clone DNS limitation, not retried). This is only client-originated forward containment; inbound/established flow, bridge/offload enforcement and local exception ownership remain to be validated; no unmanaged ownership expansion. First next action verify CI/artifact, then canonical capability projection and exact identity/ledger coverage; design transaction/persistence/rollback and guarded admission before integrating. Native IPv6 physical gate remains open/deferred; no operator action needed.
+
+
+## PREPARED — unified capability projection (2026-11-30)
+Verified containment 46e08b18b101e0e12ff580f58f60eced31b58bfd CI 46410229552 SUCCESS 12/12, artifact 15374320824 nonexpired, metadata SHA256 63671278299b5bd0262ab3f8dd5640b9cba3a9aa8022e4a2863b2463fc9cc715 (archive not downloaded). Main base 07d958b7c16ae30598ddccafe0ba5176c71ef79f. Next: canonical separate offline projection covering all managed identities with IPv4 policy and partitioning routed IPv6 targets vs explicitly contained identities; exact target coverage and no mark for contained IPv6; retain strict legacy projection/driver admission. Test mixed/fully contained/recovered, shared WAN mark ownership, tampering and ordering. No journal schema change, native executor integration or physical action. Publish candidate and exact CI, then review transaction/persistence design.
