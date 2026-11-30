@@ -1,6 +1,6 @@
 # Roadmap — current frontier (2026-11-29 BRT)
 
-**Current G5 frontier:** recovery assessment `803fb4e1` CI 46415055417 SUCCESS; PREPARED recovery refinement and legacy state bridge. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
+**Current G5 frontier:** recovery assessment 803fb4e1 CI SUCCESS; legacy committed-state bridge and phase refinement `a197e5bf` CI 46416403593 pending. Native IPv6 physical gate OPEN/deferred; no production or marked admission. See [handoff](docs/CHAT_HANDOFF.md).
 
 ---
 
