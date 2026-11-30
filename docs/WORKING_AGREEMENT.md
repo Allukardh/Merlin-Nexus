@@ -53,3 +53,6 @@ The operator tried Work and returned because of the five-hour usage limit. He ex
 
 ## 2026-11-29 — concurrent CI autonomy after optimization
 Operator explicitly clarified voice transcription: stack CIs, not six stages. Use the optimized GitHub Actions workflow to validate useful independent candidates concurrently where justified; continue independent engineering while prior CI runs, group complementary work when appropriate, preserve recoverable exact refs and dependencies, never reuse another SHA's verdict or weaken safety gates. No arbitrary batch count, duplicate dispatch or speculative changes merely to occupy runners. Physical gates remain operator-only and ordinary Chat has no guarantee of continued background execution. The number of hosted runners is not a limiting concern for the currently public repo; license undecided, no license or visibility change authorized.
+
+## 2026-11-29 — operator continuation shorthand
+A message consisting solely of `.` means continue the current Merlin-Nexus work under the established autonomy, checkpoint and safety rules. Do not ask again what it means or treat it as authorization for any new physical scope. Preserve across chats.
