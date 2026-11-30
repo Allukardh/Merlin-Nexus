@@ -33,7 +33,7 @@ func TestCapabilityFinalClearExactCompletedBothSides(t *testing.T){
 				prior,err:=os.ReadFile(r.Committed.Path);if err!=nil{t.Fatal(err)}
 				lock,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)}
 				injected:=errors.New("simulated clear interruption")
-				clear:=func()error{return clearCompletedCapabilityJournalLocked(context.Background(),r,d,f,"1.1.1.1","2606:4700:4700::1111",independent,v.ObservedUnix,10,func(at string)error{if at==fault{return injected};return nil})}
+				clear:=func()error{return clearCompletedCapabilityJournalLocked(context.Background(),r,d,f,"1.1.1.1","2606:4700:4700::1111",independent,func()int64{return v.ObservedUnix},10,func(at string)error{if at==fault{return injected};return nil})}
 				err=clear()
 				if fault=="none"&&err!=nil||fault!="none"&&!errors.Is(err,injected){t.Fatalf("%s: %v",fault,err)}
 				if fault=="before_remove"{
@@ -72,7 +72,7 @@ func TestCapabilityFinalClearRejectsIncompleteOrChangedEvidence(t *testing.T){
 			case "route":f.wrongRoute=true
 			}
 			lock,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)};defer lock.Release()
-			err=clearCompletedCapabilityJournalLocked(context.Background(),r,d,f,"1.1.1.1","",func(context.Context,string,string)(CapabilityIndependentEvidence,error){return v,nil},j.UpdatedUnix+1,10,func(at string)error{
+			err=clearCompletedCapabilityJournalLocked(context.Background(),r,d,f,"1.1.1.1","",func(context.Context,string,string)(CapabilityIndependentEvidence,error){return v,nil},func()int64{return j.UpdatedUnix+1},10,func(at string)error{
 				if at!="before_remove"{return nil}
 				switch name{
 				case "drift":f.raw[2]+="-N NXUNKNOWN\n"

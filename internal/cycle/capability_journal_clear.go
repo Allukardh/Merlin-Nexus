@@ -16,8 +16,9 @@ import (
 // exact persisted side, integrated independent evidence, both guards
 // detached, and absence of every retired chain. No native caller.
 // The caller holds the shared control lock throughout.
-func clearCompletedCapabilityJournalLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,now,maxAge int64,checkpoint func(string)error)error{
-	j,prior,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+func clearCompletedCapabilityJournalLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,now func()int64,maxAge int64,checkpoint func(string)error)error{
+	clock:=&capabilityWriteClock{now:now,maxAge:maxAge}
+	j,prior,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 	if err!=nil{return err}
 	want:=""
 	switch j.Phase{
@@ -39,7 +40,7 @@ func clearCompletedCapabilityJournalLocked(ctx context.Context,r CapabilityRecov
 	if syncErr!=nil{return syncErr}
 	if closeErr!=nil{return closeErr}
 	if checkpoint!=nil{if err=checkpoint("before_remove");err!=nil{return err}}
-	_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+	_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 	if err!=nil{return err}
 	if a.Advice!=want||!bytes.Equal(again,prior){return fmt.Errorf("final clear evidence changed")}
 	raw,err:=control.EncodeCapabilityJournal(j)
@@ -47,6 +48,7 @@ func clearCompletedCapabilityJournalLocked(ctx context.Context,r CapabilityRecov
 	path:=r.Controller.Journal.Path
 	current,err:=systemio.ReadStableRegular(path,8<<20,true,false)
 	if err!=nil||!bytes.Equal(current,raw){return fmt.Errorf("journal changed before removal")}
+	if err=clock.recheck();err!=nil{return err}
 	if err=ctx.Err();err!=nil{return err}
 	if err=os.Remove(path);err!=nil{return err}
 	// An interruption here can leave the journal absent; report error,

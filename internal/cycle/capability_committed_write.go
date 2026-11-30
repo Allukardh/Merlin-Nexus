@@ -15,12 +15,14 @@ import (
 // capabilityWriteObservationLocked binds the integrated independent audit
 // to the exact current journal and committed bytes, under the caller's
 // existing control lock. No new lock or operational caller is introduced.
-func capabilityWriteObservationLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,now,maxAge int64)(control.CapabilityJournal,[]byte,runtime.CapabilityRecoveryAssessment,error){
+func capabilityWriteObservationLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,clock *capabilityWriteClock)(control.CapabilityJournal,[]byte,runtime.CapabilityRecoveryAssessment,error){
 	var zero control.CapabilityJournal
 	var no runtime.CapabilityRecoveryAssessment
 	fail:=func(err error)(control.CapabilityJournal,[]byte,runtime.CapabilityRecoveryAssessment,error){return zero,nil,no,err}
 	if ctx==nil||expected==""||runner==nil||independent==nil||r.Controller.Journal.Path==""||r.Committed.Path==""||filepath.Clean(r.Controller.Journal.Path)==filepath.Clean(r.Committed.Path){return fail(fmt.Errorf("invalid write observation inputs"))}
 	if err:=ctx.Err();err!=nil{return fail(err)}
+	start,err:=clock.sample()
+	if err!=nil{return fail(err)}
 	if err:=capabilityJournalPrivateParent(r.Controller.Journal.Path);err!=nil{return fail(err)}
 	if err:=capabilityJournalPrivateParent(r.Committed.Path);err!=nil{return fail(err)}
 	ji,err:=os.Lstat(r.Controller.Journal.Path);if err!=nil{return fail(err)}
@@ -48,7 +50,12 @@ func capabilityWriteObservationLocked(ctx context.Context,r CapabilityRecoveryRe
 	other,last,err:=r.readSide(*j)
 	if err!=nil||other!=side||!bytes.Equal(last,raw){return fail(fmt.Errorf("committed bytes changed during write audit"))}
 	if err=ctx.Err();err!=nil{return fail(err)}
-	return *j,raw,runtime.AssessCapabilityRecovery(j.Envelope,o,now,maxAge),nil
+	end,err:=clock.sample()
+	if err!=nil{return fail(err)}
+	if end-start>clock.maxAge{return fail(fmt.Errorf("write audit exceeded freshness window"))}
+	a:=runtime.AssessCapabilityRecovery(j.Envelope,o,end,clock.maxAge)
+	clock.observed=o.ObservedUnix
+	return *j,raw,a,nil
 }
 
 // persistCapabilityCommittedLocked writes only the exact journal.After
@@ -56,8 +63,9 @@ func capabilityWriteObservationLocked(ctx context.Context,r CapabilityRecoveryRe
 // file must exist. A known already-persisted successor is re-observed and
 // accepted without a second write. No release or journal advance here.
 // No production caller; caller must hold the shared control lock.
-func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,now,maxAge int64,checkpoint func(string)error)error{
-	j,prior,assessment,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,runner systemio.Runner,target4,target6 string,independent CapabilityIndependentReader,now func()int64,maxAge int64,checkpoint func(string)error)error{
+	clock:=&capabilityWriteClock{now:now,maxAge:maxAge}
+	j,prior,assessment,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 	if err!=nil{return err}
 	if j.Phase!="capability_persist"{return fmt.Errorf("committed write outside persist phase")}
 	if assessment.Advice=="verify_after_release"{
@@ -69,7 +77,7 @@ func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryRe
 		closeErr:=parent.Close()
 		if syncErr!=nil{return syncErr}
 		if closeErr!=nil{return closeErr}
-		_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+		_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 		if err!=nil{return err}
 		if a.Advice!="verify_after_release"||!bytes.Equal(prior,again){return fmt.Errorf("already persisted evidence changed")}
 		return nil
@@ -87,10 +95,12 @@ func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryRe
 	if err=f.Close();err!=nil{return err}
 	if checkpoint!=nil{if err=checkpoint("before_replace");err!=nil{return err}}
 	// Repeat integrated observation immediately before the replacement.
-	// Time is supplied by the offline caller; no native clock producer yet.
-	_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+	// The explicit clock is sampled at each audit and before replacement.
+	_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 	if err!=nil{return err}
 	if a.Advice!="verify_persist_retry"||!bytes.Equal(prior,again){return fmt.Errorf("committed write evidence changed")}
+	if err=clock.recheck();err!=nil{return err}
+	if err=ctx.Err();err!=nil{return err}
 	if err=os.Rename(tmp,path);err!=nil{return err}
 	if checkpoint!=nil{if err=checkpoint("after_replace");err!=nil{return err}}
 	parent,err:=os.Open(dir)
@@ -101,7 +111,7 @@ func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryRe
 	if closeErr!=nil{return closeErr}
 	got,err:=systemio.ReadStableRegular(path,2<<20,true,false)
 	if err!=nil||!bytes.Equal(got,j.After){return fmt.Errorf("committed write readback mismatch")}
-	_,_,a,err=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,now,maxAge)
+	_,_,a,err=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 	if err!=nil{return err}
 	if a.Advice!="verify_after_release"{return fmt.Errorf("persisted state requires review: %s",a.Reason)}
 	return nil

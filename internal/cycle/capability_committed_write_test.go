@@ -21,7 +21,7 @@ func TestCapabilityCommittedWriteExactAndInterrupted(t *testing.T){
 			prior,err:=os.ReadFile(r.Committed.Path);if err!=nil{t.Fatal(err)}
 			lock,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)}
 			injected:=errors.New("simulated commit interruption")
-			write:=func()error{return persistCapabilityCommittedLocked(context.Background(),r,d,f,"1.1.1.1","2606:4700:4700::1111",independent,v.ObservedUnix,10,func(at string)error{if at==fault{return injected};return nil})}
+			write:=func()error{return persistCapabilityCommittedLocked(context.Background(),r,d,f,"1.1.1.1","2606:4700:4700::1111",independent,func()int64{return v.ObservedUnix},10,func(at string)error{if at==fault{return injected};return nil})}
 			err=write()
 			if fault=="none"&&err!=nil||fault!="none"&&!errors.Is(err,injected){t.Fatalf("%s: %v",fault,err)}
 			raw,err:=os.ReadFile(r.Committed.Path);if err!=nil{t.Fatal(err)}
@@ -62,7 +62,7 @@ func TestCapabilityCommittedWriteRejectsUnsafeEvidence(t *testing.T){
 				if name=="drift"&&calls==2{f.raw[2]+="-A FORWARD -j DROP\n"}
 				if name=="committed_drift"&&calls==2{if err:=os.WriteFile(r.Committed.Path,[]byte("{}"),0600);err!=nil{return v,err}}
 				return v,nil
-			},j.UpdatedUnix+1,10,nil)
+			},func()int64{return j.UpdatedUnix+1},10,nil)
 			if err==nil{t.Fatal("unsafe write admitted")}
 			raw,err:=os.ReadFile(r.Committed.Path);if err!=nil{t.Fatal(err)}
 			if name=="committed_drift"{prior=[]byte("{}")}

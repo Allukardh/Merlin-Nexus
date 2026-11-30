@@ -87,7 +87,7 @@ func TestCapabilityDurableLifecycleMixedScope(t *testing.T){
 					cur,err=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
 					fp,ind,now:=evidence(*cur,"after")
 					l,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)}
-					err=persistCapabilityCommittedLocked(ctx,r,fp,audit,"1.1.1.1","2606:4700:4700::1111",ind,now,10,nil)
+					err=persistCapabilityCommittedLocked(ctx,r,fp,audit,"1.1.1.1","2606:4700:4700::1111",ind,func()int64{return now},10,nil)
 					releaseErr:=l.Release()
 					if err!=nil||releaseErr!=nil{t.Fatal("actual commit",err,releaseErr)}
 				}
@@ -108,7 +108,7 @@ func TestCapabilityDurableLifecycleMixedScope(t *testing.T){
 				cur,err=r.Controller.Journal.LoadCapability();if err!=nil||cur==nil{t.Fatal(err)}
 				fp,ind,now:=evidence(*cur,side)
 				l,err:=runlock.Acquire(r.Controller.LockPath);if err!=nil{t.Fatal(err)}
-				err=clearCompletedCapabilityJournalLocked(ctx,r,fp,audit,"1.1.1.1","2606:4700:4700::1111",ind,now,10,nil)
+				err=clearCompletedCapabilityJournalLocked(ctx,r,fp,audit,"1.1.1.1","2606:4700:4700::1111",ind,func()int64{return now},10,nil)
 				releaseErr:=l.Release()
 				if err!=nil||releaseErr!=nil{t.Fatal("actual clear",err,releaseErr)}
 				if _,err=os.Lstat(r.Controller.Journal.Path);!os.IsNotExist(err){t.Fatal("journal remains",err)}
