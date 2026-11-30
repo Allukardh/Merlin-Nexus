@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Allukardh/Merlin-Nexus/internal/ipv6"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
@@ -140,13 +141,17 @@ func (l Ledger) Verify(raw4,raw6 string)error{
 // existing priority for the same source; reserve all prior priorities during
 // allocation so a different source cannot reuse one mid-transaction.
 func Build(p routing.KernelProjection,prior Ledger)(Ledger,error){
+	return buildLedger(p.IPv4Overrides,p.IPv6Targets,prior)
+}
+
+func buildLedger(overrides map[string]string, targets []ipv6.Target, prior Ledger)(Ledger,error){
 	var out Ledger
 	if err:=prior.Validate();err!=nil{return out,err}
 	bySource:=map[string]Rule{}
 	used:=map[int]bool{}
 	for _,r:=range prior.IPv4{bySource[r.Source]=r;used[r.Priority]=true}
-	ips:=make([]string,0,len(p.IPv4Overrides))
-	for ip:=range p.IPv4Overrides{ips=append(ips,ip)}
+	ips:=make([]string,0,len(overrides))
+	for ip:=range overrides{ips=append(ips,ip)}
 	sort.Strings(ips)
 	for _,ip:=range ips{
 		r,ok:=bySource[ip]
@@ -160,12 +165,12 @@ func Build(p routing.KernelProjection,prior Ledger)(Ledger,error){
 			r=Rule{Family:V4,Priority:n,Source:ip}
 			used[n]=true
 		}
-		r.Table=p.IPv4Overrides[ip]
+		r.Table=overrides[ip]
 		if err:=r.Validate();err!=nil{return out,err}
 		out.IPv4=append(out.IPv4,r)
 	}
 	seen:=map[int]Rule{}
-	for _,t:=range p.IPv6Targets{
+	for _,t:=range targets{
 		table:=t.Destination;if table=="wan"{table="main"}
 		r:=Rule{Family:V6,Priority:t.Priority,Source:"all",Mark:t.Mark,Table:table}
 		if err:=r.Validate();err!=nil{return out,err}
