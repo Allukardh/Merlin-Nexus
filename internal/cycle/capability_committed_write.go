@@ -71,48 +71,59 @@ func persistCapabilityCommittedLocked(ctx context.Context,r CapabilityRecoveryRe
 	if assessment.Advice=="verify_after_release"{
 		// A preceding invocation may have returned after rename but
 		// before directory sync. Do not rewrite; sync and re-observe.
-		parent,err:=os.Open(filepath.Dir(r.Committed.Path))
-		if err!=nil{return err}
-		syncErr:=parent.Sync()
-		closeErr:=parent.Close()
-		if syncErr!=nil{return syncErr}
-		if closeErr!=nil{return closeErr}
+		if err=syncCapabilityCommittedParent(r.Committed.Path);err!=nil{return err}
 		_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
 		if err!=nil{return err}
 		if a.Advice!="verify_after_release"||!bytes.Equal(prior,again){return fmt.Errorf("already persisted evidence changed")}
 		return nil
 	}
 	if assessment.Advice!="verify_persist_retry"{return fmt.Errorf("committed write held: %s",assessment.Reason)}
-	path:=r.Committed.Path
+	return replaceCapabilityCommittedLocked(ctx,r.Committed.Path,j.After,checkpoint,func()error{
+		_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
+		if err!=nil{return err}
+		if a.Advice!="verify_persist_retry"||!bytes.Equal(prior,again){return fmt.Errorf("committed write evidence changed")}
+		return clock.recheck()
+	},func()error{
+		_,_,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
+		if err!=nil{return err}
+		if a.Advice!="verify_after_release"{return fmt.Errorf("persisted state requires review: %s",a.Reason)}
+		return nil
+	})
+}
+
+// replaceCapabilityCommittedLocked shares only the durable file mechanism.
+// Admission and exact prior/after observations remain with each caller.
+// Errors after rename are ambiguous and must be resolved by re-observation.
+func replaceCapabilityCommittedLocked(ctx context.Context,path string,next []byte,checkpoint func(string)error,before,after func()error)error{
+	if ctx==nil||before==nil||after==nil||len(next)==0||len(next)>2<<20{return fmt.Errorf("invalid committed replacement")}
+	if err:=ctx.Err();err!=nil{return err}
+	if err:=capabilityJournalPrivateParent(path);err!=nil{return err}
 	dir:=filepath.Dir(path)
 	f,err:=os.CreateTemp(dir,".capability-committed-*")
 	if err!=nil{return err}
 	tmp:=f.Name()
 	defer os.Remove(tmp)
 	defer f.Close()
-	if _,err=f.Write(j.After);err!=nil{return err}
+	if _,err=f.Write(next);err!=nil{return err}
 	if err=f.Sync();err!=nil{return err}
 	if err=f.Close();err!=nil{return err}
 	if checkpoint!=nil{if err=checkpoint("before_replace");err!=nil{return err}}
-	// Repeat integrated observation immediately before the replacement.
-	// The explicit clock is sampled at each audit and before replacement.
-	_,again,a,err:=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
-	if err!=nil{return err}
-	if a.Advice!="verify_persist_retry"||!bytes.Equal(prior,again){return fmt.Errorf("committed write evidence changed")}
-	if err=clock.recheck();err!=nil{return err}
+	if err=capabilityJournalPrivateParent(path);err!=nil{return err}
+	if err=before();err!=nil{return err}
 	if err=ctx.Err();err!=nil{return err}
 	if err=os.Rename(tmp,path);err!=nil{return err}
 	if checkpoint!=nil{if err=checkpoint("after_replace");err!=nil{return err}}
-	parent,err:=os.Open(dir)
+	if err=syncCapabilityCommittedParent(path);err!=nil{return err}
+	got,err:=systemio.ReadStableRegular(path,2<<20,true,false)
+	if err!=nil||!bytes.Equal(got,next){return fmt.Errorf("committed write readback mismatch")}
+	return after()
+}
+
+func syncCapabilityCommittedParent(path string)error{
+	parent,err:=os.Open(filepath.Dir(path))
 	if err!=nil{return err}
 	syncErr:=parent.Sync()
 	closeErr:=parent.Close()
 	if syncErr!=nil{return syncErr}
-	if closeErr!=nil{return closeErr}
-	got,err:=systemio.ReadStableRegular(path,2<<20,true,false)
-	if err!=nil||!bytes.Equal(got,j.After){return fmt.Errorf("committed write readback mismatch")}
-	_,_,a,err=capabilityWriteObservationLocked(ctx,r,expected,runner,target4,target6,independent,clock)
-	if err!=nil{return err}
-	if a.Advice!="verify_after_release"{return fmt.Errorf("persisted state requires review: %s",a.Reason)}
-	return nil
+	return closeErr
 }
