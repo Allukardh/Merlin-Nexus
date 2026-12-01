@@ -78,6 +78,10 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 	fp,err:=p.Fingerprint();if err!=nil||fp!=binding.ProfileFingerprint{return zero,fmt.Errorf("native profile mismatch")}
 	projection,err:=routing.ProjectCapabilities(in);if err!=nil{return zero,err}
 	components,err:=projection.Components();if err!=nil{return zero,err}
+	var initialAssignments []routing.Assignment
+	if side=="initial_absent" {
+		for _,row:=range components.Managed { initialAssignments=append(initialAssignments,row.Assignment) }
+	}
 	needWAN6:=false
 	for _,row:=range components.Managed{if row.Destination=="wan"&&row.IPv6==routing.IPv6Forward{needWAN6=true}}
 	check:=func()(discovery.Snapshot,CapabilityKernelObservation,error){
@@ -98,8 +102,13 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 		lan.Local6,err=preflight.ConnectedPrefixes(s.WAN6.Raw,"br0",false);if err!=nil{return s,k,err}
 		if len(lan.Local4)==0||len(lan.Local6)==0||!reflect.DeepEqual(lan,expectedLAN){return s,k,fmt.Errorf("native LAN scope changed")}
 		links:=map[string]bool{};for _,name:=range s.Links{links[name]=true}
+		if side=="initial_absent" {
+			if !links[lan.Interface]{return s,k,fmt.Errorf("initial LAN link absent")}
+			if err=initialInventory(s,binding.IntentFingerprint,initialAssignments,lan);err!=nil{return s,k,err}
+		}
 		tunnels:=map[string]discovery.Tunnel{};for _,t:=range s.Tunnels{tunnels[t.Name]=t}
 		for _,row:=range components.Managed{
+			if side!="initial_absent" {
 			h,ok:=hosts[row.IP]
 			mac,err:=normalizedMAC(h.MAC)
 			if !ok||err!=nil||mac!=row.MAC||h.Interface!=row.Base{return s,k,fmt.Errorf("native identity or base changed")}
@@ -108,6 +117,7 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 			inside:=false
 			for _,v:=range lan.Local4{prefix,err:=netip.ParsePrefix(v);if err!=nil{return s,k,err};inside=inside||prefix.Contains(ip)}
 			if !inside{return s,k,fmt.Errorf("native host outside LAN")}
+			}
 			if row.Destination=="wan"{
 				if !s.WAN4.Coverage||s.WAN4.Interface!=row.IPv4Egress||!links[row.IPv4Egress]{return s,k,fmt.Errorf("native WAN4 route changed")}
 				if row.IPv6==routing.IPv6Forward&&(!s.WAN6.Coverage||s.WAN6.Interface!=row.IPv6Egress||!links[row.IPv6Egress]){return s,k,fmt.Errorf("native WAN6 route changed")}

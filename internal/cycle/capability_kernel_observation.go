@@ -206,3 +206,19 @@ func inspectCommittedCapabilityKernel(ctx context.Context,r systemio.Runner,reco
 		Active:runtime.CapabilityActivePolicy{IPv4:record.Chains[0].Rules,IPv6:record.Chains[1].Rules,Mark6:record.Chains[2].Rules},
 		Guard4:runtime.CapabilityGuardDetached,Guard6:runtime.CapabilityGuardDetached},nil
 }
+
+// inspectAbsentCapabilityKernel shares the stable capture and conflict
+// checks without fabricating an active prior policy. An empty owned ledger
+// and no Nexus objects/references are required, not an empty native table.
+// This does not establish packet safety or permission to stage.
+func inspectAbsentCapabilityKernel(ctx context.Context,r systemio.Runner)(CapabilityKernelObservation,error){
+ var zero CapabilityKernelObservation
+ first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
+ if _,err=capabilityKernelKnownChains(first,nil);err!=nil{return zero,err}
+ if err=checkCapabilityKernelConflicts(first,nil);err!=nil{return zero,err}
+ if err=(kernelrules.Ledger{}).Verify(first[0],first[1]);err!=nil{return zero,err}
+ raw,err:=json.Marshal(first);if err!=nil{return zero,err}
+ if err=ctx.Err();err!=nil{return zero,err}
+ return CapabilityKernelObservation{ActiveSide:"initial_absent",captureDigest:sha256.Sum256(raw),
+  Guard4:runtime.CapabilityGuardDetached,Guard6:runtime.CapabilityGuardDetached},nil
+}
