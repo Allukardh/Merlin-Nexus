@@ -46,7 +46,7 @@ func TestCapabilityNativeIntegratedEvidenceBinding(t *testing.T){
 			if name=="no_reader"{ind=nil}
 			got,err:=g.observeCapabilityNative(context.Background(),r,p,d,"1.1.1.1","2606:4700:4700::1111",ind,200,10)
 			switch name{
-			case "valid":if err!=nil||got.Advice!="verify_after_release"||calls!=1||f.discoveries!=4{t.Fatal(got,err,calls,f.discoveries)}
+			case "valid":if err!=nil||got.Advice!="verify_after_release"||calls!=1||f.discoveries!=2{t.Fatal(got,err,calls,f.discoveries)}
 			case "no_scope","no_path","no_containment":if err!=nil||got.Advice!="hold_for_review"{t.Fatal(got,err)}
 			default:if err==nil||got!=(runtime.CapabilityRecoveryAssessment{}){t.Fatal("invalid independent evidence admitted",got,err)}
 			}

@@ -33,6 +33,12 @@ type capabilityNativeScope struct{
 // In particular a missing WAN IPv6 default is acceptable only when no
 // managed row requires WAN IPv6 forwarding. A missing LAN prefix is not.
 func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j control.CapabilityJournal,expected string,p config.AdaptiveProfile,side string)(capabilityNativeScope,error){
+	return g.inspectCapabilityNativeScopeBetweenLocked(ctx,j,expected,p,side,nil)
+}
+
+// Share the bracketed structural observation with the committed-policy
+// path. The journal still supplies its real phase/receipt scope.
+func(g MetadataGate)inspectCapabilityNativeScopeBetweenLocked(ctx context.Context,j control.CapabilityJournal,expected string,p config.AdaptiveProfile,side string,between func(int64)error)(capabilityNativeScope,error){
 	var zero capabilityNativeScope
 	if ctx==nil||g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||expected==""{return zero,fmt.Errorf("incomplete native scope adapters")}
 	if err:=ctx.Err();err!=nil{return zero,err}
@@ -43,7 +49,7 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 	switch side{case "before":case "after":in=e.Request.After;default:return zero,fmt.Errorf("unknown native scope side")}
 	return g.inspectCapabilityScopeLocked(ctx,p,binding,in,e.Request.LAN,j.UpdatedUnix,side,func()(CapabilityKernelObservation,error){
 		return InspectCapabilityKernel(ctx,g.Runner,j)
-	},nil)
+	},between)
 }
 
 // inspectCommittedCapabilityScopeLocked observes the exact committed
