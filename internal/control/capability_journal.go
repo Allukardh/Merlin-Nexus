@@ -165,15 +165,15 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 }
 
 // Initial preparation is the same journal format/path, with an explicit
-// absent prior and no ordinary transition envelope. Only the pristine
-// documentary boundary is admitted in this revision. Cycle reconstruction
+// absent prior and no ordinary transition envelope. Ordered detached-stage
+// receipts are supported, never guard attachment or commitment. Cycle reconstruction
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
   r.Phase != "capability_initial_prepare" || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  len(r.Stages) != 0 || len(r.Guards) != 0 || len(r.Releases) != 0 || len(r.Cleanup) != 0 {
+  len(r.Guards) != 0 || len(r.Releases) != 0 || len(r.Cleanup) != 0 {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -191,5 +191,5 @@ func (r CapabilityJournal) validateInitialPreparation() error {
  if f.After.Temporary[0].Name != "NX4TX" || f.After.Temporary[1].Name != "NX6TX" {
   return fmt.Errorf("invalid initial guard order")
  }
- return (Record{Firewall: &f}).validateStages()
+ return (Record{Firewall: &f, Stages:r.Stages}).validateStages()
 }

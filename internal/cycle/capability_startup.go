@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"github.com/Allukardh/Merlin-Nexus/internal/runtime"
@@ -48,8 +47,8 @@ func(g MetadataGate)inspectCapabilityStartupLocked(ctx context.Context,c control
 		if j.Identity.BootID!=boot{return out,true,runtime.ErrDifferentBoot}
 		r:=CapabilityRecoveryReader{Controller:c,Committed:g.Store}
 		if j.Identity.BeforeAbsent {
-			want,e:=canonicalCapabilityPreparation(j)
-			if e!=nil||!reflect.DeepEqual(want,j){return out,true,fmt.Errorf("invalid initial capability preparation: %v",e)}
+			if e:=validateInitialCapabilityStages(j);e!=nil{return out,true,e}
+			var e error
 			if sraw!=nil{return out,true,fmt.Errorf("initial preparation conflicts with committed state")}
 			if _,e=capabilityPreparationPrior(r,j);e!=nil{return out,true,e}
 			out.PendingDigest,e=control.CapabilityJournalFingerprint(j);if e!=nil{return out,true,e}

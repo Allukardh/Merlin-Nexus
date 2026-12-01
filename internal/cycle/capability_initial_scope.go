@@ -13,7 +13,7 @@ import (
 )
 
 // inspectInitialCapabilityPreparationLocked binds a read-only native
-// empty-scope observation to an exact on-disk pristine initial journal.
+// detached-scope observation to an exact on-disk initial journal.
 // The caller holds the existing control lock. No stage/guard/commit
 // authority, health proof or physical admission follows from this read.
 // Only the observed absence and identity at this boundary are established.
@@ -44,14 +44,13 @@ func(g MetadataGate)inspectInitialCapabilityPreparationLocked(ctx context.Contex
   return *j,nil
  }
  j,err:=read();if err!=nil{return zero,err}
- want,err:=canonicalCapabilityPreparation(j)
- if err!=nil||!reflect.DeepEqual(want,j){return zero,fmt.Errorf("noncanonical initial preparation: %v",err)}
+ if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
  if p.Name!=record.Profile{return zero,fmt.Errorf("initial profile changed")}
  observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
   runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
   record.Input,record.LAN,j.UpdatedUnix,"initial_absent",func()(CapabilityKernelObservation,error){
-   return inspectAbsentCapabilityKernel(ctx,g.Runner)
+   return inspectInitialDetachedCapabilityKernel(ctx,g.Runner,j)
   },nil)
  if err!=nil{return zero,err}
  again,err:=read()

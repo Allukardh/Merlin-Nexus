@@ -207,15 +207,26 @@ func inspectCommittedCapabilityKernel(ctx context.Context,r systemio.Runner,reco
 		Guard4:runtime.CapabilityGuardDetached,Guard6:runtime.CapabilityGuardDetached},nil
 }
 
-// inspectAbsentCapabilityKernel shares the stable capture and conflict
-// checks without fabricating an active prior policy. An empty owned ledger
-// and no Nexus objects/references are required, not an empty native table.
-// This does not establish packet safety or permission to stage.
-func inspectAbsentCapabilityKernel(ctx context.Context,r systemio.Runner)(CapabilityKernelObservation,error){
+// inspectInitialDetachedCapabilityKernel shares the stable capture and
+// conflict checks without fabricating an active prior policy. Only exact
+// confirmed detached stages may exist. Incomplete or uncertain receipts
+// require review even if the observed object appears complete.
+func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
+ if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
  first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
- if _,err=capabilityKernelKnownChains(first,nil);err!=nil{return zero,err}
- if err=checkCapabilityKernelConflicts(first,nil);err!=nil{return zero,err}
+ all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
+ known,err:=capabilityKernelKnownChains(first,all);if err!=nil{return zero,err}
+ markOwned:=map[string]bool{}
+ for i,c:=range all{
+  o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
+  if o.Attached{return zero,fmt.Errorf("unexpected attached initial chain: %s",c.Name)}
+  if i<len(j.Stages){
+   if j.Stages[i].Status!="created_complete"||!o.Complete{return zero,fmt.Errorf("initial stage requires review: %s",c.Name)}
+   if c.Table=="mangle"{markOwned[c.Name]=true}
+  }else if o.Exists{return zero,fmt.Errorf("unowned initial chain: %s",c.Name)}
+ }
+ if err=checkCapabilityKernelConflicts(first,markOwned);err!=nil{return zero,err}
  if err=(kernelrules.Ledger{}).Verify(first[0],first[1]);err!=nil{return zero,err}
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}

@@ -119,3 +119,39 @@ func canonicalCapabilityPreparation(j control.CapabilityJournal) (control.Capabi
  if err != nil { return zero, err }
  return PrepareInitialCapabilityJournal(after)
 }
+
+// validateInitialCapabilityStages reconstructs the immutable initial
+// preparation. Receipts establish historical documentary order only;
+// they cannot authorize adoption or prove an actual kernel effect.
+func validateInitialCapabilityStages(j control.CapabilityJournal) error {
+ if !j.Identity.BeforeAbsent { return fmt.Errorf("initial capability journal required") }
+ want,err:=canonicalCapabilityPreparation(j)
+ if err!=nil{return err}
+ if j.UpdatedUnix<want.UpdatedUnix || len(j.Stages)==0&&j.UpdatedUnix!=want.UpdatedUnix {
+  return fmt.Errorf("invalid initial preparation timestamp")
+ }
+ want.UpdatedUnix=j.UpdatedUnix
+ want.Stages=j.Stages
+ if !reflect.DeepEqual(want,j){return fmt.Errorf("initial journal differs from canonical reconstruction")}
+ return nil
+}
+
+// advanceInitialCapabilityStage shares the ordered receipt grammar
+// but accepts only detached stage steps. No ordinary transition, guard,
+// cleanup, persistence or execution authority follows from this function.
+func advanceInitialCapabilityStage(current control.CapabilityJournal, observed string, step CapabilityJournalStep, now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial journal or timestamp")}
+ if step.Kind!="stage"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("only initial detached stage receipts supported")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ var names []string
+ for _,c:=range next.Firewall.After.Final{names=append(names,c.Name)}
+ for _,c:=range next.Firewall.After.Temporary{names=append(names,c.Name)}
+ if err=advanceCapabilityReceipt(&next.Stages,names,[]string{"created_complete","created_partial","uncertain"},step);err!=nil{return zero,err}
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}

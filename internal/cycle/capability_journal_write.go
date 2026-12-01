@@ -52,13 +52,19 @@ func advanceCapabilityJournalFileLocked(ctx context.Context,s control.Store,expe
 // interruption at exact write boundaries. No global fault state or public
 // option; the ordinary writer always supplies nil.
 func advanceCapabilityJournalFileWithCheckpoints(ctx context.Context,s control.Store,expected string,step CapabilityJournalStep,now int64,checkpoint func(string)error)(control.CapabilityJournal,error){
+ return advanceCapabilityJournalFileUsing(ctx,s,expected,step,now,checkpoint,AdvanceCapabilityJournal)
+}
+
+// Share the durable publication mechanism, not phase admission. The
+// ordinary entrypoint above still refuses initial journals.
+func advanceCapabilityJournalFileUsing(ctx context.Context,s control.Store,expected string,step CapabilityJournalStep,now int64,checkpoint func(string)error,advance func(control.CapabilityJournal,string,CapabilityJournalStep,int64)(control.CapabilityJournal,error))(control.CapabilityJournal,error){
 	var zero control.CapabilityJournal
 	if err:=ctx.Err();err!=nil{return zero,err}
 	if err:=capabilityJournalPrivateParent(s.Path);err!=nil{return zero,err}
 	current,err:=s.LoadCapability()
 	if err!=nil{return zero,err}
 	if current==nil{return zero,fmt.Errorf("capability journal absent")}
-	next,err:=AdvanceCapabilityJournal(*current,expected,step,now)
+	next,err:=advance(*current,expected,step,now)
 	if err!=nil{return zero,err}
 	priorRaw,err:=control.EncodeCapabilityJournal(*current)
 	if err!=nil{return zero,err}
@@ -103,4 +109,31 @@ func capabilityJournalPrivateParent(path string)error{
 	if err!=nil{return err}
 	if !fi.IsDir()||fi.Mode().Perm()&0077!=0{return fmt.Errorf("capability journal parent not private")}
 	return nil
+}
+
+// advanceInitialStageReceiptLocked is an unwired documentary boundary.
+// The caller must hold the shared control lock and independently establish
+// the exact effect before recording a receipt. No native mutation here.
+func advanceInitialStageReceiptLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if ctx==nil||expected==""||r.Controller.LockPath==""||r.Controller.Journal.Path==""||r.Committed.Path==""{
+  return zero,fmt.Errorf("incomplete initial stage write boundary")
+ }
+ if err:=ctx.Err();err!=nil{return zero,err}
+ for _,pair:=range [][2]string{{r.Controller.Journal.Path,r.Committed.Path},{r.Controller.Journal.Path,r.Controller.LockPath},{r.Committed.Path,r.Controller.LockPath}}{
+  if filepath.Clean(pair[0])==filepath.Clean(pair[1]){return zero,fmt.Errorf("initial stage path alias")}
+ }
+ check:=func()error{
+  if err:=capabilityJournalPrivateParent(r.Committed.Path);err!=nil{return err}
+  if err:=capabilityJournalAbsent(r.Committed.Path);err!=nil{return err}
+  ji,err:=os.Lstat(r.Controller.Journal.Path);if err!=nil{return err}
+  li,err:=os.Lstat(r.Controller.LockPath);if err!=nil{return err}
+  if !li.Mode().IsRegular()||li.Mode().Perm()&0077!=0||os.SameFile(ji,li){return fmt.Errorf("invalid initial stage lock")}
+  return ctx.Err()
+ }
+ if err:=check();err!=nil{return zero,err}
+ next,err:=advanceCapabilityJournalFileUsing(ctx,r.Controller.Journal,expected,step,now,func(string)error{return check()},advanceInitialCapabilityStage)
+ if err!=nil{return zero,err}
+ if err=check();err!=nil{return zero,err}
+ return next,nil
 }
