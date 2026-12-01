@@ -39,9 +39,30 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 	d,err:=control.CapabilityJournalFingerprint(j);if err!=nil||d!=expected{return zero,fmt.Errorf("native scope journal mismatch")}
 	e,err:=runtime.DecodeCapabilityTransition(j.Envelope);if err!=nil{return zero,err}
 	binding:=e.Request.Binding
-	fp,err:=p.Fingerprint();if err!=nil||fp!=binding.ProfileFingerprint{return zero,fmt.Errorf("native profile mismatch")}
 	in:=e.Request.Before
 	switch side{case "before":case "after":in=e.Request.After;default:return zero,fmt.Errorf("unknown native scope side")}
+	return g.inspectCapabilityScopeLocked(ctx,p,binding,in,e.Request.LAN,j.UpdatedUnix,side,func()(CapabilityKernelObservation,error){
+		return InspectCapabilityKernel(ctx,g.Runner,j)
+	})
+}
+
+// inspectCommittedCapabilityScopeLocked observes the exact committed
+// policy, not a fabricated transaction. The caller holds the common
+// lock and separately establishes absence of a journal.
+func(g MetadataGate)inspectCommittedCapabilityScopeLocked(ctx context.Context,p config.AdaptiveProfile,r runtime.CapabilityRecord)(capabilityNativeScope,error){
+	if err:=r.Validate();err!=nil{return capabilityNativeScope{},err}
+	return g.inspectCapabilityScopeLocked(ctx,p,runtime.CapabilityBinding{BootID:r.BootID,IntentFingerprint:r.IntentFingerprint,ProfileFingerprint:r.ProfileFingerprint},r.Input,r.LAN,r.CommittedUnix,"committed",func()(CapabilityKernelObservation,error){
+		return inspectCommittedCapabilityKernel(ctx,g.Runner,r)
+	})
+}
+
+// Shared native discovery, ownership and stability checks. The kernel
+// inspector remains specific to the actual committed or journaled scope.
+func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.AdaptiveProfile,binding runtime.CapabilityBinding,in routing.CapabilityInput,expectedLAN firewall.LAN,minUnix int64,side string,inspect func()(CapabilityKernelObservation,error))(capabilityNativeScope,error){
+	var zero capabilityNativeScope
+	if ctx==nil||g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||inspect==nil||minUnix<=0{return zero,fmt.Errorf("incomplete native scope adapters")}
+	if err:=ctx.Err();err!=nil{return zero,err}
+	fp,err:=p.Fingerprint();if err!=nil||fp!=binding.ProfileFingerprint{return zero,fmt.Errorf("native profile mismatch")}
 	projection,err:=routing.ProjectCapabilities(in);if err!=nil{return zero,err}
 	components,err:=projection.Components();if err!=nil{return zero,err}
 	needWAN6:=false
@@ -52,7 +73,7 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 		boot,err:=runtime.BootID(g.Files);if err!=nil{return s,k,err}
 		if boot!=binding.BootID{return s,k,runtime.ErrDifferentBoot}
 		now:=g.Clock().Unix()
-		if now<j.UpdatedUnix{return s,k,fmt.Errorf("native observation predates journal")}
+		if now<minUnix{return s,k,fmt.Errorf("native observation predates committed scope")}
 		if needWAN6{s=discovery.Read(ctx,g.Runner,g.Files,now)}else{s=discovery.ReadWithoutRequiredWAN6(ctx,g.Runner,g.Files,now)}
 		if !s.ObservationComplete||s.IntentFingerprint!=binding.IntentFingerprint||s.Inventory.IntentStatus!=inventory.IntentSelected||!s.LinkInventoryRead||!s.WireGuardInventoryRead||!s.NeighborsRead{return s,k,fmt.Errorf("incomplete or changed native inventory")}
 		// Compare exact selected identities and their native base rules.
@@ -62,7 +83,7 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 		lan:=firewall.LAN{Interface:"br0"}
 		lan.Local4,err=preflight.ConnectedPrefixes(s.WAN4.Raw,"br0",true);if err!=nil{return s,k,err}
 		lan.Local6,err=preflight.ConnectedPrefixes(s.WAN6.Raw,"br0",false);if err!=nil{return s,k,err}
-		if len(lan.Local4)==0||len(lan.Local6)==0||!reflect.DeepEqual(lan,e.Request.LAN){return s,k,fmt.Errorf("native LAN scope changed")}
+		if len(lan.Local4)==0||len(lan.Local6)==0||!reflect.DeepEqual(lan,expectedLAN){return s,k,fmt.Errorf("native LAN scope changed")}
 		links:=map[string]bool{};for _,name:=range s.Links{links[name]=true}
 		tunnels:=map[string]discovery.Tunnel{};for _,t:=range s.Tunnels{tunnels[t.Name]=t}
 		for _,row:=range components.Managed{
@@ -85,7 +106,7 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 		raw,err:=g.Runner.Run(ctx,"cru","l")
 		if err!=nil||preflight.LegacyLines(raw){return s,k,fmt.Errorf("legacy cron audit unavailable or conflicting")}
 		if len(doctor.LegacyHooks(g.Files,g.Hooks))!=0{return s,k,fmt.Errorf("legacy hook audit unavailable or conflicting")}
-		k,err=InspectCapabilityKernel(ctx,g.Runner,j);if err!=nil{return s,k,err}
+		k,err=inspect();if err!=nil{return s,k,err}
 		if k.ActiveSide!=side||k.Ledger.Verify(s.Rules4,s.Rules6)!=nil{return s,k,fmt.Errorf("native active scope changed")}
 		return s,k,ctx.Err()
 	}

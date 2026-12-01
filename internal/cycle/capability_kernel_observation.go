@@ -62,34 +62,12 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 	var zero CapabilityKernelObservation
 	if r==nil{return zero,fmt.Errorf("missing kernel reader")}
 	if err:=ValidateCapabilityJournal(j);err!=nil{return zero,err}
-	first,err:=readCapabilityKernel(ctx,r)
+	first,err:=captureStableCapabilityKernel(ctx,r)
 	if err!=nil{return zero,err}
-	second,err:=readCapabilityKernel(ctx,r)
-	if err!=nil{return zero,err}
-	if first!=second{return zero,fmt.Errorf("kernel capture changed")}
 	f:=j.Firewall
 	all:=append(append(append([]firewall.Chain(nil),f.Before...),f.After.Final...),f.After.Temporary...)
-	known:=map[string]int{}
-	for _,c:=range all{
-		k:=2
-		if c.Binary=="ip6tables"{k=3;if c.Table=="mangle"{k=4}}
-		known[c.Name]=k
-	}
-	for k:=2;k<=4;k++{
-		// Reject Nexus objects or references outside the exact table/name
-		// scope, including a dangling reference not declared in the table.
-		for _,line:=range strings.Split(first[k],"\n"){
-			v:=strings.Fields(line)
-			if len(v)<2{continue}
-			check:=func(name string)bool{return !strings.HasPrefix(name,"NX")||known[name]==k}
-			if !check(v[1]){return zero,fmt.Errorf("unowned Nexus object %s",v[1])}
-			for i:=2;i+1<len(v);i++{
-				if (v[i]=="-j"||v[i]=="--jump"||v[i]=="-g"||v[i]=="--goto")&&!check(v[i+1]){
-					return zero,fmt.Errorf("unowned Nexus reference %s",v[i+1])
-				}
-			}
-		}
-	}
+	known,err:=capabilityKernelKnownChains(first,all)
+	if err!=nil{return zero,err}
 	observed:=map[string]firewall.Observation{}
 	markOwned:=map[string]bool{}
 	cleanup:=map[string]string{}
@@ -116,8 +94,7 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 		// shrinking prefix with a historical started cleanup receipt.
 		if c.Table=="mangle"&&(o.Complete||o.Exists&&cleanup[c.Name]=="started"){markOwned[c.Name]=true}
 	}
-	for i:=2;i<=4;i++{if preflight.LegacyLines(first[i]){return zero,fmt.Errorf("legacy firewall reference remains")}}
-	if len(preflight.MarkConflicts(first[4],markOwned))!=0{return zero,fmt.Errorf("native mark collision")}
+	if err=checkCapabilityKernelConflicts(first,markOwned);err!=nil{return zero,err}
 	guard:=func(c firewall.Chain)(runtime.CapabilityGuardState,error){
 		o:=observed[c.Name]
 		if !o.Attached{return runtime.CapabilityGuardDetached,nil}
@@ -160,4 +137,72 @@ func InspectCapabilityKernel(ctx context.Context,r systemio.Runner,j control.Cap
 	return CapabilityKernelObservation{ActiveSide:side,Ledger:l,captureDigest:sha256.Sum256(raw),Cleanup:retired,
 		Active:runtime.CapabilityActivePolicy{IPv4:chains[0].Rules,IPv6:chains[1].Rules,Mark6:chains[2].Rules},
 		Guard4:g4,Guard6:g6},nil
+}
+
+func captureStableCapabilityKernel(ctx context.Context,r systemio.Runner)(capabilityKernelCapture,error){
+	var zero capabilityKernelCapture
+	if ctx==nil||r==nil{return zero,fmt.Errorf("explicit kernel capture adapters required")}
+	first,err:=readCapabilityKernel(ctx,r)
+	if err!=nil{return zero,err}
+	second,err:=readCapabilityKernel(ctx,r)
+	if err!=nil{return zero,err}
+	if first!=second{return zero,fmt.Errorf("kernel capture changed")}
+	return first,nil
+}
+
+// Check all owned names and references against the precise allowed set.
+// In the unchanged case this set contains only the three committed chains,
+// so detached retired chains and temporary guards are not silently adopted.
+func capabilityKernelKnownChains(first capabilityKernelCapture,all []firewall.Chain)(map[string]int,error){
+	known:=map[string]int{}
+	for _,c:=range all{
+		k:=2
+		if c.Binary=="ip6tables"{k=3;if c.Table=="mangle"{k=4}}
+		known[c.Name]=k
+	}
+	for k:=2;k<=4;k++{
+		// Reject Nexus objects or references outside the exact table/name
+		// scope, including a dangling reference not declared in the table.
+		for _,line:=range strings.Split(first[k],"\n"){
+			v:=strings.Fields(line)
+			if len(v)<2{continue}
+			check:=func(name string)bool{return !strings.HasPrefix(name,"NX")||known[name]==k}
+			if !check(v[1]){return nil,fmt.Errorf("unowned Nexus object %s",v[1])}
+			for i:=2;i+1<len(v);i++{
+				if (v[i]=="-j"||v[i]=="--jump"||v[i]=="-g"||v[i]=="--goto")&&!check(v[i+1]){
+					return nil,fmt.Errorf("unowned Nexus reference %s",v[i+1])
+				}
+			}
+		}
+	}
+	return known,nil
+}
+
+func checkCapabilityKernelConflicts(first capabilityKernelCapture,markOwned map[string]bool)error{
+	for i:=2;i<=4;i++{if preflight.LegacyLines(first[i]){return fmt.Errorf("legacy firewall reference remains")}}
+	if len(preflight.MarkConflicts(first[4],markOwned))!=0{return fmt.Errorf("native mark collision")}
+	return nil
+}
+
+// inspectCommittedCapabilityKernel is read-only and requires a validated
+// committed record. No journal or staged/temporary chain is permitted.
+func inspectCommittedCapabilityKernel(ctx context.Context,r systemio.Runner,record runtime.CapabilityRecord)(CapabilityKernelObservation,error){
+	var zero CapabilityKernelObservation
+	if err:=record.Validate();err!=nil{return zero,err}
+	first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
+	known,err:=capabilityKernelKnownChains(first,record.Chains);if err!=nil{return zero,err}
+	owned:=map[string]bool{}
+	for _,c:=range record.Chains{
+		o,err:=firewall.InspectTable(c,first[known[c.Name]])
+		if err!=nil{return zero,err}
+		if !o.Complete||!o.Attached||!o.First||o.Position!=1{return zero,fmt.Errorf("committed chain not exact and first: %s",c.Name)}
+		if c.Table=="mangle"{owned[c.Name]=true}
+	}
+	if err=checkCapabilityKernelConflicts(first,owned);err!=nil{return zero,err}
+	if err=record.Ledger.Verify(first[0],first[1]);err!=nil{return zero,err}
+	raw,err:=json.Marshal(first);if err!=nil{return zero,err}
+	if err=ctx.Err();err!=nil{return zero,err}
+	return CapabilityKernelObservation{ActiveSide:"committed",Ledger:record.Ledger,captureDigest:sha256.Sum256(raw),
+		Active:runtime.CapabilityActivePolicy{IPv4:record.Chains[0].Rules,IPv6:record.Chains[1].Rules,Mark6:record.Chains[2].Rules},
+		Guard4:runtime.CapabilityGuardDetached,Guard6:runtime.CapabilityGuardDetached},nil
 }
