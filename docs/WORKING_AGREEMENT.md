@@ -1,5 +1,7 @@
 # Standing working agreement — operator / Nexus engineering
 
+Permanent policy and dated decision record; **the current technical frontier is only [CHAT_HANDOFF.md](CHAT_HANDOFF.md)**. Dated PREPARED sections and historical 'first action' instructions below are evidence, not commands to resume old work. Newer explicit decisions supersede earlier ones without reopening completed gates.
+
 Confirmed by the operator across the AVP-vNext and Merlin Nexus conversations, reaffirmed 2026-11-27 during proactive chat replacement. This is durable project guidance, not a new request for confirmation. The operator explicitly asked to preserve rhythm and freedom across chats and advance as much as possible safely because time is precious.
 
 ## Authorization and pace
@@ -105,3 +107,6 @@ First physical validation of native dual-stack restoration remains OPEN/deferred
 
 ## PREPARED — degraded WAN and automatic recovery foundation (2026-11-30)
 Operator resumes development, asks avoid letting perfectionism or unrelated external blockers stall independent progress; retain rigor and physical safety. Lesson: separate environmental failures, engineering dependencies and deferred acceptance; time-box repetitive investigation, preserve evidence and resume independent work when a safe alternative exists. Do not weaken CI or declare deferred gates passed. Actual main 290ef853df57792bf0cc207cb244d1f97a0d3533, technical base b9811321b0e822739de54242dded8d3af76fab1b on work/g5-integrated verified. Scope: inspect existing health/decision/routing/lifecycle contracts, implement bounded pure WAN family-state/eligibility foundation if compatible, with tests; no integration into native writer, no policy mutation or admission. Candidate branch work/wan-family-policy. First inspect current actual code, keep existing strict dual-stack defaults and old journals compatible; explicit degraded and recovery decisions must not become route authority. CI exact candidate mandatory before promotion. Physical native IPv6 validation remains deferred; no new operator action.
+
+## 2026-12-01 — Nexus 10 continuity reconciliation (operator)
+Operator supplies Nexus 07/08/09 exports and requests more faithful portability of context, rhythm, methodology and decision rationale because new chats have required repeated reminders. Preserve the original autonomous collaboration and actual batch progress, not just last SHA or friendly tone. Mandatory new-session receipt and single compact cursor in PROJECT_CONTINUITY_STANDARD.md; no claim of entire chat access without direct inspection. Don't over-engineer the continuity mechanism or add a new CI. User need not provide historical exports routinely. Keep evidence and explicit decisions accessible, archive historical handoff by immutable Git reference; no raw chats or private logs in public repo. Scope of current review: docs only, no native action or candidate promotion.
