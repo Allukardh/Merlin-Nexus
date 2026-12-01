@@ -32,6 +32,7 @@ type capabilityCyclePlan struct{
 	Selection routing.CapabilitySelection
 	Envelope []byte
 	StateOnlyAfter []byte
+	scope string
 	// Proposed, not committed. Do not advance history or counters on
 	// preparation alone. Persistence must bind the actual successor.
 	Recovery decision.WANRecoveryState
@@ -48,7 +49,8 @@ type capabilityCyclePrior struct{
 
 func decodeCapabilityCyclePrior(raw []byte)(capabilityCyclePrior,error){
 	var zero capabilityCyclePrior
-	if len(raw)==0||len(raw)>2<<20{return zero,fmt.Errorf("invalid committed record length")}
+	canonical,e:=canonicalCapabilityCommittedBytes(raw);if e!=nil{return zero,e}
+	raw=canonical
 	var header struct{Schema int}
 	if e:=json.Unmarshal(raw,&header);e!=nil{return zero,e}
 	switch header.Schema{
@@ -111,7 +113,7 @@ func prepareCapabilityCycleWindow(p config.AdaptiveProfile,policy decision.WANRe
 		Before:prior.input,After:selection.Desired,LAN:prior.lan,Prior:prior.ledger,Decisions:evaluated,
 	})
 	if e!=nil{return zero,e}
-	out:=capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery}
+	out:=capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery,scope:after.digest}
 	// Do not implicitly migrate an unchanged legacy record. Its existing
 	// state-only lifecycle remains separate until explicit migration.
 	if len(selection.Changes)==0{

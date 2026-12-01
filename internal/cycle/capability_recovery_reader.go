@@ -87,27 +87,37 @@ func (r CapabilityRecoveryReader) observeBound(expected string, audit func(contr
 func (r CapabilityRecoveryReader) readSide(j control.CapabilityJournal) (string,[]byte,error) {
 	raw,err:=systemio.ReadStableRegular(r.Committed.Path,2<<20,true,false)
 	if err!=nil { return "",nil,err }
+	canonical,err:=canonicalCapabilityCommittedBytes(raw)
+	if err!=nil{return "",nil,err}
+	if bytes.Equal(canonical,j.Before) { return j.Identity.BeforeDigest,raw,nil }
+	if bytes.Equal(canonical,j.After) { return j.Identity.AfterDigest,raw,nil }
+	return "",nil,fmt.Errorf("committed state matches neither journal side")
+}
+
+// canonicalCapabilityCommittedBytes is shared by recovery and planning.
+// The original file bytes remain the caller's exact read/recheck evidence.
+func canonicalCapabilityCommittedBytes(raw []byte)([]byte,error){
+	if len(raw)==0||len(raw)>2<<20{return nil,fmt.Errorf("invalid committed record length")}
+	var err error
 	var header struct{Schema int}
-	if err=json.Unmarshal(raw,&header);err!=nil { return "",nil,err }
+	if err=json.Unmarshal(raw,&header);err!=nil { return nil,err }
 	var canonical []byte
 	switch header.Schema {
 	case runtime.Schema:
 		var old runtime.Record
-		if err=json.Unmarshal(raw,&old);err!=nil { return "",nil,err }
-		if err=old.Validate();err!=nil { return "",nil,err }
+		if err=json.Unmarshal(raw,&old);err!=nil { return nil,err }
+		if err=old.Validate();err!=nil { return nil,err }
 		canonical,err=json.Marshal(old)
-		if err!=nil { return "",nil,err }
+		if err!=nil { return nil,err }
 		var compact bytes.Buffer
-		if err=json.Compact(&compact,raw);err!=nil { return "",nil,err }
-		if !bytes.Equal(compact.Bytes(),canonical) { return "",nil,fmt.Errorf("unexpected legacy record encoding") }
+		if err=json.Compact(&compact,raw);err!=nil { return nil,err }
+		if !bytes.Equal(compact.Bytes(),canonical) { return nil,fmt.Errorf("unexpected legacy record encoding") }
 	case runtime.CapabilityRecordSchema:
-		if _,err=runtime.DecodeCapabilityRecord(raw);err!=nil { return "",nil,err }
+		if _,err=runtime.DecodeCapabilityRecord(raw);err!=nil { return nil,err }
 		canonical=raw
-	default:return "",nil,fmt.Errorf("unsupported committed schema")
+	default:return nil,fmt.Errorf("unsupported committed schema")
 	}
-	if bytes.Equal(canonical,j.Before) { return j.Identity.BeforeDigest,raw,nil }
-	if bytes.Equal(canonical,j.After) { return j.Identity.AfterDigest,raw,nil }
-	return "",nil,fmt.Errorf("committed state matches neither journal side")
+	return canonical,nil
 }
 
 func capabilityObservationPhase(j control.CapabilityJournal,o runtime.CapabilityRecoveryObservation) (runtime.CapabilityRecoveryPhase,error) {

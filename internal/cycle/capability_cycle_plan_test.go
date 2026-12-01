@@ -2,6 +2,7 @@ package cycle
 
 import (
 	"encoding/json"
+	"bytes"
 	"testing"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/decision"
@@ -31,6 +32,13 @@ func TestCapabilityCyclePlanBindsExactCommittedPolicy(t *testing.T){
 		env,e:=runtime.DecodeCapabilityTransition(got.Envelope)
 		if e!=nil{t.Fatal(e)}
 		prior,e:=decodeCapabilityCyclePrior(raw);if e!=nil{t.Fatal(e)}
+		if !contained{
+			var pretty bytes.Buffer
+			if e=json.Indent(&pretty,raw,"","  ");e!=nil{t.Fatal(e)}
+			formatted:=append(pretty.Bytes(),'\n')
+			other,e:=prepareCapabilityCycleWindow(p,policy,formatted,b,a,s,&v,220,capabilityCycleHistory{})
+			if e!=nil||!bytes.Equal(other.Envelope,got.Envelope){t.Fatal("legacy Store.Save encoding differs",e)}
+		}
 		if env.Request.Binding.BeforeDigest!=prior.digest||env.Request.Binding.LastSampleUnix!=prior.sample||got.Assessment.Candidate!=decision.WANIPv4Candidate{t.Fatal(got,env.Request.Binding)}
 		want:="guarded_change";if contained{want="no_policy_change"
 			r,e:=runtime.DecodeCapabilityRecord(got.StateOnlyAfter);if e!=nil||r.LastSampleUnix!=210||r.CommittedUnix!=220||r.Slot!="B"{t.Fatal(r,e)}
@@ -44,7 +52,7 @@ func TestCapabilityCyclePlanBindsExactCommittedPolicy(t *testing.T){
 			case "boot":aa.boot="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
 			case "intent":aa.snapshot.IntentFingerprint="wrong"
 			case "replay":ss.Result.FinishedAt=prior.sample
-			case "noncanonical":bad=append(bad,'\n')
+			case "noncanonical":bad=append(bad[:len(bad)-1],[]byte(",\"unexpected\":true}")...)
 			case "base":
 				aa.snapshot.Inventory.Hosts=append(aa.snapshot.Inventory.Hosts[:0:0],aa.snapshot.Inventory.Hosts...)
 				aa.snapshot.Inventory.Hosts[0].Interface="wgc5"
