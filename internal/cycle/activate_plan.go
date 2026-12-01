@@ -39,15 +39,20 @@ func PrepareActivation(p config.AdaptiveProfile,boot string,prior runtime.Record
  return activationRecord(prior,*q.After)
 }
 func activationInventory(s discovery.Snapshot,b runtime.Record)error{
- if s.Inventory.IntentStatus!=inventory.IntentSelected||!s.ObservationComplete||s.IntentFingerprint!=b.IntentFingerprint||!s.NeighborsRead||len(s.Inventory.Hosts)!=len(b.Kernel.Assignments){return fmt.Errorf("activation inventory changed")}
+ return initialInventory(s,b.IntentFingerprint,b.Kernel.Assignments,b.LAN)
+}
+// initialInventory is shared by initial policy planners, not an admission
+// receipt. Every selected identity must use its native Director base.
+func initialInventory(s discovery.Snapshot,intent string,assignments []routing.Assignment,lan firewall.LAN)error{
+ if s.Inventory.IntentStatus!=inventory.IntentSelected||!s.ObservationComplete||s.IntentFingerprint!=intent||!s.NeighborsRead||len(s.Inventory.Hosts)!=len(assignments){return fmt.Errorf("activation inventory changed")}
  visible:=map[string]bool{};for _,n:=range s.Neighbors{m,e:=normalizedMAC(n.MAC);if e==nil{visible[m]=true}}
- by:=byIP(b.Kernel.Assignments);seen:=map[string]bool{}
+ by:=byIP(assignments);seen:=map[string]bool{}
  for _,h:=range s.Inventory.Hosts{
   m,e:=normalizedMAC(h.MAC);a,ok:=by[h.IPv4]
   if e!=nil||!ok||seen[m]||a.MAC!=m||a.Destination!=h.Interface||!visible[m]{return fmt.Errorf("activation identity or neighbor not verified")}
   seen[m]=true
   if e=exactNativeBase(s.Rules4,h.IPv4,h.Interface);e!=nil{return e}
-  if e=nativeReturnScope(s,a,b.LAN);e!=nil{return e}
+  if e=nativeReturnScope(s,a,lan);e!=nil{return e}
  }
  return nil
 }

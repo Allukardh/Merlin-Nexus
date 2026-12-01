@@ -72,3 +72,18 @@ func PreviewCapabilityFirewall(before,after routing.CapabilityProjection,lan LAN
 		IPv6Mark:p.Final[2].Rules,GuardIPv4:p.Temporary[0].Rules,GuardIPv6:p.Temporary[1].Rules,
 		AffectedMACs:p.AffectedMACs},nil
 }
+
+// BuildInitialCapability prepares detached specifications for a first
+// policy with no prior owned chains. It never claims actual absence,
+// attaches chains, or relaxes the stable-inventory transition contract.
+func BuildInitialCapability(p routing.CapabilityProjection, lan LAN) (Plan, error) {
+ var zero Plan
+ l6, err := containmentPrefixes(lan)
+ if err != nil { return zero, err }
+ l4, err := prefixes(lan.Local4, true)
+ if err != nil { return zero, err }
+ next, err := capabilityPolicies(p)
+ if err != nil { return zero, err }
+ if len(next) == 0 { return zero, fmt.Errorf("initial selected policy required") }
+ return buildPolicyPlan(nil, next, lan, l4, l6, "A")
+}
