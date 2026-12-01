@@ -33,7 +33,7 @@ func canonicalRoutes(s string)[]string{
  return lines
 }
 func sameRoute(a,b discovery.Routes)bool{
- return a.ReadOK&&b.ReadOK&&a.Coverage&&b.Coverage&&a.Interface!=""&&a.Interface==b.Interface&&reflect.DeepEqual(canonicalRoutes(a.Raw),canonicalRoutes(b.Raw))
+ return a.PolicyCoverage()&&b.PolicyCoverage()&&a.Coverage==b.Coverage&&a.PublicIPv6Coverage==b.PublicIPv6Coverage&&a.Interface!=""&&a.Interface==b.Interface&&reflect.DeepEqual(canonicalRoutes(a.Raw),canonicalRoutes(b.Raw))
 }
 
 // StructuralDown requires two successful WireGuard and independent kernel-link inventories separated by

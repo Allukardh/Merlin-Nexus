@@ -39,3 +39,13 @@ func TestNoProbeIfRouteMismatch(t *testing.T){
 	out:=Family(context.Background(),f,r,"-6",[]string{"2606:4700:4700::1111"},3,1)
 	if out.Metric.Health!=decision.Unknown || len(f.calls)!=1 || out.Targets[0].RouteVerified { t.Fatalf("%+v calls=%v",out,f.calls) }
 }
+
+func TestPublicIPv6CoverageStillRequiresBoundTargetProof(t *testing.T){
+	r:=discovery.Routes{Interface:"wgc1",ReadOK:true,PublicIPv6Coverage:true}
+	f:=&probeFake{values:map[string]string{"ip -6 route get 2606:4700:4700::1111 oif wgc1":"2606:4700:4700::1111 dev ppp0"}}
+	out:=Family(context.Background(),f,r,"-6",[]string{"2606:4700:4700::1111"},3,1)
+	if out.Metric.Health!=decision.Unknown||len(f.calls)!=1||len(out.Targets)!=1||out.Targets[0].RouteVerified{t.Fatal(out,f.calls)}
+	f.calls=nil
+	out=Family(context.Background(),f,r,"-4",[]string{"1.1.1.1"},3,1)
+	if out.Metric.Health!=decision.Unknown||len(f.calls)!=0{t.Fatal("IPv6 coverage admitted IPv4",out)}
+}

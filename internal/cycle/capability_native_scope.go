@@ -113,7 +113,7 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 				if row.IPv6==routing.IPv6Forward&&(!s.WAN6.Coverage||s.WAN6.Interface!=row.IPv6Egress||!links[row.IPv6Egress]){return s,k,fmt.Errorf("native WAN6 route changed")}
 			}else{
 				t,ok:=tunnels[row.Destination]
-				if !ok||!links[row.Destination]||!t.IPv4.Coverage||!t.IPv6.Coverage||!t.HandshakeRead{return s,k,fmt.Errorf("native VPN route inventory incomplete")}
+				if !ok||!links[row.Destination]||!t.IPv4.Coverage||!t.IPv6.PolicyCoverage()||!t.HandshakeRead{return s,k,fmt.Errorf("native VPN route inventory incomplete")}
 			}
 		}
 		raw,err:=g.Runner.Run(ctx,"cru","l")

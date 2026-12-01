@@ -18,7 +18,11 @@ import (
 type Routes struct {
 	Interface string `json:"interface,omitempty"`
 	ReadOK    bool   `json:"read_ok"`
+	// Coverage retains full default/split-default semantics.
 	Coverage  bool   `json:"default_coverage"`
+	// PublicIPv6Coverage is separate: the selected WGC covers the global
+	// unicast policy space, not necessarily the full IPv6 address space.
+	PublicIPv6Coverage bool `json:"public_ipv6_coverage,omitempty"`
 	Raw       string `json:"raw,omitempty"`
 }
 
@@ -225,7 +229,10 @@ func read(ctx context.Context,runner systemio.Runner,files systemio.FileReader,n
 			for _, family := range []string{"-4", "-6"} {
 				raw, good := read(name+" "+family+" routes", "ip", family, "route", "show", "table", name)
 				r := Routes{Interface: name, ReadOK: good, Raw: raw, Coverage: good && coverage(raw, name, family)}
-				if family == "-4" { t.IPv4 = r } else { t.IPv6 = r }
+				if family == "-4" { t.IPv4 = r } else {
+					r.PublicIPv6Coverage = good && !r.Coverage && publicIPv6TunnelCoverage(raw,name)
+					t.IPv6 = r
+				}
 			}
 			s.Tunnels = append(s.Tunnels, t)
 		}

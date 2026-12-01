@@ -91,3 +91,39 @@ func TestReadWithoutRequiredWAN6KeepsLegacyStrictAndCoverageHonest(t *testing.T)
 		})
 	}
 }
+
+func TestPublicIPv6TunnelCoverageObservedMerlinShape(t *testing.T){
+	const native="::/3 dev wgc1 metric 1024 pref medium\n2001:db8::53 dev wgc1 metric 1024 pref medium\n2000::/4 dev wgc1 metric 1024 pref medium\n3000::/4 dev wgc1 metric 1024 pref medium\nfc00::/7 dev wgc1 metric 1024 pref medium"
+	for _,tc:=range []struct{name,raw,iface string;want bool}{
+		{"native",native,"wgc1",true},
+		{"single_public","2000::/3 dev wgc1","wgc1",true},
+		{"half","2000::/4 dev wgc1","wgc1",false},
+		{"half_default","::/1 dev wgc1","wgc1",false},
+		{"wrong_interface",strings.Replace(native,"3000::/4 dev wgc1","3000::/4 dev ppp0",1),"wgc1",false},
+		{"more_specific",native+"\n2606:4700::/32 dev ppp0","wgc1",false},
+		{"negative",native+"\nblackhole 2606:4700::/32","wgc1",false},
+		{"multipath",native+"\n2606:4700::/32 nexthop dev wgc1","wgc1",false},
+		{"source_specific",native+"\n2606:4700::/32 from 2001:db8::/32 dev wgc1","wgc1",false},
+		{"duplicate",native+"\n2000::/4 dev wgc1","wgc1",false},
+		{"wan",strings.ReplaceAll(native,"wgc1","ppp0"),"ppp0",false},
+	}{
+		t.Run(tc.name,func(t *testing.T){if got:=publicIPv6TunnelCoverage(tc.raw,tc.iface);got!=tc.want{t.Fatal(got,tc.want)}})
+	}
+	f:=&fakeFiles{raw:"<1>Notebook>192.0.2.10>>WGC1"}
+	r:=fakeRunner{
+		"nvram get dhcp_staticlist":"<02:00:00:00:00:10>192.0.2.10>Notebook",
+		"ip -4 rule show":"0: from all lookup local\n32766: from all lookup main",
+		"ip -6 rule show":"0: from all lookup local\n32766: from all lookup main",
+		"ip -4 route show table main":"default dev ppp0",
+		"ip -6 route show table main":"default dev ppp0",
+		"wg show interfaces":"wgc1",
+		"wg show wgc1 latest-handshakes":"peer 123",
+		"ip -4 route show table wgc1":"default dev wgc1",
+		"ip -6 route show table wgc1":native,
+	}
+	s:=Read(context.Background(),r,f,150)
+	if !s.ObservationComplete||len(s.Tunnels)!=1||s.Tunnels[0].IPv6.Coverage||!s.Tunnels[0].IPv6.PublicIPv6Coverage||!s.Tunnels[0].IPv6.PolicyCoverage(){t.Fatal(s)}
+	r["ip -6 route show table main"]=strings.ReplaceAll(native,"wgc1","ppp0")
+	s=Read(context.Background(),r,f,151)
+	if s.ObservationComplete||s.WAN6.Coverage||s.WAN6.PublicIPv6Coverage||s.WAN6.PolicyCoverage(){t.Fatal("WAN coverage relaxed",s)}
+}

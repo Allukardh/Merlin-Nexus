@@ -132,3 +132,12 @@ func TestCapabilityNativeScopeRefusesChangedEvidence(t *testing.T){
 		})
 	}
 }
+
+func TestCapabilityNativeScopeAcceptsObservedPublicTunnelCoverage(t *testing.T){
+	j,g,p,f,_:=capabilityNativeFixture(t,true)
+	fp,err:=control.CapabilityJournalFingerprint(j);if err!=nil{t.Fatal(err)}
+	f.values["ip -6 route show table wgc2"]="::/3 dev wgc2 metric 1024 pref medium\n2001:db8::53 dev wgc2 metric 1024 pref medium\n2000::/4 dev wgc2 metric 1024 pref medium\n3000::/4 dev wgc2 metric 1024 pref medium\nfc00::/7 dev wgc2 metric 1024 pref medium"
+	if got,e:=g.inspectCapabilityNativeScopeLocked(context.Background(),j,fp,p,"after");e!=nil||got.ActiveSide!="after"{t.Fatal(got,e)}
+	f.values["ip -6 route show table wgc2"]+="\n2606:4700::/32 dev ppp0"
+	if got,e:=g.inspectCapabilityNativeScopeLocked(context.Background(),j,fp,p,"after");e==nil||got!=(capabilityNativeScope{}){t.Fatal("conflicting more-specific route accepted",got,e)}
+}

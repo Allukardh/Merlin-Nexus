@@ -23,3 +23,15 @@ func TestFreshnessRejectsReplayIntentAndChangedRoute(t *testing.T){
  b=a;b.ObservedAt=500
  if _,e=FreshRanking(p,s,b,500,0,300,[]string{"wan"});e==nil{t.Fatal("expired sample")}
 }
+
+func TestFreshPublicIPv6CoverageRequiresSameObservedScope(t *testing.T){
+	a:=discovery.Routes{Interface:"wgc2",ReadOK:true,PublicIPv6Coverage:true,Raw:"2000::/4 dev wgc2\n3000::/4 dev wgc2"}
+	b:=a
+	if !sameRoute(a,b){t.Fatal("stable public coverage rejected")}
+	b.Raw+="\n2606:4700::/32 dev ppp0"
+	if sameRoute(a,b){t.Fatal("route drift accepted")}
+	b=a;b.PublicIPv6Coverage=false;b.Coverage=true
+	if sameRoute(a,b){t.Fatal("coverage class change accepted")}
+	b=a;b.Interface="ppp0"
+	if sameRoute(b,b){t.Fatal("public-only WAN accepted")}
+}

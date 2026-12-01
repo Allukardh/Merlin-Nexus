@@ -63,7 +63,7 @@ func routeMatches(output, iface string) bool {
 // of forwarded client egress. Missing evidence stays unknown.
 func Family(ctx context.Context, runner systemio.Runner, routes discovery.Routes, family string, targets []string, count, timeout int) FamilyEvidence {
 	out := FamilyEvidence{Interface:routes.Interface, Metric:routing.Family{Health:decision.Unknown}}
-	if !routes.ReadOK || !routes.Coverage || routes.Interface=="" {
+	if !routes.ReadOK || !routes.Coverage && (family!="-6"||!routes.PolicyCoverage()) || routes.Interface=="" {
 		out.Issue="route coverage not established"
 		return out
 	}
