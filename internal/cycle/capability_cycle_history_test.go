@@ -6,9 +6,9 @@ import (
 	"errors"
 	"os"
 	"reflect"
-	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"testing"
 
+	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"github.com/Allukardh/Merlin-Nexus/internal/decision"
 	"github.com/Allukardh/Merlin-Nexus/internal/routing"
 	"github.com/Allukardh/Merlin-Nexus/internal/runlock"
@@ -60,7 +60,7 @@ func TestCapabilityCycleHistoryRequiresCommittedSuccessor(t *testing.T){
 	if e!=nil||second.Assessment.Candidate!=decision.WANDualCandidate||len(second.Selection.Changes)!=1||second.Selection.Desired.Devices[0].IPv6!=routing.IPv6Forward{t.Fatal(second,e)}
 	if second.GuardedJournal==nil||second.StateOnlyAfter!=nil{t.Fatal("missing guarded recovery proposal")}
 	proposed:=*second.GuardedJournal
-	if !bytes.Equal(proposed.Before,raw)||!bytes.Equal(proposed.Envelope,second.Envelope)||len(proposed.Firewall.AffectedMACs)!=1||proposed.Phase!="capability_prepare"{t.Fatal("incorrect recovery scope")}
+	if !bytes.Equal(proposed.Before,raw)||!bytes.Equal(proposed.Envelope,second.Envelope)||len(proposed.Firewall.After.AffectedMACs)!=1||proposed.Phase!="capability_prepare"{t.Fatal("incorrect recovery scope")}
 	// Documentary creation only, using the already held lock. No native
 	// stage, policy change or claim of verified forwarding.
 	digest,e:=control.CapabilityJournalFingerprint(proposed);if e!=nil{t.Fatal(e)}
