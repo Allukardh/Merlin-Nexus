@@ -7,6 +7,7 @@ import (
 	"reflect"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/config"
+	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"github.com/Allukardh/Merlin-Nexus/internal/decision"
 	"github.com/Allukardh/Merlin-Nexus/internal/firewall"
 	"github.com/Allukardh/Merlin-Nexus/internal/health"
@@ -32,6 +33,9 @@ type capabilityCyclePlan struct{
 	Selection routing.CapabilitySelection
 	Envelope []byte
 	StateOnlyAfter []byte
+	// GuardedJournal is a pristine documentary proposal, not admission.
+	// Mutually exclusive with StateOnlyAfter; nil for unchanged policy.
+	GuardedJournal *control.CapabilityJournal
 	scope string
 	// Proposed, not committed. Do not advance history or counters on
 	// preparation alone. Persistence must bind the actual successor.
@@ -72,7 +76,7 @@ func decodeCapabilityCyclePrior(raw []byte)(capabilityCyclePrior,error){
 // prepareCapabilityCycleWindow composes existing pure decision and policy
 // builders with the exact committed record and measured scope. No writer,
 // active probe, ownership claim or execution authority. Its canonical
-// envelope is a policy preview, not a durable decision-state successor.
+// envelope and reconstructed successor remain proposals, not durable state.
 func prepareCapabilityCycleWindow(p config.AdaptiveProfile,policy decision.WANRecoveryPolicy,raw []byte,before,after wanFamilyScope,s health.Sample,proof *wanIndependentWindow,now int64,history capabilityCycleHistory)(capabilityCyclePlan,error){
 	var zero capabilityCyclePlan
 	prior,e:=decodeCapabilityCyclePrior(raw);if e!=nil{return zero,e}
@@ -116,7 +120,11 @@ func prepareCapabilityCycleWindow(p config.AdaptiveProfile,policy decision.WANRe
 	out:=capabilityCyclePlan{Assessment:assessment,Ranking:ranking,Selection:selection,Envelope:envelope,Recovery:recovery,scope:after.digest}
 	// Do not implicitly migrate an unchanged legacy record. Its existing
 	// state-only lifecycle remains separate until explicit migration.
-	if len(selection.Changes)==0{
+	if len(selection.Changes)!=0{
+		canonical,e:=canonicalCapabilityCommittedBytes(raw);if e!=nil{return zero,e}
+		j,e:=PrepareCapabilityJournal(canonical,envelope);if e!=nil{return zero,e}
+		out.GuardedJournal=&j
+	}else{
 		var header struct{Schema int}
 		if e=json.Unmarshal(raw,&header);e!=nil{return zero,e}
 		if header.Schema==runtime.CapabilityRecordSchema{

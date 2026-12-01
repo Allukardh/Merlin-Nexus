@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
+	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"testing"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/decision"
@@ -56,6 +58,16 @@ func TestCapabilityCycleHistoryRequiresCommittedSuccessor(t *testing.T){
 	v.StartedUnix=222;v.FinishedUnix=230
 	second,e:=prepareCapabilityCycleWindow(p,policy,raw,b,a,s,&v,240,h)
 	if e!=nil||second.Assessment.Candidate!=decision.WANDualCandidate||len(second.Selection.Changes)!=1||second.Selection.Desired.Devices[0].IPv6!=routing.IPv6Forward{t.Fatal(second,e)}
+	if second.GuardedJournal==nil||second.StateOnlyAfter!=nil{t.Fatal("missing guarded recovery proposal")}
+	proposed:=*second.GuardedJournal
+	if !bytes.Equal(proposed.Before,raw)||!bytes.Equal(proposed.Envelope,second.Envelope)||len(proposed.Firewall.AffectedMACs)!=1||proposed.Phase!="capability_prepare"{t.Fatal("incorrect recovery scope")}
+	// Documentary creation only, using the already held lock. No native
+	// stage, policy change or claim of verified forwarding.
+	digest,e:=control.CapabilityJournalFingerprint(proposed);if e!=nil{t.Fatal(e)}
+	published,e:=createCapabilityJournalFileLocked(context.Background(),r,proposed,digest)
+	if e!=nil||!reflect.DeepEqual(published,proposed){t.Fatal("recovery journal creation differs",e)}
+	unchanged,e:=os.ReadFile(r.Committed.Path);if e!=nil||!bytes.Equal(unchanged,raw){t.Fatal("committed bytes changed",e)}
+	next,e:=runtime.DecodeCapabilityRecord(proposed.After);if e!=nil||next.Input.Devices[0].IPv6!=routing.IPv6Forward||next.Input.Devices[1].Destination!="wgc2"||next.LastSampleUnix!=230{t.Fatal(next,e)}
 	for _,fault:=range []string{"restart","digest","scope","sample"}{
 		bad:=h
 		switch fault{
@@ -65,7 +77,7 @@ func TestCapabilityCycleHistoryRequiresCommittedSuccessor(t *testing.T){
 		case "sample":bad.sample--
 		}
 		out,e:=prepareCapabilityCycleWindow(p,policy,raw,b,a,s,&v,240,bad)
-		if e!=nil||out.Assessment.RecoveryRuns!=1||out.Assessment.Candidate!=decision.WANNoCandidate||len(out.Selection.Changes)!=0{t.Fatal(fault,out,e)}
+		if e!=nil||out.Assessment.RecoveryRuns!=1||out.Assessment.Candidate!=decision.WANNoCandidate||len(out.Selection.Changes)!=0||out.GuardedJournal!=nil{t.Fatal(fault,out,e)}
 	}
 	if _,e=runtime.DecodeCapabilityRecord(raw);e!=nil{t.Fatal(e)}
 }
