@@ -209,7 +209,7 @@ func inspectCommittedCapabilityKernel(ctx context.Context,r systemio.Runner,reco
 
 // inspectInitialDetachedCapabilityKernel shares the stable capture and
 // conflict checks without fabricating an active prior policy. Only exact
-// confirmed detached stages may exist. Incomplete or uncertain receipts
+// confirmed stages and first-position confirmed guards may exist. Incomplete or uncertain receipts
 // require review even if the observed object appears complete.
 func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
@@ -218,9 +218,16 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
  all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
  known,err:=capabilityKernelKnownChains(first,all);if err!=nil{return zero,err}
  markOwned:=map[string]bool{}
+ guards:=[2]runtime.CapabilityGuardState{runtime.CapabilityGuardDetached,runtime.CapabilityGuardDetached}
  for i,c:=range all{
   o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
-  if o.Attached{return zero,fmt.Errorf("unexpected attached initial chain: %s",c.Name)}
+  attached:=false
+  if i>=3&&i-3<len(j.Guards){
+   if j.Guards[i-3].Status!="attached"{return zero,fmt.Errorf("initial guard requires review: %s",c.Name)}
+   attached=true
+   guards[i-3]=runtime.CapabilityGuardAttached
+  }
+  if o.Attached!=attached||attached&&(!o.First||!o.Complete||o.Position!=1){return zero,fmt.Errorf("unexpected initial chain attachment: %s",c.Name)}
   if i<len(j.Stages){
    if j.Stages[i].Status!="created_complete"||!o.Complete{return zero,fmt.Errorf("initial stage requires review: %s",c.Name)}
    if c.Table=="mangle"{markOwned[c.Name]=true}
@@ -231,5 +238,5 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
  return CapabilityKernelObservation{ActiveSide:"initial_absent",captureDigest:sha256.Sum256(raw),
-  Guard4:runtime.CapabilityGuardDetached,Guard6:runtime.CapabilityGuardDetached},nil
+  Guard4:guards[0],Guard6:guards[1]},nil
 }

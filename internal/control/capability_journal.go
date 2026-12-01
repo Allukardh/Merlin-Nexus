@@ -166,14 +166,14 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 
 // Initial preparation is the same journal format/path, with an explicit
 // absent prior and no ordinary transition envelope. Ordered detached-stage
-// receipts are supported, never guard attachment or commitment. Cycle reconstruction
+// and ordered initial guard receipts are supported, never commitment. Cycle reconstruction
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  r.Phase != "capability_initial_prepare" || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  len(r.Guards) != 0 || len(r.Releases) != 0 || len(r.Cleanup) != 0 {
+  len(r.Releases) != 0 || len(r.Cleanup) != 0 {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -191,5 +191,18 @@ func (r CapabilityJournal) validateInitialPreparation() error {
  if f.After.Temporary[0].Name != "NX4TX" || f.After.Temporary[1].Name != "NX6TX" {
   return fmt.Errorf("invalid initial guard order")
  }
- return (Record{Firewall: &f, Stages:r.Stages}).validateStages()
+ if err := (Record{Firewall: &f, Stages:r.Stages}).validateStages(); err != nil { return err }
+ if r.Phase == "capability_initial_prepare" {
+  if len(r.Guards)!=0{return fmt.Errorf("premature initial guard receipt")}
+  return nil
+ }
+ if len(r.Stages)!=5{return fmt.Errorf("initial guards require five completed stages")}
+ for _,v:=range r.Stages{if v.Status!="created_complete"{return fmt.Errorf("initial guards require complete stages")}}
+ if len(r.Guards)>2{return fmt.Errorf("too many initial guard receipts")}
+ for i,v:=range r.Guards{
+  if v.Name!=f.After.Temporary[i].Name||(v.Status!="started"&&v.Status!="attached")||(i<len(r.Guards)-1&&v.Status!="attached"){
+   return fmt.Errorf("invalid ordered initial guard receipt")
+  }
+ }
+ return nil
 }

@@ -41,7 +41,7 @@ func(f *capabilityStageGuardSim)Run(ctx context.Context,n string,args ...string)
 		planned:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
 		c=planned[i]
 		if v.Name!=c.Name{return "",fmt.Errorf("stage receipt mismatch")}
-	case "capability_guard":
+	case "capability_guard","capability_initial_guard":
 		if len(j.Guards)==0||args[2]!="-I"{return "",fmt.Errorf("missing guard receipt")}
 		i:=len(j.Guards)-1
 		v:=j.Guards[i]

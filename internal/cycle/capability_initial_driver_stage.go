@@ -22,18 +22,9 @@ func(g MetadataGate)stageInitialCapabilityOneLocked(ctx context.Context,c contro
  if ctx==nil||g.Clock==nil||g.Files==nil||g.Runner==nil{return false,fmt.Errorf("incomplete detached stage adapters")}
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return false,err}
  if err=validateInitialCapabilityStages(j);err!=nil{return false,err}
- record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return false,err}
- clock:=&capabilityWriteClock{now:func()int64{return g.Clock().Unix()},maxAge:health.DefaultMaxAgeSec}
- stamp:=func()(int64,error){
-  if err:=ctx.Err();err!=nil{return 0,err}
-  now,err:=clock.sample();if err!=nil{return 0,err}
-  if now<j.UpdatedUnix||record.LastSampleUnix<=0||record.LastSampleUnix>now||now-record.LastSampleUnix>clock.maxAge{
-   return 0,fmt.Errorf("initial stage sample or journal stale")
-  }
-  boot,err:=runtime.BootID(g.Files);if err!=nil{return 0,err}
-  if boot!=j.Identity.BootID{return 0,runtime.ErrDifferentBoot}
-  return now,nil
- }
+ if j.Phase!="capability_initial_prepare"{return false,fmt.Errorf("detached stage outside initial preparation")}
+ clock,stamp,err:=g.initialPreparationClock(ctx,&j)
+ if err!=nil{return false,err}
  if _,err=stamp();err!=nil{return false,err}
  pre,err:=g.inspectInitialCapabilityPreparationLocked(ctx,c,p,expected);if err!=nil{return false,err}
  now,err:=stamp();if err!=nil{return false,err}
@@ -75,4 +66,20 @@ func(g MetadataGate)stageInitialCapabilityOneLocked(ctx context.Context,c contro
  now,err=stamp();if err!=nil{return false,err}
  if post.ObservedUnix>now||now-post.ObservedUnix>clock.maxAge{return false,fmt.Errorf("initial stage completion observation stale")}
  return len(j.Stages)==len(planned),nil
+}
+
+ // Shared freshness/boot checks, not operational health or packet proof.
+func(g MetadataGate)initialPreparationClock(ctx context.Context,j *control.CapabilityJournal)(*capabilityWriteClock,func()(int64,error),error){
+ if ctx==nil||g.Clock==nil||g.Files==nil||j==nil{return nil,nil,fmt.Errorf("missing initial preparation clock adapters")}
+ record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return nil,nil,err}
+ clock:=&capabilityWriteClock{now:func()int64{return g.Clock().Unix()},maxAge:health.DefaultMaxAgeSec}
+ stamp:=func()(int64,error){
+  if err:=ctx.Err();err!=nil{return 0,err}
+  now,err:=clock.sample();if err!=nil{return 0,err}
+  if now<j.UpdatedUnix||record.LastSampleUnix<=0||record.LastSampleUnix>now||now-record.LastSampleUnix>clock.maxAge{return 0,fmt.Errorf("initial preparation sample or journal stale")}
+  boot,err:=runtime.BootID(g.Files);if err!=nil{return 0,err}
+  if boot!=j.Identity.BootID{return 0,runtime.ErrDifferentBoot}
+  return now,nil
+ }
+ return clock,stamp,nil
 }

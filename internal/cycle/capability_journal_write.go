@@ -115,6 +115,15 @@ func capabilityJournalPrivateParent(path string)error{
 // The caller must hold the shared control lock and independently establish
 // the exact effect before recording a receipt. No native mutation here.
 func advanceInitialStageReceiptLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ return advanceInitialPreparationFileLocked(ctx,r,expected,step,now,advanceInitialCapabilityStage)
+}
+
+func advanceInitialGuardReceiptLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ return advanceInitialPreparationFileLocked(ctx,r,expected,step,now,advanceInitialGuardPreparation)
+}
+
+// One shared absence/path/lock boundary for initial documentary receipts.
+func advanceInitialPreparationFileLocked(ctx context.Context,r CapabilityRecoveryReader,expected string,step CapabilityJournalStep,now int64,advance func(control.CapabilityJournal,string,CapabilityJournalStep,int64)(control.CapabilityJournal,error))(control.CapabilityJournal,error){
  var zero control.CapabilityJournal
  if ctx==nil||expected==""||r.Controller.LockPath==""||r.Controller.Journal.Path==""||r.Committed.Path==""{
   return zero,fmt.Errorf("incomplete initial stage write boundary")
@@ -132,7 +141,7 @@ func advanceInitialStageReceiptLocked(ctx context.Context,r CapabilityRecoveryRe
   return ctx.Err()
  }
  if err:=check();err!=nil{return zero,err}
- next,err:=advanceCapabilityJournalFileUsing(ctx,r.Controller.Journal,expected,step,now,func(string)error{return check()},advanceInitialCapabilityStage)
+ next,err:=advanceCapabilityJournalFileUsing(ctx,r.Controller.Journal,expected,step,now,func(string)error{return check()},advance)
  if err!=nil{return zero,err}
  if err=check();err!=nil{return zero,err}
  return next,nil

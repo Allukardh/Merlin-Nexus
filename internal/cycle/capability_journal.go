@@ -132,6 +132,8 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  }
  want.UpdatedUnix=j.UpdatedUnix
  want.Stages=j.Stages
+ want.Phase=j.Phase
+ want.Guards=j.Guards
  if !reflect.DeepEqual(want,j){return fmt.Errorf("initial journal differs from canonical reconstruction")}
  return nil
 }
@@ -144,7 +146,7 @@ func advanceInitialCapabilityStage(current control.CapabilityJournal, observed s
  if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
  d,err:=control.CapabilityJournalFingerprint(current)
  if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial journal or timestamp")}
- if step.Kind!="stage"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("only initial detached stage receipts supported")}
+ if current.Phase!="capability_initial_prepare"||step.Kind!="stage"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("only initial detached stage receipts supported")}
  raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
  next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
  next.UpdatedUnix=now
@@ -152,6 +154,31 @@ func advanceInitialCapabilityStage(current control.CapabilityJournal, observed s
  for _,c:=range next.Firewall.After.Final{names=append(names,c.Name)}
  for _,c:=range next.Firewall.After.Temporary{names=append(names,c.Name)}
  if err=advanceCapabilityReceipt(&next.Stages,names,[]string{"created_complete","created_partial","uncertain"},step);err!=nil{return zero,err}
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}
+
+// advanceInitialGuardPreparation shares ordered receipts but is restricted
+// to entering initial_guard and recording one guard effect. No ordinary
+// phase, attachment of final policy, release or persistence is admitted.
+func advanceInitialGuardPreparation(current control.CapabilityJournal,observed string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial guard journal or timestamp")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ switch step.Kind{
+ case "phase":
+  if current.Phase!="capability_initial_prepare"||step.Phase!="capability_initial_guard"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial guard phase edge")}
+  next.Phase=step.Phase
+ case "guard":
+  if current.Phase!="capability_initial_guard"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial guard receipt")}
+  names:=[]string{next.Firewall.After.Temporary[0].Name,next.Firewall.After.Temporary[1].Name}
+  if err=advanceCapabilityReceipt(&next.Guards,names,[]string{"attached"},step);err!=nil{return zero,err}
+ default:return zero,fmt.Errorf("unsupported initial guard step")
+ }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
  return next,nil
 }
