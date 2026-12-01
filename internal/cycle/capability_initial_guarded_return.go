@@ -34,13 +34,19 @@ type initialGuardedReturnObservation struct{
 // It must read bounded evidence, not transmit probes under this lock.
 // There is no native independent producer or release authority here.
 func(g MetadataGate)inspectInitialGuardedReturnLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,zeroIntent,target4,target6 string,independent CapabilityIndependentReader,maxAge int64)(initialGuardedReturnObservation,error){
+ return g.inspectInitialGuardedReturnStepLocked(ctx,c,p,expected,zeroIntent,target4,target6,independent,maxAge,"")
+}
+
+func(g MetadataGate)inspectInitialGuardedReturnStepLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,zeroIntent,target4,target6 string,independent CapabilityIndependentReader,maxAge int64,inFlight string)(initialGuardedReturnObservation,error){
  var zero initialGuardedReturnObservation
  if ctx==nil||g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||independent==nil||maxAge<=0||maxAge>900||zeroIntent==""{
   return zero,fmt.Errorf("explicit guarded return scope and independent evidence required")
  }
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return zero,err}
  if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
- if j.Phase!="capability_initial_guard"||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
+ if (j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return")||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
+ if j.Phase=="capability_initial_return"&&j.NativeReturnIntent!=zeroIntent{return zero,fmt.Errorf("native return intent changed")}
+ if len(j.Releases)>0&&j.Releases[len(j.Releases)-1].Status=="started"&&inFlight!=j.Releases[len(j.Releases)-1].Name{return zero,fmt.Errorf("interrupted release requires review")}
  for _,v:=range j.Guards{if v.Status!="attached"{return zero,fmt.Errorf("interrupted initial guard requires review")}}
  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
  fp,err:=p.Fingerprint()
@@ -80,7 +86,7 @@ func(g MetadataGate)inspectInitialGuardedReturnLocked(ctx context.Context,c cont
   }
   cron,err:=g.Runner.Run(ctx,"cru","l")
   if err!=nil||preflight.LegacyLines(cron)||len(doctor.LegacyHooks(g.Files,g.Hooks))!=0{return s,k,routes,fmt.Errorf("conflicting legacy native return scope")}
-  k,err=inspectInitialDetachedCapabilityKernel(ctx,g.Runner,j)
+  k,err=inspectInitialReturnKernel(ctx,g.Runner,j,inFlight)
   if err!=nil{return s,k,routes,err}
   routes,err=routeverify.VerifyNativeMainAll(ctx,g.Runner,record.LAN.Interface,target4,target6,s.WAN4.Interface,s.WAN6.Interface,devices,s.Neighbors)
   if err!=nil||!routes.Complete{return s,k,routes,fmt.Errorf("native return route proof incomplete: %v",err)}

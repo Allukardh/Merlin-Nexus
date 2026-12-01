@@ -27,8 +27,9 @@ func(f *capabilityReleaseSim)Run(ctx context.Context,n string,args ...string)(st
 		return f.capabilityKernelFake.Run(ctx,n,args...)
 	}
 	j,err:=f.journal.LoadCapability()
-	if err!=nil||j==nil||ValidateCapabilityJournal(*j)!=nil||len(j.Releases)==0{return "",fmt.Errorf("missing durable release receipt")}
-	if j.Phase!="capability_release_before"&&j.Phase!="capability_release_after"{return "",fmt.Errorf("release outside phase")}
+	if err!=nil||j==nil||len(j.Releases)==0{return "",fmt.Errorf("missing durable release receipt")}
+ if j.Identity.BeforeAbsent{if j.Phase!="capability_initial_return"||validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial release")}}else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary release")}
+	if j.Phase!="capability_release_before"&&j.Phase!="capability_release_after"&&j.Phase!="capability_initial_return"{return "",fmt.Errorf("release outside phase")}
 	i:=len(j.Releases)-1
 	v,c:=j.Releases[i],j.Firewall.After.Temporary[i]
 	if v.Status!="started"||v.Name!=c.Name||n!=c.Binary||args[1]!=c.Table||args[3]!=c.Parent||args[5]!=c.Name{return "",fmt.Errorf("release outside exact scope")}

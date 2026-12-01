@@ -212,6 +212,12 @@ func inspectCommittedCapabilityKernel(ctx context.Context,r systemio.Runner,reco
 // confirmed stages and first-position confirmed guards may exist. Incomplete or uncertain receipts
 // require review even if the observed object appears complete.
 func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal)(CapabilityKernelObservation,error){
+ return inspectInitialReturnKernel(ctx,r,j,"")
+}
+
+// A started release is observable only as still attached in the same
+// invocation that wrote it. Never infer completion after interruption.
+func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
  if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
  first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
@@ -226,7 +232,14 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
   if i>=3&&i-3<len(j.Guards){
    if j.Guards[i-3].Status!="attached"{return zero,fmt.Errorf("initial guard requires review: %s",c.Name)}
    attached=true
-   guards[i-3]=runtime.CapabilityGuardAttached
+   if i-3<len(j.Releases){
+    receipt:=j.Releases[i-3]
+    switch receipt.Status{
+    case "detached":attached=false
+    case "started":if inFlight!=c.Name{return zero,fmt.Errorf("initial release requires review: %s",c.Name)}
+    }
+   }
+   if attached{guards[i-3]=runtime.CapabilityGuardAttached}
   }
   if o.Attached!=attached||attached&&(!o.First||!o.Complete||o.Position!=1){return zero,fmt.Errorf("unexpected initial chain attachment: %s",c.Name)}
   if i<len(j.Cleanup){

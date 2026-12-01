@@ -35,12 +35,13 @@ type CapabilityJournal struct {
 	Guards []StageEvidence `json:"guards,omitempty"`
 	Releases []StageEvidence `json:"releases,omitempty"`
 	Cleanup []StageEvidence `json:"cleanup,omitempty"`
+	NativeReturnIntent string `json:"native_return_intent,omitempty"`
 }
 
 func (r CapabilityJournal) Validate() error {
 	if r.Identity.BeforeAbsent { return r.validateInitialPreparation() }
 	if r.Schema!=CapabilityJournalSchema || r.Kind!="capability_transaction" || r.UpdatedUnix<=0 ||
-		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest {
+		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" {
 		return fmt.Errorf("invalid capability journal header")
 	}
 	if err:=r.Identity.Validate();err!=nil { return err }
@@ -170,10 +171,10 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel") || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  len(r.Releases) != 0 || (r.Phase!="capability_initial_cancel"&&len(r.Cleanup)!=0) {
+  (r.Phase!="capability_initial_return"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&len(r.Cleanup)!=0) {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -210,6 +211,13 @@ func (r CapabilityJournal) validateInitialPreparation() error {
  for i,v:=range r.Guards{
   if v.Name!=f.After.Temporary[i].Name||(v.Status!="started"&&v.Status!="attached")||(i<len(r.Guards)-1&&v.Status!="attached"){
    return fmt.Errorf("invalid ordered initial guard receipt")
+  }
+ }
+ if r.Phase=="capability_initial_return"{
+  if !digestPattern.MatchString(r.NativeReturnIntent)||len(r.Guards)==0||len(r.Releases)>len(r.Guards){return fmt.Errorf("invalid initial native return scope")}
+  for _,v:=range r.Guards{if v.Status!="attached"{return fmt.Errorf("unconfirmed initial guard")}}
+  for i,v:=range r.Releases{
+   if v.Name!=r.Guards[i].Name||(v.Status!="started"&&v.Status!="detached")||(i<len(r.Releases)-1&&v.Status!="detached"){return fmt.Errorf("invalid ordered initial release receipt")}
   }
  }
  return nil

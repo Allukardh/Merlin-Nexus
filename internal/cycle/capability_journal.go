@@ -135,6 +135,12 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  want.Phase=j.Phase
  want.Guards=j.Guards
  want.Cleanup=j.Cleanup
+ want.Releases=j.Releases
+ want.NativeReturnIntent=j.NativeReturnIntent
+ if j.NativeReturnIntent!=""{
+  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return err}
+  if j.NativeReturnIntent==record.IntentFingerprint{return fmt.Errorf("native return requires changed intent")}
+ }
  if !reflect.DeepEqual(want,j){return fmt.Errorf("initial journal differs from canonical reconstruction")}
  return nil
 }
@@ -205,6 +211,32 @@ func advanceInitialCancellation(current control.CapabilityJournal,observed strin
   for _,v:=range current.Stages{names=append(names,v.Name)}
   if err=advanceCapabilityReceipt(&next.Cleanup,names,[]string{"deleted"},step);err!=nil{return zero,err}
  default:return zero,fmt.Errorf("unsupported initial cancellation step")
+ }
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}
+
+// advanceInitialNativeReturn records the explicit return intent and ordered
+// release effects. It does not itself establish native safety.
+func advanceInitialNativeReturn(current control.CapabilityJournal,observed,zeroIntent string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix||zeroIntent==""{return zero,fmt.Errorf("stale initial native return")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ switch step.Kind{
+ case "phase":
+  if current.Phase!="capability_initial_guard"||step.Phase!="capability_initial_return"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial return phase edge")}
+  next.Phase=step.Phase
+  next.NativeReturnIntent=zeroIntent
+ case "release":
+  if current.Phase!="capability_initial_return"||current.NativeReturnIntent!=zeroIntent||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial return receipt")}
+  var names []string
+  for _,v:=range current.Guards{names=append(names,v.Name)}
+  if err=advanceCapabilityReceipt(&next.Releases,names,[]string{"detached"},step);err!=nil{return zero,err}
+ default:return zero,fmt.Errorf("unsupported initial return step")
  }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
  return next,nil
