@@ -73,8 +73,14 @@ func TestNativeCapabilityStateOnlyAuditAndPersistence(t *testing.T){
 				// Two complete scope boundaries per audit, two kernel captures
 				// at each boundary. Three audits (initial, pre/post replace).
 				// Fixture: 2 tunnels, 2 devices, 1 routed IPv6 neighbor.
-				if f.discoveries-startDiscoveries!=6||f.calls-startKernel!=60||f.commands-startCommands!=174{
-					t.Fatal("unexpected native command budget",f.discoveries-startDiscoveries,f.calls-startKernel,f.commands-startCommands)
+				discoveries:=f.discoveries-startDiscoveries
+				kernelCalls:=f.calls-startKernel
+				commands:=f.commands-startCommands
+				// Discovery itself reads both IP rule families through the
+				// same kernel fake. Those reads are already in the total.
+				captureCalls:=kernelCalls-2*discoveries
+				if discoveries!=6||kernelCalls!=72||captureCalls!=60||commands!=174{
+					t.Fatalf("unexpected native command budget: discovery=%d kernel=%d capture=%d total=%d",discoveries,kernelCalls,captureCalls,commands)
 				}
 			}else{
 				if e==nil||h!=(capabilityCycleHistory{}){t.Fatal("unsafe native update admitted",h,e)}
