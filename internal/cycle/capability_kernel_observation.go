@@ -219,6 +219,7 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
  known,err:=capabilityKernelKnownChains(first,all);if err!=nil{return zero,err}
  markOwned:=map[string]bool{}
  guards:=[2]runtime.CapabilityGuardState{runtime.CapabilityGuardDetached,runtime.CapabilityGuardDetached}
+ var retired []CapabilityCleanupObservation
  for i,c:=range all{
   o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
   attached:=false
@@ -228,7 +229,13 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
    guards[i-3]=runtime.CapabilityGuardAttached
   }
   if o.Attached!=attached||attached&&(!o.First||!o.Complete||o.Position!=1){return zero,fmt.Errorf("unexpected initial chain attachment: %s",c.Name)}
-  if i<len(j.Stages){
+  if i<len(j.Cleanup){
+   // Only a previously confirmed detached stage with a started removal
+   // may shrink to an exact prefix or disappear across a crash.
+   if j.Cleanup[i].Status=="deleted"&&o.Exists{return zero,fmt.Errorf("deleted initial chain recreated: %s",c.Name)}
+   if c.Table=="mangle"&&o.Exists{markOwned[c.Name]=true}
+   retired=append(retired,CapabilityCleanupObservation{Name:c.Name,Exists:o.Exists,PrefixLength:o.PrefixLength})
+  }else if i<len(j.Stages){
    if j.Stages[i].Status!="created_complete"||!o.Complete{return zero,fmt.Errorf("initial stage requires review: %s",c.Name)}
    if c.Table=="mangle"{markOwned[c.Name]=true}
   }else if o.Exists{return zero,fmt.Errorf("unowned initial chain: %s",c.Name)}
@@ -238,5 +245,5 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
  return CapabilityKernelObservation{ActiveSide:"initial_absent",captureDigest:sha256.Sum256(raw),
-  Guard4:guards[0],Guard6:guards[1]},nil
+  Guard4:guards[0],Guard6:guards[1],Cleanup:retired},nil
 }

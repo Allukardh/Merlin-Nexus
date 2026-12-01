@@ -127,13 +127,14 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  if !j.Identity.BeforeAbsent { return fmt.Errorf("initial capability journal required") }
  want,err:=canonicalCapabilityPreparation(j)
  if err!=nil{return err}
- if j.UpdatedUnix<want.UpdatedUnix || len(j.Stages)==0&&j.UpdatedUnix!=want.UpdatedUnix {
+ if j.UpdatedUnix<want.UpdatedUnix || j.Phase=="capability_initial_prepare"&&len(j.Stages)==0&&j.UpdatedUnix!=want.UpdatedUnix {
   return fmt.Errorf("invalid initial preparation timestamp")
  }
  want.UpdatedUnix=j.UpdatedUnix
  want.Stages=j.Stages
  want.Phase=j.Phase
  want.Guards=j.Guards
+ want.Cleanup=j.Cleanup
  if !reflect.DeepEqual(want,j){return fmt.Errorf("initial journal differs from canonical reconstruction")}
  return nil
 }
@@ -178,6 +179,32 @@ func advanceInitialGuardPreparation(current control.CapabilityJournal,observed s
   names:=[]string{next.Firewall.After.Temporary[0].Name,next.Firewall.After.Temporary[1].Name}
   if err=advanceCapabilityReceipt(&next.Guards,names,[]string{"attached"},step);err!=nil{return zero,err}
  default:return zero,fmt.Errorf("unsupported initial guard step")
+ }
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}
+
+// advanceInitialCancellation permits only abandonment before any guard
+// receipt. Previously confirmed ownership is required even for a detached
+// object. There is no authority to release protection or adopt creation.
+func advanceInitialCancellation(current control.CapabilityJournal,observed string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial cancellation")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ switch step.Kind{
+ case "phase":
+  if (current.Phase!="capability_initial_prepare"&&current.Phase!="capability_initial_guard")||len(current.Guards)!=0||step.Phase!="capability_initial_cancel"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("detached cancellation requires no guard receipts")}
+  next.Phase=step.Phase
+ case "cleanup":
+  if current.Phase!="capability_initial_cancel"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial cancellation receipt")}
+  var names []string
+  for _,v:=range current.Stages{names=append(names,v.Name)}
+  if err=advanceCapabilityReceipt(&next.Cleanup,names,[]string{"deleted"},step);err!=nil{return zero,err}
+ default:return zero,fmt.Errorf("unsupported initial cancellation step")
  }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
  return next,nil

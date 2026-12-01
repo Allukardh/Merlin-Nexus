@@ -89,7 +89,7 @@ func(g MetadataGate)inspectCapabilityStartupLocked(ctx context.Context,c control
 	b,err:=runtime.BootID(g.Files)
 	if err!=nil{return out,true,err}
 	if b!=boot{return out,true,runtime.ErrDifferentBoot}
-	if out.PendingPhase=="capability_initial_prepare"||out.PendingPhase=="capability_initial_guard" {
+	if out.PendingPhase=="capability_initial_prepare"||out.PendingPhase=="capability_initial_guard"||out.PendingPhase=="capability_initial_cancel" {
 		if err=capabilityJournalAbsent(g.Store.Path);err!=nil{return out,true,err}
 	}
 	if err=ctx.Err();err!=nil{return out,true,err}

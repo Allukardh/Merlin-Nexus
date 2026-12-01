@@ -170,10 +170,10 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard") || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  len(r.Releases) != 0 || len(r.Cleanup) != 0 {
+  len(r.Releases) != 0 || (r.Phase!="capability_initial_cancel"&&len(r.Cleanup)!=0) {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -194,6 +194,14 @@ func (r CapabilityJournal) validateInitialPreparation() error {
  if err := (Record{Firewall: &f, Stages:r.Stages}).validateStages(); err != nil { return err }
  if r.Phase == "capability_initial_prepare" {
   if len(r.Guards)!=0{return fmt.Errorf("premature initial guard receipt")}
+  return nil
+ }
+ if r.Phase=="capability_initial_cancel"{
+  if len(r.Guards)!=0||len(r.Cleanup)>len(r.Stages){return fmt.Errorf("invalid detached cancellation scope")}
+  for _,v:=range r.Stages{if v.Status!="created_complete"{return fmt.Errorf("cancellation requires confirmed ownership")}}
+  for i,v:=range r.Cleanup{
+   if v.Name!=r.Stages[i].Name||(v.Status!="started"&&v.Status!="deleted")||(i<len(r.Cleanup)-1&&v.Status!="deleted"){return fmt.Errorf("invalid initial cleanup receipt")}
+  }
   return nil
  }
  if len(r.Stages)!=5{return fmt.Errorf("initial guards require five completed stages")}

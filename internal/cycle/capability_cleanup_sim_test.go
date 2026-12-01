@@ -28,7 +28,10 @@ func(f *capabilityCleanupSim)Run(ctx context.Context,n string,args ...string)(st
 	}
 	if len(args)<4{return "",fmt.Errorf("invalid simulated mutation")}
 	j,err:=f.journal.LoadCapability()
-	if err!=nil||j==nil||ValidateCapabilityJournal(*j)!=nil||len(j.Cleanup)==0{return "",fmt.Errorf("no durable cleanup receipt")}
+	if err!=nil||j==nil||len(j.Cleanup)==0{return "",fmt.Errorf("no durable cleanup receipt")}
+ if j.Identity.BeforeAbsent{
+  if j.Phase!="capability_initial_cancel"||validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial cleanup receipt")}
+ }else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary cleanup receipt")}
 	last:=j.Cleanup[len(j.Cleanup)-1]
 	if last.Status!="started"||last.Name!=args[3]{return "",fmt.Errorf("mutation outside started receipt")}
 	for _,c:=range f.chains{

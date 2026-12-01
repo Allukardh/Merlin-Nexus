@@ -19,6 +19,7 @@ func(g MetadataGate)guardInitialCapabilityOneLocked(ctx context.Context,c contro
  if ctx==nil||g.Runner==nil{return false,fmt.Errorf("missing initial guard adapters")}
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return false,err}
  if err=validateInitialCapabilityStages(j);err!=nil{return false,err}
+ if j.Phase!="capability_initial_prepare"&&j.Phase!="capability_initial_guard"{return false,fmt.Errorf("initial guard outside preparation")}
  clock,stamp,err:=g.initialPreparationClock(ctx,&j);if err!=nil{return false,err}
  if _,err=stamp();err!=nil{return false,err}
  pre,err:=g.inspectInitialCapabilityPreparationLocked(ctx,c,p,expected);if err!=nil{return false,err}
