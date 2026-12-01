@@ -30,9 +30,11 @@ type capabilityNativeFake struct{
 	*capabilityKernelFake
 	values map[string]string
 	discoveries int
+	commands int
 	drift bool
 }
 func(f *capabilityNativeFake)Run(ctx context.Context,n string,args ...string)(string,error){
+	f.commands++
 	if err:=ctx.Err();err!=nil{return "",err}
 	key:=n+" "+strings.Join(args," ")
 	if key=="nvram get dhcp_staticlist"{f.discoveries++}

@@ -15,7 +15,7 @@ import (
 )
 
 func TestNativeCapabilityStateOnlyAuditAndPersistence(t *testing.T){
-	for _,name:=range []string{"valid","missing_proof","wrong_route","route_drift","native_drift","stale","wrong_store","journal","record_drift","wrong_digest","containment"}{
+	for _,name:=range []string{"valid","missing_proof","wrong_route","route_drift","native_drift","scope_drift","second_boundary_drift","stale","wrong_store","journal","record_drift","wrong_digest","containment"}{
 		t.Run(name,func(t *testing.T){
 			j,_,_,_,_:=capabilityNativeFixture(t,true)
 			st,g,p,f,_:=committedNativeFixture(t)
@@ -54,6 +54,8 @@ func TestNativeCapabilityStateOnlyAuditAndPersistence(t *testing.T){
 				switch name{
 				case "route_drift":f.values["ip -4 route get 1.1.1.1 from 192.0.2.11 iif br0"]="1.1.1.1 dev ppp0"
 				case "native_drift":f.raw[2]+="-A FORWARD -j DROP\n"
+				case "scope_drift":f.values["ip -4 route show table main"]+="\n198.51.100.0/24 dev ppp0"
+				case "second_boundary_drift":if calls==2{f.raw[2]+="-A FORWARD -j DROP\n"}
 				case "stale":v.ObservedUnix=194
 				case "wrong_digest":v.EnvelopeDigest="wrong"
 				case "containment":v.ContainmentSafe=false
@@ -63,10 +65,17 @@ func TestNativeCapabilityStateOnlyAuditAndPersistence(t *testing.T){
 				return v,nil
 			})
 			if name=="missing_proof"{proof=nil}
+			startCommands,startKernel,startDiscoveries:=f.commands,f.calls,f.discoveries
 			h,e:=g.persistNativeCapabilityCycleStateLocked(context.Background(),r,p,prior,proposal,"1.1.1.1","2606:4700:4700::1111",proof,60,nil)
 			got,readErr:=os.ReadFile(r.Committed.Path);if readErr!=nil{t.Fatal(readErr)}
 			if name=="valid"{
 				if e!=nil||h.sample!=190||!bytes.Equal(got,after)||calls!=3{t.Fatal(h,e,calls)}
+				// Two complete scope boundaries per audit, two kernel captures
+				// at each boundary. Three audits (initial, pre/post replace).
+				// Fixture: 2 tunnels, 2 devices, 1 routed IPv6 neighbor.
+				if f.discoveries-startDiscoveries!=6||f.calls-startKernel!=60||f.commands-startCommands!=174{
+					t.Fatal("unexpected native command budget",f.discoveries-startDiscoveries,f.calls-startKernel,f.commands-startCommands)
+				}
 			}else{
 				if e==nil||h!=(capabilityCycleHistory{}){t.Fatal("unsafe native update admitted",h,e)}
 				if name=="record_drift"{prior=[]byte("{}")}

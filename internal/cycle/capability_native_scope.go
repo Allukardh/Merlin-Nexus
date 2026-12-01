@@ -43,22 +43,29 @@ func(g MetadataGate)inspectCapabilityNativeScopeLocked(ctx context.Context,j con
 	switch side{case "before":case "after":in=e.Request.After;default:return zero,fmt.Errorf("unknown native scope side")}
 	return g.inspectCapabilityScopeLocked(ctx,p,binding,in,e.Request.LAN,j.UpdatedUnix,side,func()(CapabilityKernelObservation,error){
 		return InspectCapabilityKernel(ctx,g.Runner,j)
-	})
+	},nil)
 }
 
 // inspectCommittedCapabilityScopeLocked observes the exact committed
 // policy, not a fabricated transaction. The caller holds the common
 // lock and separately establishes absence of a journal.
 func(g MetadataGate)inspectCommittedCapabilityScopeLocked(ctx context.Context,p config.AdaptiveProfile,r runtime.CapabilityRecord)(capabilityNativeScope,error){
+	return g.inspectCommittedCapabilityScopeBetweenLocked(ctx,p,r,nil)
+}
+
+// Bracket an explicit bounded read-only observation with the same two
+// complete scope checks, instead of nesting two double scope reads.
+// No evidence is cached across audit calls or persistence boundaries.
+func(g MetadataGate)inspectCommittedCapabilityScopeBetweenLocked(ctx context.Context,p config.AdaptiveProfile,r runtime.CapabilityRecord,between func(int64)error)(capabilityNativeScope,error){
 	if err:=r.Validate();err!=nil{return capabilityNativeScope{},err}
 	return g.inspectCapabilityScopeLocked(ctx,p,runtime.CapabilityBinding{BootID:r.BootID,IntentFingerprint:r.IntentFingerprint,ProfileFingerprint:r.ProfileFingerprint},r.Input,r.LAN,r.CommittedUnix,"committed",func()(CapabilityKernelObservation,error){
 		return inspectCommittedCapabilityKernel(ctx,g.Runner,r)
-	})
+	},between)
 }
 
 // Shared native discovery, ownership and stability checks. The kernel
 // inspector remains specific to the actual committed or journaled scope.
-func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.AdaptiveProfile,binding runtime.CapabilityBinding,in routing.CapabilityInput,expectedLAN firewall.LAN,minUnix int64,side string,inspect func()(CapabilityKernelObservation,error))(capabilityNativeScope,error){
+func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.AdaptiveProfile,binding runtime.CapabilityBinding,in routing.CapabilityInput,expectedLAN firewall.LAN,minUnix int64,side string,inspect func()(CapabilityKernelObservation,error),between func(int64)error)(capabilityNativeScope,error){
 	var zero capabilityNativeScope
 	if ctx==nil||g.Runner==nil||g.Files==nil||g.Clock==nil||g.Hooks==""||inspect==nil||minUnix<=0{return zero,fmt.Errorf("incomplete native scope adapters")}
 	if err:=ctx.Err();err!=nil{return zero,err}
@@ -111,6 +118,10 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 		return s,k,ctx.Err()
 	}
 	first,k,err:=check();if err!=nil{return zero,err}
+	if between!=nil{
+		if err=between(first.ObservedAt);err!=nil{return zero,err}
+		if err=ctx.Err();err!=nil{return zero,err}
+	}
 	last,next,err:=check();if err!=nil{return zero,err}
 	if last.ObservedAt<first.ObservedAt||!reflect.DeepEqual(k,next){return zero,fmt.Errorf("native kernel or clock changed")}
 	// All observed fields other than the collection timestamp must agree.

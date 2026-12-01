@@ -44,20 +44,26 @@ func(g MetadataGate)bindCommittedNativeEvidenceLocked(r CapabilityRecoveryReader
 		projection,err:=routing.ProjectCapabilities(st.Input);if err!=nil{return zero,err}
 		start:=g.Clock().Unix()
 		if start<id.PreparedUnix||start-id.SampleUnix>maxAge{return zero,fmt.Errorf("native state-only sample expired")}
-		first,err:=g.inspectCommittedCapabilityScopeLocked(ctx,p,st);if err!=nil{return zero,err}
-		routes,err:=routeverify.VerifyCapabilities(ctx,g.Runner,projection,st.LAN.Interface,target4,target6);if err!=nil{return zero,err}
-		if !routes.RouteChecksComplete{return zero,fmt.Errorf("committed route checks incomplete")}
-		v,err:=independent(ctx,expected,ed);if err!=nil{return zero,err}
-		if v.CommittedDigest!=expected||v.EnvelopeDigest!=ed||v.BootID!=first.BootID||v.IntentFingerprint!=first.IntentFingerprint||
-			v.ProfileFingerprint!=first.ProfileFingerprint||!v.ScopeComplete||!v.PolicyExact||!v.PathSafe||!v.ContainmentSafe{
-			return zero,fmt.Errorf("independent committed proof missing or mismatched")
-		}
-		again,err:=routeverify.VerifyCapabilities(ctx,g.Runner,projection,st.LAN.Interface,target4,target6);if err!=nil{return zero,err}
-		last,err:=g.inspectCommittedCapabilityScopeLocked(ctx,p,st);if err!=nil{return zero,err}
+		var v capabilityStateOnlyEvidence
+		var firstObserved int64
+		last,err:=g.inspectCommittedCapabilityScopeBetweenLocked(ctx,p,st,func(observed int64)error{
+			firstObserved=observed
+			if observed<start{return fmt.Errorf("native state-only clock regressed")}
+			routes,err:=routeverify.VerifyCapabilities(ctx,g.Runner,projection,st.LAN.Interface,target4,target6);if err!=nil{return err}
+			if !routes.RouteChecksComplete{return fmt.Errorf("committed route checks incomplete")}
+			v,err=independent(ctx,expected,ed);if err!=nil{return err}
+			if v.CommittedDigest!=expected||v.EnvelopeDigest!=ed||v.BootID!=st.BootID||v.IntentFingerprint!=st.IntentFingerprint||
+				v.ProfileFingerprint!=st.ProfileFingerprint||!v.ScopeComplete||!v.PolicyExact||!v.PathSafe||!v.ContainmentSafe{
+				return fmt.Errorf("independent committed proof missing or mismatched")
+			}
+			again,err:=routeverify.VerifyCapabilities(ctx,g.Runner,projection,st.LAN.Interface,target4,target6);if err!=nil{return err}
+			if !reflect.DeepEqual(routes,again){return fmt.Errorf("committed route observation changed")}
+			return ctx.Err()
+		});if err!=nil{return zero,err}
 		actual,err:=read();if err!=nil||!bytes.Equal(actual,raw){return zero,fmt.Errorf("committed evidence changed during native audit")}
 		now:=g.Clock().Unix()
-		if !reflect.DeepEqual(routes,again)||first.captureDigest!=last.captureDigest||
-			first.ObservedUnix<start||last.ObservedUnix<first.ObservedUnix||now<last.ObservedUnix||
+		if firstObserved<start||last.ObservedUnix<firstObserved||now<last.ObservedUnix||
+			v.BootID!=last.BootID||v.IntentFingerprint!=last.IntentFingerprint||v.ProfileFingerprint!=last.ProfileFingerprint||
 			now-start>maxAge||now-id.SampleUnix>maxAge||v.ObservedUnix<id.PreparedUnix||v.ObservedUnix>now||now-v.ObservedUnix>maxAge{
 			return zero,fmt.Errorf("native state-only observation changed or expired")
 		}
