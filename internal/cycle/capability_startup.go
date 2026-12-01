@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 
 	"github.com/Allukardh/Merlin-Nexus/internal/control"
 	"github.com/Allukardh/Merlin-Nexus/internal/runtime"
@@ -44,9 +45,18 @@ func(g MetadataGate)inspectCapabilityStartupLocked(ctx context.Context,c control
 	if js==control.CapabilityJournalSchema{
 		j,err:=control.DecodeCapabilityJournal(jraw)
 		if err!=nil{return out,true,err}
-		if err=ValidateCapabilityJournal(j);err!=nil{return out,true,err}
 		if j.Identity.BootID!=boot{return out,true,runtime.ErrDifferentBoot}
 		r:=CapabilityRecoveryReader{Controller:c,Committed:g.Store}
+		if j.Identity.BeforeAbsent {
+			want,e:=canonicalCapabilityPreparation(j)
+			if e!=nil||!reflect.DeepEqual(want,j){return out,true,fmt.Errorf("invalid initial capability preparation: %v",e)}
+			if sraw!=nil{return out,true,fmt.Errorf("initial preparation conflicts with committed state")}
+			if _,e=capabilityPreparationPrior(r,j);e!=nil{return out,true,e}
+			out.PendingDigest,e=control.CapabilityJournalFingerprint(j);if e!=nil{return out,true,e}
+			out.PendingPhase=j.Phase
+			out.Proposal=lifecycle("blocked","initial capability preparation pending; execution not enabled",false)
+		}else{
+		if err=ValidateCapabilityJournal(j);err!=nil{return out,true,err}
 		side,actual,err:=r.readSide(j)
 		if err!=nil||!bytes.Equal(actual,sraw){return out,true,fmt.Errorf("capability pending committed side unavailable: %v",err)}
 		d,err:=control.CapabilityJournalFingerprint(j)
@@ -58,6 +68,7 @@ func(g MetadataGate)inspectCapabilityStartupLocked(ctx context.Context,c control
 		if err!=nil{return out,true,err}
 		out.CommittedIntentFingerprint=e.Request.Binding.IntentFingerprint
 		out.Proposal=lifecycle("blocked","capability transaction pending; dedicated recovery not enabled",false)
+		}
 	}else{
 		// A schema-2 committed record is not permission to bootstrap,
 		// even if the journal is absent. Any existing other journal is
@@ -79,6 +90,9 @@ func(g MetadataGate)inspectCapabilityStartupLocked(ctx context.Context,c control
 	b,err:=runtime.BootID(g.Files)
 	if err!=nil{return out,true,err}
 	if b!=boot{return out,true,runtime.ErrDifferentBoot}
+	if out.PendingPhase=="capability_initial_prepare" {
+		if err=capabilityJournalAbsent(g.Store.Path);err!=nil{return out,true,err}
+	}
 	if err=ctx.Err();err!=nil{return out,true,err}
 	return out,true,nil
 }

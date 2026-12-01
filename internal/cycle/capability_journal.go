@@ -68,6 +68,7 @@ func PrepareCapabilityJournal(before, envelope []byte) (control.CapabilityJourna
 // Receipt validation is structural, not proof of actual attachment, stage
 // ownership or safe release. No existing controller consumes this journal.
 func ValidateCapabilityJournal(r control.CapabilityJournal) error {
+	if r.Identity.BeforeAbsent { return fmt.Errorf("initial capability preparation requires dedicated lifecycle") }
 	if err:=r.Validate();err!=nil { return err }
 	want,err:=PrepareCapabilityJournal(r.Before,r.Envelope)
 	if err!=nil { return err }
@@ -80,4 +81,41 @@ func ValidateCapabilityJournal(r control.CapabilityJournal) error {
 	want.Cleanup=r.Cleanup
 	if !reflect.DeepEqual(want,r) { return fmt.Errorf("capability journal differs from canonical reconstruction") }
 	return nil
+}
+
+// PrepareInitialCapabilityJournal reconstructs the first canonical record
+// and full initial firewall plan without inventing prior committed bytes
+// or an ordinary stable-transition envelope. No filesystem or kernel access.
+func PrepareInitialCapabilityJournal(after runtime.CapabilityRecord) (control.CapabilityJournal, error) {
+ var zero control.CapabilityJournal
+ raw, err := runtime.EncodeCapabilityRecord(after)
+ if err != nil { return zero, err }
+ want, plan, err := runtime.PrepareInitialCapabilityRecord(after.BootID, after.IntentFingerprint,
+  after.Profile, after.ProfileFingerprint, after.Input, after.LAN, after.LastSampleUnix, after.CommittedUnix)
+ if err != nil { return zero, err }
+ expected, err := runtime.EncodeCapabilityRecord(want)
+ if err != nil || !bytes.Equal(raw, expected) { return zero, fmt.Errorf("not a canonical initial record") }
+ digest, err := runtime.CapabilityRecordDigest(want)
+ if err != nil { return zero, err }
+ j := control.CapabilityJournal{
+  Schema: control.CapabilityJournalSchema, Kind: "capability_initial_transaction",
+  Phase: "capability_initial_prepare", UpdatedUnix: want.CommittedUnix,
+  Identity: control.RecoveryIdentity{BootID: want.BootID, BeforeAbsent: true, AfterDigest: digest},
+  Before: json.RawMessage("null"), After: expected, Envelope: json.RawMessage("null"),
+  AfterLedger: want.Ledger, Firewall: control.FirewallRecord{After: plan},
+ }
+ if err := j.Validate(); err != nil { return zero, err }
+ return j, nil
+}
+
+// canonicalCapabilityPreparation is intentionally shared only by creation
+// and the initial documentary startup hold. Ordinary phase/recovery/kernel
+// adapters continue to reject initial journals.
+func canonicalCapabilityPreparation(j control.CapabilityJournal) (control.CapabilityJournal, error) {
+ var zero control.CapabilityJournal
+ if err := j.Validate(); err != nil { return zero, err }
+ if !j.Identity.BeforeAbsent { return PrepareCapabilityJournal(j.Before, j.Envelope) }
+ after, err := runtime.DecodeCapabilityRecord(j.After)
+ if err != nil { return zero, err }
+ return PrepareInitialCapabilityJournal(after)
 }
