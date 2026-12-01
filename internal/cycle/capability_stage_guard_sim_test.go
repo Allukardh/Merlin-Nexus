@@ -27,10 +27,13 @@ func(f *capabilityStageGuardSim)Run(ctx context.Context,n string,args ...string)
 		return f.capabilityKernelFake.Run(ctx,n,args...)
 	}
 	j,err:=f.journal.LoadCapability()
-	if err!=nil||j==nil||ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("missing valid simulation journal")}
+	if err!=nil||j==nil{return "",fmt.Errorf("missing simulation journal")}
+ if j.Identity.BeforeAbsent{
+  if err=validateInitialCapabilityStages(*j);err!=nil{return "",err}
+ }else if err=ValidateCapabilityJournal(*j);err!=nil{return "",err}
 	var c firewall.Chain
 	switch j.Phase{
-	case "capability_prepare":
+	case "capability_prepare","capability_initial_prepare":
 		if len(j.Stages)==0||args[2]=="-I"{return "",fmt.Errorf("missing stage receipt")}
 		i:=len(j.Stages)-1
 		v:=j.Stages[i]

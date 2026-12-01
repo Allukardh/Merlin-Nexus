@@ -19,14 +19,34 @@ import (
 // Only the observed absence and identity at this boundary are established.
 func(g MetadataGate)inspectInitialCapabilityPreparationLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected string)(capabilityNativeScope,error){
  var zero capabilityNativeScope
+ read:=func()(control.CapabilityJournal,error){return g.readInitialStageJournalLocked(ctx,c,expected)}
+ j,err:=read();if err!=nil{return zero,err}
+ if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
+ record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
+ if p.Name!=record.Profile{return zero,fmt.Errorf("initial profile changed")}
+ observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
+  runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
+  record.Input,record.LAN,j.UpdatedUnix,"initial_absent",func()(CapabilityKernelObservation,error){
+   return inspectInitialDetachedCapabilityKernel(ctx,g.Runner,j)
+  },nil)
+ if err!=nil{return zero,err}
+ again,err:=read()
+ if err!=nil||!reflect.DeepEqual(j,again){return zero,fmt.Errorf("initial preparation changed during observation: %v",err)}
+ if err=ctx.Err();err!=nil{return zero,err}
+ return observed,nil
+}
+
+ // Caller holds the common lock. This binds the on-disk receipt, not
+ // ownership of a kernel effect.
+func(g MetadataGate)readInitialStageJournalLocked(ctx context.Context,c control.Controller,expected string)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
  if ctx==nil||expected==""||c.LockPath==""||c.Journal.Path==""||g.Store.Path==""{
   return zero,fmt.Errorf("incomplete initial preparation observation")
  }
  for _,pair:=range [][2]string{{c.Journal.Path,g.Store.Path},{c.Journal.Path,c.LockPath},{g.Store.Path,c.LockPath}}{
   if filepath.Clean(pair[0])==filepath.Clean(pair[1]){return zero,fmt.Errorf("initial observation path alias")}
  }
- read:=func()(control.CapabilityJournal,error){
-  var empty control.CapabilityJournal
+ var empty control.CapabilityJournal
   if err:=ctx.Err();err!=nil{return empty,err}
   if err:=capabilityJournalPrivateParent(c.Journal.Path);err!=nil{return empty,err}
   if err:=capabilityJournalPrivateParent(g.Store.Path);err!=nil{return empty,err}
@@ -42,19 +62,4 @@ func(g MetadataGate)inspectInitialCapabilityPreparationLocked(ctx context.Contex
   d,err:=control.CapabilityJournalFingerprint(*j)
   if err!=nil||d!=expected{return empty,fmt.Errorf("initial journal identity changed")}
   return *j,nil
- }
- j,err:=read();if err!=nil{return zero,err}
- if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
- record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
- if p.Name!=record.Profile{return zero,fmt.Errorf("initial profile changed")}
- observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
-  runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
-  record.Input,record.LAN,j.UpdatedUnix,"initial_absent",func()(CapabilityKernelObservation,error){
-   return inspectInitialDetachedCapabilityKernel(ctx,g.Runner,j)
-  },nil)
- if err!=nil{return zero,err}
- again,err:=read()
- if err!=nil||!reflect.DeepEqual(j,again){return zero,fmt.Errorf("initial preparation changed during observation: %v",err)}
- if err=ctx.Err();err!=nil{return zero,err}
- return observed,nil
 }
