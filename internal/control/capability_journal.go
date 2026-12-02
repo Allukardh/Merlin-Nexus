@@ -36,12 +36,13 @@ type CapabilityJournal struct {
 	Releases []StageEvidence `json:"releases,omitempty"`
 	Cleanup []StageEvidence `json:"cleanup,omitempty"`
 	NativeReturnIntent string `json:"native_return_intent,omitempty"`
+	InitialRules []StageEvidence `json:"initial_rules,omitempty"`
 }
 
 func (r CapabilityJournal) Validate() error {
 	if r.Identity.BeforeAbsent { return r.validateInitialPreparation() }
 	if r.Schema!=CapabilityJournalSchema || r.Kind!="capability_transaction" || r.UpdatedUnix<=0 ||
-		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" {
+		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" || len(r.InitialRules)!=0 {
 		return fmt.Errorf("invalid capability journal header")
 	}
 	if err:=r.Identity.Validate();err!=nil { return err }
@@ -171,10 +172,10 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup") || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup" && r.Phase != "capability_initial_rules") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  (r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&r.Phase!="capability_initial_return_cleanup"&&len(r.Cleanup)!=0) {
+  (r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&r.Phase!="capability_initial_return_cleanup"&&len(r.Cleanup)!=0) || (r.Phase!="capability_initial_rules"&&len(r.InitialRules)!=0) {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -225,6 +226,12 @@ func (r CapabilityJournal) validateInitialPreparation() error {
    for i,v:=range r.Cleanup{
     if v.Name!=r.Stages[i].Name||(v.Status!="started"&&v.Status!="deleted")||(i<len(r.Cleanup)-1&&v.Status!="deleted"){return fmt.Errorf("invalid initial return cleanup receipt")}
    }
+  }
+ }
+ if r.Phase=="capability_initial_rules"{
+  if len(r.Guards)!=2||r.Guards[1].Status!="attached"||len(r.AfterLedger.IPv4)!=0||len(r.InitialRules)>len(r.AfterLedger.IPv6){return fmt.Errorf("initial rules require both guards and IPv6-only ledger")}
+  for i,v:=range r.InitialRules{
+   if v.Name!=fmt.Sprint(r.AfterLedger.IPv6[i].Priority)||(v.Status!="started"&&v.Status!="installed")||(i<len(r.InitialRules)-1&&v.Status!="installed"){return fmt.Errorf("invalid initial rule receipt")}
   }
  }
  return nil

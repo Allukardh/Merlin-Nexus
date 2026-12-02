@@ -254,9 +254,14 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
   }else if o.Exists{return zero,fmt.Errorf("unowned initial chain: %s",c.Name)}
  }
  if err=checkCapabilityKernelConflicts(first,markOwned);err!=nil{return zero,err}
- if err=(kernelrules.Ledger{}).Verify(first[0],first[1]);err!=nil{return zero,err}
+ ledger:=kernelrules.Ledger{}
+ for i,v:=range j.InitialRules{
+  if v.Status=="started"{if inFlight!=v.Name{return zero,fmt.Errorf("initial rule requires review: %s",v.Name)};break}
+  ledger.IPv6=append(ledger.IPv6,j.AfterLedger.IPv6[i])
+ }
+ if err=ledger.Verify(first[0],first[1]);err!=nil{return zero,err}
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
- return CapabilityKernelObservation{ActiveSide:"initial_absent",captureDigest:sha256.Sum256(raw),
+ return CapabilityKernelObservation{ActiveSide:"initial_absent",Ledger:ledger,captureDigest:sha256.Sum256(raw),
   Guard4:guards[0],Guard6:guards[1],Cleanup:retired},nil
 }

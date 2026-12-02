@@ -18,6 +18,10 @@ import (
 // authority, health proof or physical admission follows from this read.
 // Only the observed absence and identity at this boundary are established.
 func(g MetadataGate)inspectInitialCapabilityPreparationLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected string)(capabilityNativeScope,error){
+ return g.inspectInitialPreparationStepLocked(ctx,c,p,expected,"")
+}
+
+func(g MetadataGate)inspectInitialPreparationStepLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,inFlight string)(capabilityNativeScope,error){
  var zero capabilityNativeScope
  read:=func()(control.CapabilityJournal,error){return g.readInitialStageJournalLocked(ctx,c,expected)}
  j,err:=read();if err!=nil{return zero,err}
@@ -27,7 +31,7 @@ func(g MetadataGate)inspectInitialCapabilityPreparationLocked(ctx context.Contex
  observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
   runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
   record.Input,record.LAN,j.UpdatedUnix,"initial_absent",func()(CapabilityKernelObservation,error){
-   return inspectInitialDetachedCapabilityKernel(ctx,g.Runner,j)
+   return inspectInitialReturnKernel(ctx,g.Runner,j,inFlight)
   },nil)
  if err!=nil{return zero,err}
  again,err:=read()

@@ -137,6 +137,7 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  want.Cleanup=j.Cleanup
  want.Releases=j.Releases
  want.NativeReturnIntent=j.NativeReturnIntent
+ want.InitialRules=j.InitialRules
  if j.NativeReturnIntent!=""{
   record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return err}
   if j.NativeReturnIntent==record.IntentFingerprint{return fmt.Errorf("native return requires changed intent")}
@@ -247,6 +248,31 @@ func advanceInitialNativeReturn(current control.CapabilityJournal,observed,zeroI
   for _,v:=range current.Stages{names=append(names,v.Name)}
   if err=advanceCapabilityReceipt(&next.Cleanup,names,[]string{"deleted"},step);err!=nil{return zero,err}
  default:return zero,fmt.Errorf("unsupported initial return step")
+ }
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}
+
+// Initial ledger application begins with actual absent prior. Only exact
+// ordered IPv6 rules derived by the initial builder may be installed.
+func advanceInitialRulePreparation(current control.CapabilityJournal,observed string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial rule journal")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ switch step.Kind{
+ case "phase":
+  if current.Phase!="capability_initial_guard"||step.Phase!="capability_initial_rules"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial rule phase")}
+  next.Phase=step.Phase
+ case "rule":
+  if current.Phase!="capability_initial_rules"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial rule receipt")}
+  var names []string
+  for _,v:=range current.AfterLedger.IPv6{names=append(names,fmt.Sprint(v.Priority))}
+  if err=advanceCapabilityReceipt(&next.InitialRules,names,[]string{"installed"},step);err!=nil{return zero,err}
+ default:return zero,fmt.Errorf("unsupported initial rule operation")
  }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
  return next,nil

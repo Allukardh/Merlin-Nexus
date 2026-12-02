@@ -39,9 +39,14 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 	chain:=len(args)>3&&args[0]=="-t"&&(args[2]=="-I"||args[2]=="-D")
 	if !rule&&!chain{return f.capabilityKernelFake.Run(ctx,n,args...)}
 	j,err:=f.journal.LoadCapability()
-	if err!=nil||j==nil||ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("missing apply journal")}
+	if err!=nil||j==nil{return "",fmt.Errorf("missing apply journal")}
+ if j.Identity.BeforeAbsent{
+  if !rule||args[2]!="add"||j.Phase!="capability_initial_rules"||validateInitialCapabilityStages(*j)!=nil||len(j.InitialRules)==0{return "",fmt.Errorf("invalid initial rule effect")}
+  i:=len(j.InitialRules)-1
+  if j.InitialRules[i].Status!="started"||!reflect.DeepEqual(args,capabilitySimRuleArgs(j.AfterLedger.IPv6[i],"add")){return "",fmt.Errorf("initial rule outside receipt")}
+ }else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary apply journal")}
 	rollback:=j.Phase=="capability_rollback"
-	if !rollback&&j.Phase!="capability_apply"{return "",fmt.Errorf("mutation outside switch phase")}
+	if !rollback&&j.Phase!="capability_apply"&&j.Phase!="capability_initial_rules"{return "",fmt.Errorf("mutation outside switch phase")}
 	from,to:=j.Firewall.Before,j.Firewall.After.Final
 	prior,next:=j.BeforeLedger,j.AfterLedger
 	if rollback{from,to=to,from;prior,next=next,prior}
