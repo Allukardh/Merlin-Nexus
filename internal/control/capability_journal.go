@@ -38,12 +38,13 @@ type CapabilityJournal struct {
 	NativeReturnIntent string `json:"native_return_intent,omitempty"`
 	InitialRules []StageEvidence `json:"initial_rules,omitempty"`
 	InitialAttachments []StageEvidence `json:"initial_attachments,omitempty"`
+	InitialRollback *InitialRollbackEvidence `json:"initial_rollback,omitempty"`
 }
 
 func (r CapabilityJournal) Validate() error {
 	if r.Identity.BeforeAbsent { return r.validateInitialPreparation() }
 	if r.Schema!=CapabilityJournalSchema || r.Kind!="capability_transaction" || r.UpdatedUnix<=0 ||
-		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" || len(r.InitialRules)!=0 || len(r.InitialAttachments)!=0 {
+		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" || len(r.InitialRules)!=0 || len(r.InitialAttachments)!=0 || r.InitialRollback!=nil {
 		return fmt.Errorf("invalid capability journal header")
 	}
 	if err:=r.Identity.Validate();err!=nil { return err }
@@ -172,6 +173,8 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // and ordered initial guard receipts are supported, never commitment. Cycle reconstruction
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
+ if r.Phase=="capability_initial_rollback"{_,err:=r.InitialRollbackSource();return err}
+ if r.InitialRollback!=nil{return fmt.Errorf("unexpected initial rollback evidence")}
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
   (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup" && r.Phase != "capability_initial_rules" && r.Phase != "capability_initial_attach") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
@@ -243,4 +246,37 @@ func (r CapabilityJournal) validateInitialPreparation() error {
   }
  }
  return nil
+}
+
+// InitialRollbackEvidence records the original documentary application
+// and a reviewed interrupted effect, not a proof of kernel ownership.
+// Approval and current native evidence are required by the cycle boundary.
+type InitialRollbackEvidence struct{
+ SourcePhase string `json:"source_phase"`
+ SourceUnix int64 `json:"source_unix"`
+ SourceDigest string `json:"source_digest"`
+ CaptureDigest string `json:"capture_digest"`
+ InterruptedPresent bool `json:"interrupted_present"`
+}
+
+// InitialRollbackSource reconstructs the exact original journal without
+// rewriting its started receipts into confirmed application receipts.
+func(r CapabilityJournal)InitialRollbackSource()(CapabilityJournal,error){
+ var zero CapabilityJournal
+ e:=r.InitialRollback
+ if !r.Identity.BeforeAbsent||r.Phase!="capability_initial_rollback"||e==nil||
+  (e.SourcePhase!="capability_initial_rules"&&e.SourcePhase!="capability_initial_attach")||
+  e.SourceUnix<=0||r.UpdatedUnix<e.SourceUnix||!digestPattern.MatchString(e.SourceDigest)||!digestPattern.MatchString(e.CaptureDigest){
+  return zero,fmt.Errorf("invalid initial rollback scope")
+ }
+ source:=r
+ source.Phase=e.SourcePhase
+ source.UpdatedUnix=e.SourceUnix
+ source.InitialRollback=nil
+ d,err:=CapabilityJournalFingerprint(source)
+ if err!=nil||d!=e.SourceDigest{return zero,fmt.Errorf("initial rollback source mismatch")}
+ started:=0
+ for _,rows:=range [][]StageEvidence{source.InitialRules,source.InitialAttachments}{for _,v:=range rows{if v.Status=="started"{started++}}}
+ if started>1||e.InterruptedPresent&&started!=1{return zero,fmt.Errorf("invalid reviewed interrupted presence")}
+ return source,nil
 }

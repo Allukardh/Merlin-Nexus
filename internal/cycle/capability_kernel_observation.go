@@ -228,6 +228,7 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
 func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string,review bool)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
  if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
+ if j.Phase=="capability_initial_rollback"{return zero,fmt.Errorf("dedicated initial rollback observation required")}
  if review&&(inFlight!=""||(j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach")){return zero,fmt.Errorf("invalid initial application review phase")}
  first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
  all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)

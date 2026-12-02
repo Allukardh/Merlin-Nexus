@@ -139,6 +139,11 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  want.NativeReturnIntent=j.NativeReturnIntent
  want.InitialRules=j.InitialRules
  want.InitialAttachments=j.InitialAttachments
+ want.InitialRollback=j.InitialRollback
+ if j.InitialRollback!=nil{
+  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return err}
+  if j.InitialRollback.SourceUnix<record.CommittedUnix{return fmt.Errorf("initial rollback source predates preparation")}
+ }
  if j.NativeReturnIntent!=""{
   record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return err}
   if j.NativeReturnIntent==record.IntentFingerprint{return fmt.Errorf("native return requires changed intent")}
