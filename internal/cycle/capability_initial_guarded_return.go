@@ -2,6 +2,8 @@ package cycle
 
 import (
  "context"
+ "crypto/sha256"
+ "encoding/json"
  "fmt"
  "reflect"
 
@@ -23,6 +25,7 @@ type initialGuardedReturnObservation struct{
  ObservedUnix int64
  Guard4,Guard6 runtime.CapabilityGuardState
  Routes routeverify.RetirementResult
+ captureDigest [32]byte
 }
 
 // inspectInitialGuardedReturnLocked is advisory only, before any final
@@ -44,8 +47,8 @@ func(g MetadataGate)inspectInitialGuardedReturnStepLocked(ctx context.Context,c 
  }
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return zero,err}
  if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
- if (j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return")||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
- if j.Phase=="capability_initial_return"&&j.NativeReturnIntent!=zeroIntent{return zero,fmt.Errorf("native return intent changed")}
+ if (j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return"&&j.Phase!="capability_initial_return_cleanup")||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
+ if j.Phase!="capability_initial_guard"&&j.NativeReturnIntent!=zeroIntent{return zero,fmt.Errorf("native return intent changed")}
  if len(j.Releases)>0&&j.Releases[len(j.Releases)-1].Status=="started"&&inFlight!=j.Releases[len(j.Releases)-1].Name{return zero,fmt.Errorf("interrupted release requires review")}
  for _,v:=range j.Guards{if v.Status!="attached"{return zero,fmt.Errorf("interrupted initial guard requires review")}}
  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
@@ -111,5 +114,9 @@ func(g MetadataGate)inspectInitialGuardedReturnStepLocked(ctx context.Context,c 
  if err!=nil||!reflect.DeepEqual(j,again){return zero,fmt.Errorf("guarded return journal or absent state changed: %v",err)}
  now,err:=stamp();if err!=nil{return zero,err}
  if v.ObservedUnix<j.UpdatedUnix||v.ObservedUnix>now||now-v.ObservedUnix>maxAge{return zero,fmt.Errorf("independent native return evidence expired or inconsistent")}
- return initialGuardedReturnObservation{JournalFingerprint:expected,ZeroFingerprint:zeroIntent,ObservedUnix:v.ObservedUnix,Guard4:k.Guard4,Guard6:k.Guard6,Routes:routes},nil
+ next.ObservedAt=0
+ raw,err:=json.Marshal(next);if err!=nil{return zero,err}
+ h:=sha256.New();h.Write(raw);h.Write(k.captureDigest[:])
+ var digest [32]byte;copy(digest[:],h.Sum(nil))
+ return initialGuardedReturnObservation{JournalFingerprint:expected,ZeroFingerprint:zeroIntent,ObservedUnix:v.ObservedUnix,Guard4:k.Guard4,Guard6:k.Guard6,Routes:routes,captureDigest:digest},nil
 }

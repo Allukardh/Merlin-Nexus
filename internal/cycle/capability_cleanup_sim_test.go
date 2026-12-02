@@ -30,7 +30,7 @@ func(f *capabilityCleanupSim)Run(ctx context.Context,n string,args ...string)(st
 	j,err:=f.journal.LoadCapability()
 	if err!=nil||j==nil||len(j.Cleanup)==0{return "",fmt.Errorf("no durable cleanup receipt")}
  if j.Identity.BeforeAbsent{
-  if j.Phase!="capability_initial_cancel"||validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial cleanup receipt")}
+  if (j.Phase!="capability_initial_cancel"&&j.Phase!="capability_initial_return_cleanup")||validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial cleanup receipt")}
  }else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary cleanup receipt")}
 	last:=j.Cleanup[len(j.Cleanup)-1]
 	if last.Status!="started"||last.Name!=args[3]{return "",fmt.Errorf("mutation outside started receipt")}

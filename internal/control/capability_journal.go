@@ -171,10 +171,10 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return") || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  (r.Phase!="capability_initial_return"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&len(r.Cleanup)!=0) {
+  (r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&r.Phase!="capability_initial_return_cleanup"&&len(r.Cleanup)!=0) {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -213,11 +213,18 @@ func (r CapabilityJournal) validateInitialPreparation() error {
    return fmt.Errorf("invalid ordered initial guard receipt")
   }
  }
- if r.Phase=="capability_initial_return"{
+ if r.Phase=="capability_initial_return"||r.Phase=="capability_initial_return_cleanup"{
   if !digestPattern.MatchString(r.NativeReturnIntent)||len(r.Guards)==0||len(r.Releases)>len(r.Guards){return fmt.Errorf("invalid initial native return scope")}
   for _,v:=range r.Guards{if v.Status!="attached"{return fmt.Errorf("unconfirmed initial guard")}}
   for i,v:=range r.Releases{
    if v.Name!=r.Guards[i].Name||(v.Status!="started"&&v.Status!="detached")||(i<len(r.Releases)-1&&v.Status!="detached"){return fmt.Errorf("invalid ordered initial release receipt")}
+  }
+  if r.Phase=="capability_initial_return_cleanup"{
+   if len(r.Releases)!=len(r.Guards)||len(r.Cleanup)>len(r.Stages){return fmt.Errorf("incomplete initial return release")}
+   for _,v:=range r.Releases{if v.Status!="detached"{return fmt.Errorf("unconfirmed initial release")}}
+   for i,v:=range r.Cleanup{
+    if v.Name!=r.Stages[i].Name||(v.Status!="started"&&v.Status!="deleted")||(i<len(r.Cleanup)-1&&v.Status!="deleted"){return fmt.Errorf("invalid initial return cleanup receipt")}
+   }
   }
  }
  return nil

@@ -52,6 +52,13 @@ func(g MetadataGate)cancelInitialDetachedOneLocked(ctx context.Context,c control
   if err=audit();err!=nil{return false,err}
   return len(j.Stages)==0,nil
  }
+ return removeInitialDetachedOne(ctx,g,&j,audit,advance)
+}
+
+// Same detached cleanup effect boundary for canceled and native-return
+// transactions. Each caller retains its distinct phase and safety audit.
+func removeInitialDetachedOne(ctx context.Context,g MetadataGate,j *control.CapabilityJournal,audit func()error,advance func(CapabilityJournalStep)error)(bool,error){
+ var err error
  i:=len(j.Cleanup)
  started:=i>0&&j.Cleanup[i-1].Status=="started"
  if started{i--}

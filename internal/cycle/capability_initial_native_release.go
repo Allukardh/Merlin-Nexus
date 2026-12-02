@@ -17,6 +17,7 @@ import (
 // A started release from an earlier invocation is never adopted or retried.
 func(g MetadataGate)releaseInitialNativeOneLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,zeroIntent,target4,target6 string,independent CapabilityIndependentReader,maxAge int64)(bool,error){
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return false,err}
+ if j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return"{return false,fmt.Errorf("initial release outside release phase")}
  audit:=func(inFlight string)(initialGuardedReturnObservation,error){
   return g.inspectInitialGuardedReturnStepLocked(ctx,c,p,expected,zeroIntent,target4,target6,independent,maxAge,inFlight)
  }

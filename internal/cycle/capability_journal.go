@@ -228,14 +228,24 @@ func advanceInitialNativeReturn(current control.CapabilityJournal,observed,zeroI
  next.UpdatedUnix=now
  switch step.Kind{
  case "phase":
-  if current.Phase!="capability_initial_guard"||step.Phase!="capability_initial_return"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial return phase edge")}
+  if step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial return phase edge")}
+  switch{
+  case current.Phase=="capability_initial_guard"&&step.Phase=="capability_initial_return":
+   next.NativeReturnIntent=zeroIntent
+  case current.Phase=="capability_initial_return"&&step.Phase=="capability_initial_return_cleanup"&&current.NativeReturnIntent==zeroIntent:
+  default:return zero,fmt.Errorf("invalid initial return phase edge")
+  }
   next.Phase=step.Phase
-  next.NativeReturnIntent=zeroIntent
  case "release":
   if current.Phase!="capability_initial_return"||current.NativeReturnIntent!=zeroIntent||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial return receipt")}
   var names []string
   for _,v:=range current.Guards{names=append(names,v.Name)}
   if err=advanceCapabilityReceipt(&next.Releases,names,[]string{"detached"},step);err!=nil{return zero,err}
+ case "cleanup":
+  if current.Phase!="capability_initial_return_cleanup"||current.NativeReturnIntent!=zeroIntent||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial return cleanup")}
+  var names []string
+  for _,v:=range current.Stages{names=append(names,v.Name)}
+  if err=advanceCapabilityReceipt(&next.Cleanup,names,[]string{"deleted"},step);err!=nil{return zero,err}
  default:return zero,fmt.Errorf("unsupported initial return step")
  }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
