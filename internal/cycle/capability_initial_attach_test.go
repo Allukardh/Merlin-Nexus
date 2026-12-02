@@ -49,7 +49,9 @@ func TestInitialFinalAttachmentBoundedAndInterrupted(t *testing.T){
      }
      if fault==i{
       if err==nil||done||cur.InitialAttachments[i-1].Status!="started"{t.Fatal("ambiguous effect",cur,err)}
-      d=initialDetachedDriverFingerprint(t,c);x.failAt=0
+      d=initialDetachedDriverFingerprint(t,c)
+      assertInitialInterruptedReview(t,g,c,p,f,d,"attach",j.Firewall.After.Final[i-1].Name,after)
+      x.failAt=0
       if done,err=run();err==nil||done||x.mutations!=base+i{t.Fatal("blind attachment retry")}
       return
      }

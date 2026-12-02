@@ -28,6 +28,8 @@ type CapabilityKernelObservation struct {
 	// without exposing raw kernel listings.
 	captureDigest [32]byte
 	Cleanup []CapabilityCleanupObservation
+	// Advisory only: an interrupted initial application is not confirmed.
+	InitialEffect initialInterruptedEffect
 }
 
 type CapabilityCleanupObservation struct {
@@ -218,8 +220,15 @@ func inspectInitialDetachedCapabilityKernel(ctx context.Context,r systemio.Runne
 // A started release is observable only as still attached in the same
 // invocation that wrote it. Never infer completion after interruption.
 func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string)(CapabilityKernelObservation,error){
+ return inspectInitialKernelMode(ctx,r,j,inFlight,false)
+}
+
+// review enables observation of one unresolved application effect only.
+// It never changes the journal, grants ownership or relaxes guards.
+func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string,review bool)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
  if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
+ if review&&(inFlight!=""||(j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach")){return zero,fmt.Errorf("invalid initial application review phase")}
  first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
  all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
  known,err:=capabilityKernelKnownChains(first,all);if err!=nil{return zero,err}
@@ -227,14 +236,20 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
  guards:=[2]runtime.CapabilityGuardState{runtime.CapabilityGuardDetached,runtime.CapabilityGuardDetached}
  var retired []CapabilityCleanupObservation
  var active runtime.CapabilityActivePolicy
+ var effect initialInterruptedEffect
  for i,c:=range all{
   o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
   attached:=false
   position:=1
   if i<3&&i<len(j.InitialAttachments){
    receipt:=j.InitialAttachments[i]
-   if receipt.Status=="started"&&inFlight!=c.Name{return zero,fmt.Errorf("initial attachment requires review: %s",c.Name)}
+   if receipt.Status=="started"&&inFlight!=c.Name&&!review{return zero,fmt.Errorf("initial attachment requires review: %s",c.Name)}
    attached=receipt.Status=="attached"
+   if review&&receipt.Status=="started"{
+    if effect.Kind!=""{return zero,fmt.Errorf("multiple interrupted effects")}
+    effect=initialInterruptedEffect{Kind:"attach",Name:c.Name,Present:o.Attached}
+    attached=o.Attached
+   }
    if attached{
     if i<2{position=2}
     switch i{case 0:active.IPv4=c.Rules;case 1:active.IPv6=c.Rules;case 2:active.Mark6=c.Rules}
@@ -267,14 +282,25 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
  if err=checkCapabilityKernelConflicts(first,markOwned);err!=nil{return zero,err}
  ledger:=kernelrules.Ledger{}
  for i,v:=range j.InitialRules{
-  if v.Status=="started"{if inFlight!=v.Name{return zero,fmt.Errorf("initial rule requires review: %s",v.Name)};break}
+  if v.Status=="started"{
+   if inFlight!=v.Name&&!review{return zero,fmt.Errorf("initial rule requires review: %s",v.Name)}
+   if review{
+    if effect.Kind!=""{return zero,fmt.Errorf("multiple interrupted effects")}
+    effect=initialInterruptedEffect{Kind:"rule",Name:v.Name}
+    if ledger.Verify(first[0],first[1])!=nil{
+     ledger.IPv6=append(ledger.IPv6,j.AfterLedger.IPv6[i])
+     effect.Present=true
+    }
+   }
+   break
+  }
   ledger.IPv6=append(ledger.IPv6,j.AfterLedger.IPv6[i])
  }
  if err=ledger.Verify(first[0],first[1]);err!=nil{return zero,err}
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
  return CapabilityKernelObservation{ActiveSide:initialObservedSide(j),Active:active,Ledger:ledger,captureDigest:sha256.Sum256(raw),
-  Guard4:guards[0],Guard6:guards[1],Cleanup:retired},nil
+  Guard4:guards[0],Guard6:guards[1],Cleanup:retired,InitialEffect:effect},nil
 }
 
 // A fully attached guarded policy is not a committed policy. Partial

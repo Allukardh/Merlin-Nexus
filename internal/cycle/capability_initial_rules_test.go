@@ -43,7 +43,9 @@ func TestInitialRuleDriverBoundedAndInterrupted(t *testing.T){
      cur,e:=c.Journal.LoadCapability();if e!=nil||cur==nil||len(cur.InitialRules)!=i{t.Fatal(cur,e)}
      if fault==i{
       if err==nil||done||cur.InitialRules[i-1].Status!="started"{t.Fatal("ambiguous effect",cur,err)}
-      d=initialDetachedDriverFingerprint(t,c);x.failAt=0
+      d=initialDetachedDriverFingerprint(t,c)
+      assertInitialInterruptedReview(t,g,c,p,f,d,"rule",fmt.Sprint(j.AfterLedger.IPv6[i-1].Priority),after)
+      x.failAt=0
       if done,err=run();err==nil||done||x.mutations!=i{t.Fatal("blind retry")}
       return
      }
