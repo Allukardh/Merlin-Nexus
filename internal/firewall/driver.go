@@ -192,6 +192,28 @@ func(d Driver)AttachFirst(ctx context.Context,c Chain)error{
 	if !o.Complete||!o.Attached||!o.First{return fmt.Errorf("attach verification failed")}
 	return nil
 }
+// AttachBehindGuard only inserts a previously staged final filter chain
+// immediately behind its exact first temporary guard. Inspect both against
+// the same table capture. No adoption of an already attached final chain.
+// The caller holds the common lock and owns both descriptors.
+func(d Driver)AttachBehindGuard(ctx context.Context,c,guard Chain)error{
+ if err:=c.Validate();err!=nil{return err}
+ if err:=guard.Validate();err!=nil{return err}
+ if c.Binary!=guard.Binary||c.Table!="filter"||guard.Table!=c.Table||c.Parent!=guard.Parent||
+  !((guard.Name=="NX4TX"&&(c.Name=="NX4FA"||c.Name=="NX4FB"))||(guard.Name=="NX6TX"&&(c.Name=="NX6FA"||c.Name=="NX6FB"))){
+  return fmt.Errorf("invalid guarded attachment scope")
+ }
+ check:=func(attached bool)error{
+  raw,err:=d.run(ctx,c,"-S");if err!=nil{return err}
+  g,err:=InspectTable(guard,raw);if err!=nil{return err}
+  o,err:=InspectTable(c,raw);if err!=nil{return err}
+  if !g.Complete||!g.Attached||!g.First||g.Position!=1||!o.Complete||o.Attached!=attached||attached&&o.Position!=2{return fmt.Errorf("guarded attachment boundary changed")}
+  return nil
+ }
+ if err:=check(false);err!=nil{return err}
+ if _,err:=d.run(ctx,c,"-I",c.Parent,"2","-j",c.Name);err!=nil{return err}
+ return check(true)
+}
 func(d Driver)Detach(ctx context.Context,c Chain)error{
 	o,err:=d.Inspect(ctx,c);if err!=nil{return err}
 	if !o.Complete{return fmt.Errorf("incomplete owned chain")}

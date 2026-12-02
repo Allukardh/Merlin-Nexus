@@ -138,6 +138,7 @@ func validateInitialCapabilityStages(j control.CapabilityJournal) error {
  want.Releases=j.Releases
  want.NativeReturnIntent=j.NativeReturnIntent
  want.InitialRules=j.InitialRules
+ want.InitialAttachments=j.InitialAttachments
  if j.NativeReturnIntent!=""{
   record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return err}
   if j.NativeReturnIntent==record.IntentFingerprint{return fmt.Errorf("native return requires changed intent")}
@@ -273,6 +274,31 @@ func advanceInitialRulePreparation(current control.CapabilityJournal,observed st
   for _,v:=range current.AfterLedger.IPv6{names=append(names,fmt.Sprint(v.Priority))}
   if err=advanceCapabilityReceipt(&next.InitialRules,names,[]string{"installed"},step);err!=nil{return zero,err}
  default:return zero,fmt.Errorf("unsupported initial rule operation")
+ }
+ if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
+ return next,nil
+}
+
+// Extend the initial journal, not the ordinary before/after transaction.
+// Only the exact final chains may be connected after the full ledger.
+func advanceInitialAttachment(current control.CapabilityJournal,observed string,step CapabilityJournalStep,now int64)(control.CapabilityJournal,error){
+ var zero control.CapabilityJournal
+ if err:=validateInitialCapabilityStages(current);err!=nil{return zero,err}
+ d,err:=control.CapabilityJournalFingerprint(current)
+ if err!=nil||d!=observed||now<current.UpdatedUnix{return zero,fmt.Errorf("stale initial attachment journal")}
+ raw,err:=control.EncodeCapabilityJournal(current);if err!=nil{return zero,err}
+ next,err:=control.DecodeCapabilityJournal(raw);if err!=nil{return zero,err}
+ next.UpdatedUnix=now
+ switch step.Kind{
+ case "phase":
+  if current.Phase!="capability_initial_rules"||step.Phase!="capability_initial_attach"||step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial attachment phase")}
+  next.Phase=step.Phase
+ case "attach":
+  if current.Phase!="capability_initial_attach"||step.Phase!=""||step.Name==""{return zero,fmt.Errorf("invalid initial attachment receipt")}
+  var names []string
+  for _,v:=range current.Firewall.After.Final{names=append(names,v.Name)}
+  if err=advanceCapabilityReceipt(&next.InitialAttachments,names,[]string{"attached"},step);err!=nil{return zero,err}
+ default:return zero,fmt.Errorf("unsupported initial attachment operation")
  }
  if err=validateInitialCapabilityStages(next);err!=nil{return zero,err}
  return next,nil

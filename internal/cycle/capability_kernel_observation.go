@@ -226,9 +226,20 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
  markOwned:=map[string]bool{}
  guards:=[2]runtime.CapabilityGuardState{runtime.CapabilityGuardDetached,runtime.CapabilityGuardDetached}
  var retired []CapabilityCleanupObservation
+ var active runtime.CapabilityActivePolicy
  for i,c:=range all{
   o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
   attached:=false
+  position:=1
+  if i<3&&i<len(j.InitialAttachments){
+   receipt:=j.InitialAttachments[i]
+   if receipt.Status=="started"&&inFlight!=c.Name{return zero,fmt.Errorf("initial attachment requires review: %s",c.Name)}
+   attached=receipt.Status=="attached"
+   if attached{
+    if i<2{position=2}
+    switch i{case 0:active.IPv4=c.Rules;case 1:active.IPv6=c.Rules;case 2:active.Mark6=c.Rules}
+   }
+  }
   if i>=3&&i-3<len(j.Guards){
    if j.Guards[i-3].Status!="attached"{return zero,fmt.Errorf("initial guard requires review: %s",c.Name)}
    attached=true
@@ -241,7 +252,7 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
    }
    if attached{guards[i-3]=runtime.CapabilityGuardAttached}
   }
-  if o.Attached!=attached||attached&&(!o.First||!o.Complete||o.Position!=1){return zero,fmt.Errorf("unexpected initial chain attachment: %s",c.Name)}
+  if o.Attached!=attached||attached&&(!o.Complete||o.Position!=position){return zero,fmt.Errorf("unexpected initial chain attachment: %s",c.Name)}
   if i<len(j.Cleanup){
    // Only a previously confirmed detached stage with a started removal
    // may shrink to an exact prefix or disappear across a crash.
@@ -262,6 +273,14 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
  if err=ledger.Verify(first[0],first[1]);err!=nil{return zero,err}
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
- return CapabilityKernelObservation{ActiveSide:"initial_absent",Ledger:ledger,captureDigest:sha256.Sum256(raw),
+ return CapabilityKernelObservation{ActiveSide:initialObservedSide(j),Active:active,Ledger:ledger,captureDigest:sha256.Sum256(raw),
   Guard4:guards[0],Guard6:guards[1],Cleanup:retired},nil
+}
+
+// A fully attached guarded policy is not a committed policy. Partial
+// application is explicitly distinguished from absence of final chains.
+func initialObservedSide(j control.CapabilityJournal)string{
+ if j.Phase!="capability_initial_attach"{return "initial_absent"}
+ if len(j.InitialAttachments)==3&&j.InitialAttachments[2].Status=="attached"{return "initial_after"}
+ return "initial_applying"
 }

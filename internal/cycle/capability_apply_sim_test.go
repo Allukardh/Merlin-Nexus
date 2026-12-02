@@ -41,12 +41,21 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 	j,err:=f.journal.LoadCapability()
 	if err!=nil||j==nil{return "",fmt.Errorf("missing apply journal")}
  if j.Identity.BeforeAbsent{
-  if !rule||args[2]!="add"||j.Phase!="capability_initial_rules"||validateInitialCapabilityStages(*j)!=nil||len(j.InitialRules)==0{return "",fmt.Errorf("invalid initial rule effect")}
-  i:=len(j.InitialRules)-1
-  if j.InitialRules[i].Status!="started"||!reflect.DeepEqual(args,capabilitySimRuleArgs(j.AfterLedger.IPv6[i],"add")){return "",fmt.Errorf("initial rule outside receipt")}
+  if validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial apply journal")}
+  if rule{
+   if args[2]!="add"||j.Phase!="capability_initial_rules"||len(j.InitialRules)==0{return "",fmt.Errorf("invalid initial rule effect")}
+   i:=len(j.InitialRules)-1
+   if j.InitialRules[i].Status!="started"||!reflect.DeepEqual(args,capabilitySimRuleArgs(j.AfterLedger.IPv6[i],"add")){return "",fmt.Errorf("initial rule outside receipt")}
+  }else{
+   if j.Phase!="capability_initial_attach"||len(j.InitialAttachments)==0{return "",fmt.Errorf("invalid initial attachment effect")}
+   i:=len(j.InitialAttachments)-1
+   c:=j.Firewall.After.Final[i]
+   pos:="2";if i==2{pos="1"}
+   if j.InitialAttachments[i].Status!="started"||n!=c.Binary||!reflect.DeepEqual(args,[]string{"-t",c.Table,"-I",c.Parent,pos,"-j",c.Name}){return "",fmt.Errorf("initial attachment outside receipt")}
+  }
  }else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary apply journal")}
 	rollback:=j.Phase=="capability_rollback"
-	if !rollback&&j.Phase!="capability_apply"&&j.Phase!="capability_initial_rules"{return "",fmt.Errorf("mutation outside switch phase")}
+	if !rollback&&j.Phase!="capability_apply"&&j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach"{return "",fmt.Errorf("mutation outside switch phase")}
 	from,to:=j.Firewall.Before,j.Firewall.After.Final
 	prior,next:=j.BeforeLedger,j.AfterLedger
 	if rollback{from,to=to,from;prior,next=next,prior}
@@ -83,6 +92,7 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 				}
 				effect=func(){f.raw[k]=f.raw[k][:idx]+needle+"-j "+c.Name+"\n"+f.raw[k][idx:]}
 			}
+			if i>=len(from){continue}
 			old:=from[i]
 			if n==old.Binary&&reflect.DeepEqual(args,[]string{"-t",old.Table,"-D",old.Parent,"-j",old.Name}){
 				o,e:=firewall.InspectTable(old,f.raw[k])

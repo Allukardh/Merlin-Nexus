@@ -37,12 +37,13 @@ type CapabilityJournal struct {
 	Cleanup []StageEvidence `json:"cleanup,omitempty"`
 	NativeReturnIntent string `json:"native_return_intent,omitempty"`
 	InitialRules []StageEvidence `json:"initial_rules,omitempty"`
+	InitialAttachments []StageEvidence `json:"initial_attachments,omitempty"`
 }
 
 func (r CapabilityJournal) Validate() error {
 	if r.Identity.BeforeAbsent { return r.validateInitialPreparation() }
 	if r.Schema!=CapabilityJournalSchema || r.Kind!="capability_transaction" || r.UpdatedUnix<=0 ||
-		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" || len(r.InitialRules)!=0 {
+		r.Identity.BeforeAbsent || r.Identity.BeforeDigest==r.Identity.AfterDigest || r.NativeReturnIntent!="" || len(r.InitialRules)!=0 || len(r.InitialAttachments)!=0 {
 		return fmt.Errorf("invalid capability journal header")
 	}
 	if err:=r.Identity.Validate();err!=nil { return err }
@@ -172,10 +173,10 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
-  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup" && r.Phase != "capability_initial_rules") || r.UpdatedUnix <= 0 ||
+  (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup" && r.Phase != "capability_initial_rules" && r.Phase != "capability_initial_attach") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
   r.EnvelopeDigest != "" || len(r.BeforeLedger.IPv4) != 0 || len(r.BeforeLedger.IPv6) != 0 ||
-  (r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&r.Phase!="capability_initial_return_cleanup"&&len(r.Cleanup)!=0) || (r.Phase!="capability_initial_rules"&&len(r.InitialRules)!=0) {
+  (r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"&&(len(r.Releases)!=0||r.NativeReturnIntent!="")) || (r.Phase!="capability_initial_cancel"&&r.Phase!="capability_initial_return_cleanup"&&len(r.Cleanup)!=0) || (r.Phase!="capability_initial_rules"&&r.Phase!="capability_initial_attach"&&len(r.InitialRules)!=0) || (r.Phase!="capability_initial_attach"&&len(r.InitialAttachments)!=0) {
   return fmt.Errorf("invalid initial capability preparation")
  }
  if err := r.Identity.Validate(); err != nil { return err }
@@ -228,10 +229,17 @@ func (r CapabilityJournal) validateInitialPreparation() error {
    }
   }
  }
- if r.Phase=="capability_initial_rules"{
+ if r.Phase=="capability_initial_rules"||r.Phase=="capability_initial_attach"{
   if len(r.Guards)!=2||r.Guards[1].Status!="attached"||len(r.AfterLedger.IPv4)!=0||len(r.InitialRules)>len(r.AfterLedger.IPv6){return fmt.Errorf("initial rules require both guards and IPv6-only ledger")}
   for i,v:=range r.InitialRules{
    if v.Name!=fmt.Sprint(r.AfterLedger.IPv6[i].Priority)||(v.Status!="started"&&v.Status!="installed")||(i<len(r.InitialRules)-1&&v.Status!="installed"){return fmt.Errorf("invalid initial rule receipt")}
+  }
+ }
+ if r.Phase=="capability_initial_attach"{
+  if len(r.InitialRules)!=len(r.AfterLedger.IPv6)||len(r.InitialAttachments)>len(f.After.Final){return fmt.Errorf("initial attachment requires full ledger")}
+  for _,v:=range r.InitialRules{if v.Status!="installed"{return fmt.Errorf("unconfirmed initial rule")}}
+  for i,v:=range r.InitialAttachments{
+   if v.Name!=f.After.Final[i].Name||(v.Status!="started"&&v.Status!="attached")||(i<len(r.InitialAttachments)-1&&v.Status!="attached"){return fmt.Errorf("invalid initial final attachment receipt")}
   }
  }
  return nil

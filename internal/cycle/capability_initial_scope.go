@@ -30,7 +30,7 @@ func(g MetadataGate)inspectInitialPreparationStepLocked(ctx context.Context,c co
  if p.Name!=record.Profile{return zero,fmt.Errorf("initial profile changed")}
  observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
   runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
-  record.Input,record.LAN,j.UpdatedUnix,"initial_absent",func()(CapabilityKernelObservation,error){
+  record.Input,record.LAN,j.UpdatedUnix,initialObservedSide(j),func()(CapabilityKernelObservation,error){
    return inspectInitialReturnKernel(ctx,g.Runner,j,inFlight)
   },nil)
  if err!=nil{return zero,err}

@@ -79,7 +79,8 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 	projection,err:=routing.ProjectCapabilities(in);if err!=nil{return zero,err}
 	components,err:=projection.Components();if err!=nil{return zero,err}
 	var initialAssignments []routing.Assignment
-	if side=="initial_absent" {
+	initial:=side=="initial_absent"||side=="initial_applying"||side=="initial_after"
+	if initial {
 		for _,row:=range components.Managed { initialAssignments=append(initialAssignments,row.Assignment) }
 	}
 	needWAN6:=false
@@ -102,13 +103,13 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 		lan.Local6,err=preflight.ConnectedPrefixes(s.WAN6.Raw,"br0",false);if err!=nil{return s,k,err}
 		if len(lan.Local4)==0||len(lan.Local6)==0||!reflect.DeepEqual(lan,expectedLAN){return s,k,fmt.Errorf("native LAN scope changed")}
 		links:=map[string]bool{};for _,name:=range s.Links{links[name]=true}
-		if side=="initial_absent" {
+		if initial {
 			if !links[lan.Interface]{return s,k,fmt.Errorf("initial LAN link absent")}
 			if err=initialInventory(s,binding.IntentFingerprint,initialAssignments,lan);err!=nil{return s,k,err}
 		}
 		tunnels:=map[string]discovery.Tunnel{};for _,t:=range s.Tunnels{tunnels[t.Name]=t}
 		for _,row:=range components.Managed{
-			if side!="initial_absent" {
+			if !initial {
 			h,ok:=hosts[row.IP]
 			mac,err:=normalizedMAC(h.MAC)
 			if !ok||err!=nil||mac!=row.MAC||h.Interface!=row.Base{return s,k,fmt.Errorf("native identity or base changed")}
