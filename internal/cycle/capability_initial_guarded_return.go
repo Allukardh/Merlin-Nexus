@@ -28,8 +28,8 @@ type initialGuardedReturnObservation struct{
  captureDigest [32]byte
 }
 
-// inspectInitialGuardedReturnLocked is advisory only, before any final
-// policy or owned route was applied. Caller holds the existing lock.
+// inspectInitialGuardedReturnLocked is advisory only, before application
+// or after complete confirmed reversal. Caller holds the existing lock.
 // Returning to native WAN is a different intent, never inferred from
 // the absence of an active Nexus policy or a failed VPN measurement.
 // The trusted independent reader must establish current whole-scope native
@@ -47,8 +47,12 @@ func(g MetadataGate)inspectInitialGuardedReturnStepLocked(ctx context.Context,c 
  }
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return zero,err}
  if err=validateInitialCapabilityStages(j);err!=nil{return zero,err}
- if (j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return"&&j.Phase!="capability_initial_return_cleanup")||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
- if j.Phase!="capability_initial_guard"&&j.NativeReturnIntent!=zeroIntent{return zero,fmt.Errorf("native return intent changed")}
+ if (j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_rollback"&&j.Phase!="capability_initial_return"&&j.Phase!="capability_initial_return_cleanup")||len(j.Guards)==0{return zero,fmt.Errorf("guarded initial return requires confirmed guards")}
+ if j.Phase=="capability_initial_rollback"{
+  shape,err:=initialRollbackExpected(j);if err!=nil{return zero,err}
+  if shape.attachments!=0||shape.rules!=0||shape.pending.Kind!=""{return zero,fmt.Errorf("initial rollback incomplete")}
+ }
+ if j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_rollback"&&j.NativeReturnIntent!=zeroIntent{return zero,fmt.Errorf("native return intent changed")}
  if len(j.Releases)>0&&j.Releases[len(j.Releases)-1].Status=="started"&&inFlight!=j.Releases[len(j.Releases)-1].Name{return zero,fmt.Errorf("interrupted release requires review")}
  for _,v:=range j.Guards{if v.Status!="attached"{return zero,fmt.Errorf("interrupted initial guard requires review")}}
  record,err:=runtime.DecodeCapabilityRecord(j.After);if err!=nil{return zero,err}
@@ -89,8 +93,9 @@ func(g MetadataGate)inspectInitialGuardedReturnStepLocked(ctx context.Context,c 
   }
   cron,err:=g.Runner.Run(ctx,"cru","l")
   if err!=nil||preflight.LegacyLines(cron)||len(doctor.LegacyHooks(g.Files,g.Hooks))!=0{return s,k,routes,fmt.Errorf("conflicting legacy native return scope")}
-  k,err=inspectInitialReturnKernel(ctx,g.Runner,j,inFlight)
+  if j.Phase=="capability_initial_rollback"{k,err=inspectInitialKernelWithRollback(ctx,g.Runner,j,"",false,true)}else{k,err=inspectInitialReturnKernel(ctx,g.Runner,j,inFlight)}
   if err!=nil{return s,k,routes,err}
+  if len(k.Ledger.IPv4)!=0||len(k.Ledger.IPv6)!=0||len(k.Active.IPv4)!=0||len(k.Active.IPv6)!=0||len(k.Active.Mark6)!=0{return s,k,routes,fmt.Errorf("native return has residual application effects")}
   routes,err=routeverify.VerifyNativeMainAll(ctx,g.Runner,record.LAN.Interface,target4,target6,s.WAN4.Interface,s.WAN6.Interface,devices,s.Neighbors)
   if err!=nil||!routes.Complete{return s,k,routes,fmt.Errorf("native return route proof incomplete: %v",err)}
   return s,k,routes,nil

@@ -10,6 +10,7 @@ import (
  "time"
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
+ "github.com/Allukardh/Merlin-Nexus/internal/firewall"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
  "github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
@@ -19,7 +20,7 @@ func TestInitialRollbackPlanAndDurableAdmission(t *testing.T){
   for _,after:=range []bool{false,true}{
    if fault==0&&after{continue}
    t.Run(fmt.Sprintf("%d_%t",fault,after),func(t *testing.T){
-    j,g,p,f,_,c,d:=initialNativeScopeFixture(t)
+    j,g,p,f,files,c,d:=initialNativeScopeFixture(t)
     ctx:=context.Background()
     l,err:=runlock.Acquire(c.LockPath);if err!=nil{t.Fatal(err)};defer l.Release()
     f.raw[2]+="-A FORWARD -j RETURN\n";f.raw[3]+="-A FORWARD -j RETURN\n"
@@ -70,6 +71,9 @@ func TestInitialRollbackPlanAndDurableAdmission(t *testing.T){
     // reverse interruption in each nonempty original fault scenario.
     g.Runner=&initialRollbackSim{g.Runner,x}
     x.failAt=0
+    if n>0{
+     if _,err=advanceInitialNativeReturn(next,d,strings.Repeat("a",64),CapabilityJournalStep{Kind:"phase",Phase:"capability_initial_return"},200);err==nil{t.Fatal("incomplete rollback admitted to return")}
+    }
     baseline:=x.mutations
     if n>0{x.failAt=baseline+1;x.failAfter=after}
     run:=func(approve initialRollbackRemovalApprover)(bool,error){return g.rollbackInitialOneLocked(ctx,c,p,d,approve,10)}
@@ -95,6 +99,41 @@ func TestInitialRollbackPlanAndDurableAdmission(t *testing.T){
     cur,err:=c.Journal.LoadCapability();if err!=nil||cur==nil||len(cur.InitialRollback.Removals)!=n{t.Fatal(cur,err)}
     original,err:=cur.InitialRollbackSource();if err!=nil||!reflect.DeepEqual(original,*source){t.Fatal("original receipts changed",err)}
     if _,err=os.Lstat(g.Store.Path);!os.IsNotExist(err){t.Fatal("committed entry appeared")}
+    // Return entry must never infer authorization from completed rollback.
+    z:=initialReturnZeroIntentFixture(t,f,files)
+    rel:=&capabilityReleaseSim{capabilityKernelFake:f.capabilityKernelFake,journal:c.Journal}
+    all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
+    clean:=&capabilityCleanupSim{capabilityKernelFake:f.capabilityKernelFake,journal:c.Journal,chains:all}
+    g.Runner=&initialReturnCleanupSim{&initialNativeReleaseSim{f,rel},clean}
+    fp,err:=p.Fingerprint();if err!=nil{t.Fatal(err)}
+    safe:=false
+    reader:=func(_ context.Context,digest,side string)(CapabilityIndependentEvidence,error){
+     return CapabilityIndependentEvidence{JournalFingerprint:digest,ActiveSide:side,BootID:j.Identity.BootID,IntentFingerprint:z,ProfileFingerprint:fp,ObservedUnix:200,ScopeComplete:true,PathSafe:safe},nil
+    }
+    release:=func()(bool,error){return g.releaseInitialNativeOneLocked(ctx,c,p,d,z,"1.1.1.1","2606:4700:4700::1111",reader,10)}
+    cleanup:=func()(bool,error){return g.cleanupInitialNativeReturnOneLocked(ctx,c,p,d,z,"1.1.1.1","2606:4700:4700::1111",reader,10)}
+    if _,err=release();err==nil||initialDetachedDriverFingerprint(t,c)!=d{t.Fatal("unsafe return admitted")}
+    safe=true
+    wan6:=f.values["ip -6 route show table main"]
+    f.values["ip -6 route show table main"]="2001:db8:1::/64 dev br0 proto kernel"
+    if _,err=release();err==nil||initialDetachedDriverFingerprint(t,c)!=d{t.Fatal("missing WAN6 admitted")}
+    f.values["ip -6 route show table main"]=wan6
+    checkHistory:=func(){
+     t.Helper()
+     v,e:=c.Journal.LoadCapability();if e!=nil||v==nil{t.Fatal(e)}
+     got,e:=v.InitialRollbackSource();if e!=nil||!reflect.DeepEqual(got,*source)||!reflect.DeepEqual(v.InitialRollback,cur.InitialRollback){t.Fatal("return lost history",e)}
+    }
+    for i:=0;i<=2;i++{
+     done,e:=release();if e!=nil||done!=(i==2){t.Fatal("return",i,done,e)}
+     d=initialDetachedDriverFingerprint(t,c);checkHistory()
+    }
+    for i:=0;i<=5;i++{
+     done,e:=cleanup();if e!=nil||done!=(i==5){t.Fatal("cleanup",i,done,e)}
+     d=initialDetachedDriverFingerprint(t,c);checkHistory()
+    }
+    if e:=g.clearInitialNativeReturnLocked(ctx,c,p,d,z,"1.1.1.1","2606:4700:4700::1111",reader,10,nil);e!=nil{t.Fatal(e)}
+    for _,path:=range []string{g.Store.Path,c.Journal.Path}{if _,e:=os.Lstat(path);!os.IsNotExist(e){t.Fatal("residual file",path,e)}}
+
    })
   }
  }

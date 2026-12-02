@@ -34,6 +34,14 @@ func initialGuardedReturnFixture(t *testing.T,guards int)(control.CapabilityJour
   d=initialDetachedDriverFingerprint(t,c)
  }
  j,err:=c.Journal.LoadCapability();if err!=nil||j==nil{t.Fatal(err)}
+ z:=initialReturnZeroIntentFixture(t,f,files)
+ g.Runner=f
+ return *j,g,p,f,files,c,d,z
+}
+
+func initialReturnZeroIntentFixture(t *testing.T,f *capabilityNativeFake,files *capabilityNativeFiles)string{
+ t.Helper()
+ ctx:=context.Background()
  // Model explicit operator deselection; the observer never changes it.
  files.director=strings.ReplaceAll(files.director,"<1>","<0>")
  f.raw[0]="0: from all lookup local\n32766: from all lookup main\n"
@@ -44,11 +52,10 @@ func initialGuardedReturnFixture(t *testing.T,guards int)(control.CapabilityJour
  for _,ip:=range []string{"2001:db8:1::10","2001:db8:1::11"}{
   f.values["ip -6 route get 2606:4700:4700::1111 from "+ip+" iif br0 mark 0x0"]="2606:4700:4700::1111 dev ppp0"
  }
- g.Runner=f
  s:=discovery.Read(ctx,f,files,200)
  if !s.ObservationComplete||s.IntentFingerprint==""{t.Fatal(s)}
  f.discoveries=0
- return *j,g,p,f,files,c,d,s.IntentFingerprint
+ return s.IntentFingerprint
 }
 func TestInitialGuardedReturnBoundReadOnly(t *testing.T){
  for _,guards:=range []int{1,2}{

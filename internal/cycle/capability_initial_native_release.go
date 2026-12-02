@@ -11,13 +11,13 @@ import (
 )
 
 // releaseInitialNativeOneLocked is unwired. The caller holds the existing
-// lock. Only the historical confirmed guards of an unapplied initial policy
-// may be released. Fresh independent evidence is mandatory for each exact
+// lock. Only historical confirmed guards before application or after
+// complete confirmed rollback may be released. Fresh independent evidence is mandatory for each exact
 // journal, including the write-ahead receipt; no producer is supplied.
 // A started release from an earlier invocation is never adopted or retried.
 func(g MetadataGate)releaseInitialNativeOneLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,zeroIntent,target4,target6 string,independent CapabilityIndependentReader,maxAge int64)(bool,error){
  j,err:=g.readInitialStageJournalLocked(ctx,c,expected);if err!=nil{return false,err}
- if j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_return"{return false,fmt.Errorf("initial release outside release phase")}
+ if j.Phase!="capability_initial_guard"&&j.Phase!="capability_initial_rollback"&&j.Phase!="capability_initial_return"{return false,fmt.Errorf("initial release outside release phase")}
  audit:=func(inFlight string)(initialGuardedReturnObservation,error){
   return g.inspectInitialGuardedReturnStepLocked(ctx,c,p,expected,zeroIntent,target4,target6,independent,maxAge,inFlight)
  }
@@ -34,7 +34,7 @@ func(g MetadataGate)releaseInitialNativeOneLocked(ctx context.Context,c control.
   expected,err=control.CapabilityJournalFingerprint(j)
   return err
  }
- if j.Phase=="capability_initial_guard"{
+ if j.Phase=="capability_initial_guard"||j.Phase=="capability_initial_rollback"{
   if err=advance(CapabilityJournalStep{Kind:"phase",Phase:"capability_initial_return"});err!=nil{return false,err}
   _,err=audit("")
   return false,err

@@ -174,7 +174,15 @@ func (s Store) LoadCapability() (*CapabilityJournal,error) {
 // independently verifies the complete first record and firewall plan.
 func (r CapabilityJournal) validateInitialPreparation() error {
  if r.Phase=="capability_initial_rollback"{_,err:=r.InitialRollbackSource();return err}
- if r.InitialRollback!=nil{return fmt.Errorf("unexpected initial rollback evidence")}
+ if r.InitialRollback!=nil{
+  if r.Phase!="capability_initial_return"&&r.Phase!="capability_initial_return_cleanup"{return fmt.Errorf("unexpected initial rollback evidence")}
+  if _,err:=r.InitialRollbackSource();err!=nil{return err}
+  // Validate the existing return grammar independently of historical
+  // application receipts. Only a complete rollback may reach this view.
+  view:=r
+  view.InitialRollback=nil;view.InitialRules=nil;view.InitialAttachments=nil
+  return view.validateInitialPreparation()
+ }
  if r.Schema != CapabilityJournalSchema || r.Kind != "capability_initial_transaction" ||
   (r.Phase != "capability_initial_prepare" && r.Phase != "capability_initial_guard" && r.Phase != "capability_initial_cancel" && r.Phase != "capability_initial_return" && r.Phase != "capability_initial_return_cleanup" && r.Phase != "capability_initial_rules" && r.Phase != "capability_initial_attach") || r.UpdatedUnix <= 0 ||
   !bytes.Equal(r.Before, []byte("null")) || !bytes.Equal(r.Envelope, []byte("null")) ||
@@ -265,7 +273,8 @@ type InitialRollbackEvidence struct{
 func(r CapabilityJournal)InitialRollbackSource()(CapabilityJournal,error){
  var zero CapabilityJournal
  e:=r.InitialRollback
- if !r.Identity.BeforeAbsent||r.Phase!="capability_initial_rollback"||e==nil||
+ returning:=r.Phase=="capability_initial_return"||r.Phase=="capability_initial_return_cleanup"
+ if !r.Identity.BeforeAbsent||(r.Phase!="capability_initial_rollback"&&!returning)||e==nil||
   (e.SourcePhase!="capability_initial_rules"&&e.SourcePhase!="capability_initial_attach")||
   e.SourceUnix<=0||r.UpdatedUnix<e.SourceUnix||!digestPattern.MatchString(e.SourceDigest)||!digestPattern.MatchString(e.CaptureDigest){
   return zero,fmt.Errorf("invalid initial rollback scope")
@@ -274,6 +283,7 @@ func(r CapabilityJournal)InitialRollbackSource()(CapabilityJournal,error){
  source.Phase=e.SourcePhase
  source.UpdatedUnix=e.SourceUnix
  source.InitialRollback=nil
+ if returning{source.NativeReturnIntent="";source.Releases=nil;source.Cleanup=nil}
  d,err:=CapabilityJournalFingerprint(source)
  if err!=nil||d!=e.SourceDigest{return zero,fmt.Errorf("initial rollback source mismatch")}
  started:=0
@@ -285,5 +295,9 @@ func(r CapabilityJournal)InitialRollbackSource()(CapabilityJournal,error){
  }
  if len(e.Removals)>len(names){return zero,fmt.Errorf("too many initial rollback receipts")}
  for i,v:=range e.Removals{if v.Name!=names[i]||(v.Status!="started"&&v.Status!="removed")||(i<len(e.Removals)-1&&v.Status!="removed"){return zero,fmt.Errorf("invalid initial rollback removal receipt")}}
+ if returning{
+  if len(e.Removals)!=len(names){return zero,fmt.Errorf("native return requires complete rollback")}
+  for _,v:=range e.Removals{if v.Status!="removed"{return zero,fmt.Errorf("unconfirmed rollback removal")}}
+ }
  return source,nil
 }

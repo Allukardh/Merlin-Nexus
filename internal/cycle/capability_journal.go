@@ -237,7 +237,7 @@ func advanceInitialNativeReturn(current control.CapabilityJournal,observed,zeroI
  case "phase":
   if step.Name!=""||step.Status!=""{return zero,fmt.Errorf("invalid initial return phase edge")}
   switch{
-  case current.Phase=="capability_initial_guard"&&step.Phase=="capability_initial_return":
+  case (current.Phase=="capability_initial_guard"||current.Phase=="capability_initial_rollback")&&step.Phase=="capability_initial_return":
    next.NativeReturnIntent=zeroIntent
   case current.Phase=="capability_initial_return"&&step.Phase=="capability_initial_return_cleanup"&&current.NativeReturnIntent==zeroIntent:
   default:return zero,fmt.Errorf("invalid initial return phase edge")

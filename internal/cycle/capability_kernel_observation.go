@@ -233,6 +233,7 @@ func inspectInitialKernelWithRollback(ctx context.Context,r systemio.Runner,j co
  var zero CapabilityKernelObservation
  if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
  if rollback!=(j.Phase=="capability_initial_rollback")||rollback&&(review||inFlight!=""){return zero,fmt.Errorf("dedicated initial rollback observation required")}
+ historicalRollback:=j.InitialRollback!=nil&&(j.Phase=="capability_initial_return"||j.Phase=="capability_initial_return_cleanup")
  var shape initialRollbackShape
  if rollback{var err error;shape,err=initialRollbackExpected(j);if err!=nil{return zero,err}}
  if review&&(inFlight!=""||(j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach")){return zero,fmt.Errorf("invalid initial application review phase")}
@@ -255,7 +256,7 @@ func inspectInitialKernelWithRollback(ctx context.Context,r systemio.Runner,j co
     effect=initialInterruptedEffect{Kind:"attach",Name:c.Name,Present:attached}
    }
    if attached{if i<2{position=2};switch i{case 0:active.IPv4=c.Rules;case 1:active.IPv6=c.Rules;case 2:active.Mark6=c.Rules}}
-  }else if i<3&&i<len(j.InitialAttachments){
+  }else if !historicalRollback&&i<3&&i<len(j.InitialAttachments){
    receipt:=j.InitialAttachments[i]
    if receipt.Status=="started"&&inFlight!=c.Name&&!review{return zero,fmt.Errorf("initial attachment requires review: %s",c.Name)}
    attached=receipt.Status=="attached"
@@ -301,7 +302,7 @@ func inspectInitialKernelWithRollback(ctx context.Context,r systemio.Runner,j co
    effect=initialInterruptedEffect{Kind:"rule",Name:shape.pending.Name,Present:true}
    if ledger.Verify(first[0],first[1])!=nil{ledger.IPv6=ledger.IPv6[:len(ledger.IPv6)-1];effect.Present=false}
   }
- }else{for i,v:=range j.InitialRules{
+ }else if !historicalRollback{for i,v:=range j.InitialRules{
   if v.Status=="started"{
    if inFlight!=v.Name&&!review{return zero,fmt.Errorf("initial rule requires review: %s",v.Name)}
    if review{
