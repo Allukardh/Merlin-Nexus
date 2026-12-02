@@ -60,7 +60,7 @@ func TestInitialRuleDriverBoundedAndInterrupted(t *testing.T){
 }
 
 func TestInitialRuleReceiptsRejectWrongOrder(t *testing.T){
- j,_,_,_,_,_,d:=initialGuardedReturnFixture(t,2)
+ j,_,_,_,_,_,d,_:=initialGuardedReturnFixture(t,2)
  next,err:=advanceInitialRulePreparation(j,d,CapabilityJournalStep{Kind:"phase",Phase:"capability_initial_rules"},200);if err!=nil{t.Fatal(err)}
  fp,err:=control.CapabilityJournalFingerprint(next);if err!=nil{t.Fatal(err)}
  for _,step:=range []CapabilityJournalStep{{Kind:"rule",Name:fmt.Sprint(j.AfterLedger.IPv6[1].Priority),Status:"started"},{Kind:"rule",Name:fmt.Sprint(j.AfterLedger.IPv6[0].Priority),Status:"installed"},{Kind:"phase",Phase:"capability_initial_return"}}{
