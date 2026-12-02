@@ -42,7 +42,16 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 	if err!=nil||j==nil{return "",fmt.Errorf("missing apply journal")}
  if j.Identity.BeforeAbsent{
   if validateInitialCapabilityStages(*j)!=nil{return "",fmt.Errorf("invalid initial apply journal")}
-  if rule{
+  if j.Phase=="capability_initial_rollback"{
+   plan,e:=initialRollbackPlanFromJournal(*j);if e!=nil{return "",e}
+   rows:=j.InitialRollback.Removals
+   if len(rows)==0||rows[len(rows)-1].Status!="started"{return "",fmt.Errorf("missing reverse receipt")}
+   step:=plan.Steps[len(rows)-1]
+   match:=false
+   if step.Kind=="rule"&&rule{for _,v:=range j.AfterLedger.IPv6{if fmt.Sprint(v.Priority)==step.Name&&reflect.DeepEqual(args,capabilitySimRuleArgs(v,"del")){match=true}}}
+   if step.Kind=="attach"&&chain{for _,c:=range j.Firewall.After.Final{if c.Name==step.Name&&n==c.Binary&&reflect.DeepEqual(args,[]string{"-t",c.Table,"-D",c.Parent,"-j",c.Name}){match=true}}}
+   if !match{return "",fmt.Errorf("reverse mutation outside receipt")}
+  }else if rule{
    if args[2]!="add"||j.Phase!="capability_initial_rules"||len(j.InitialRules)==0{return "",fmt.Errorf("invalid initial rule effect")}
    i:=len(j.InitialRules)-1
    if j.InitialRules[i].Status!="started"||!reflect.DeepEqual(args,capabilitySimRuleArgs(j.AfterLedger.IPv6[i],"add")){return "",fmt.Errorf("initial rule outside receipt")}
@@ -54,7 +63,7 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
    if j.InitialAttachments[i].Status!="started"||n!=c.Binary||!reflect.DeepEqual(args,[]string{"-t",c.Table,"-I",c.Parent,pos,"-j",c.Name}){return "",fmt.Errorf("initial attachment outside receipt")}
   }
  }else if ValidateCapabilityJournal(*j)!=nil{return "",fmt.Errorf("invalid ordinary apply journal")}
-	rollback:=j.Phase=="capability_rollback"
+	rollback:=j.Phase=="capability_rollback"||j.Phase=="capability_initial_rollback"
 	if !rollback&&j.Phase!="capability_apply"&&j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach"{return "",fmt.Errorf("mutation outside switch phase")}
 	from,to:=j.Firewall.Before,j.Firewall.After.Final
 	prior,next:=j.BeforeLedger,j.AfterLedger
@@ -75,7 +84,15 @@ func(f *capabilityApplySim)Run(ctx context.Context,n string,args ...string)(stri
 				effect=func(){if args[2]=="del"{f.raw[k]=strings.Replace(f.raw[k],row,"",1)}else{f.raw[k]+=row}}
 			}
 		}
-	}else{
+	}else if j.Phase=="capability_initial_rollback"{
+  for i,c:=range from{
+   k:=i+2
+   if n==c.Binary&&reflect.DeepEqual(args,[]string{"-t",c.Table,"-D",c.Parent,"-j",c.Name}){
+    o,e:=firewall.InspectTable(c,f.raw[k]);if e!=nil||!o.Complete||!o.Attached{return "",fmt.Errorf("invalid reverse detachment")}
+    effect=func(){f.raw[k]=strings.Replace(f.raw[k],"-A "+c.Parent+" -j "+c.Name+"\n","",1)}
+   }
+  }
+ }else{
 		for i,c:=range to{
 			k:=i+2
 			pos:="2";if i==2{pos="1"}

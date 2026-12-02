@@ -226,9 +226,15 @@ func inspectInitialReturnKernel(ctx context.Context,r systemio.Runner,j control.
 // review enables observation of one unresolved application effect only.
 // It never changes the journal, grants ownership or relaxes guards.
 func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string,review bool)(CapabilityKernelObservation,error){
+ return inspectInitialKernelWithRollback(ctx,r,j,inFlight,review,false)
+}
+
+func inspectInitialKernelWithRollback(ctx context.Context,r systemio.Runner,j control.CapabilityJournal,inFlight string,review,rollback bool)(CapabilityKernelObservation,error){
  var zero CapabilityKernelObservation
  if err:=validateInitialCapabilityStages(j);err!=nil{return zero,err}
- if j.Phase=="capability_initial_rollback"{return zero,fmt.Errorf("dedicated initial rollback observation required")}
+ if rollback!=(j.Phase=="capability_initial_rollback")||rollback&&(review||inFlight!=""){return zero,fmt.Errorf("dedicated initial rollback observation required")}
+ var shape initialRollbackShape
+ if rollback{var err error;shape,err=initialRollbackExpected(j);if err!=nil{return zero,err}}
  if review&&(inFlight!=""||(j.Phase!="capability_initial_rules"&&j.Phase!="capability_initial_attach")){return zero,fmt.Errorf("invalid initial application review phase")}
  first,err:=captureStableCapabilityKernel(ctx,r);if err!=nil{return zero,err}
  all:=append(append([]firewall.Chain(nil),j.Firewall.After.Final...),j.Firewall.After.Temporary...)
@@ -242,7 +248,14 @@ func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.Ca
   o,err:=firewall.InspectTable(c,first[known[c.Name]]);if err!=nil{return zero,err}
   attached:=false
   position:=1
-  if i<3&&i<len(j.InitialAttachments){
+  if rollback&&i<3{
+   attached=i<shape.attachments
+   if shape.pending.Kind=="attach"&&shape.pending.Name==c.Name{
+    attached=o.Attached
+    effect=initialInterruptedEffect{Kind:"attach",Name:c.Name,Present:attached}
+   }
+   if attached{if i<2{position=2};switch i{case 0:active.IPv4=c.Rules;case 1:active.IPv6=c.Rules;case 2:active.Mark6=c.Rules}}
+  }else if i<3&&i<len(j.InitialAttachments){
    receipt:=j.InitialAttachments[i]
    if receipt.Status=="started"&&inFlight!=c.Name&&!review{return zero,fmt.Errorf("initial attachment requires review: %s",c.Name)}
    attached=receipt.Status=="attached"
@@ -282,7 +295,13 @@ func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.Ca
  }
  if err=checkCapabilityKernelConflicts(first,markOwned);err!=nil{return zero,err}
  ledger:=kernelrules.Ledger{}
- for i,v:=range j.InitialRules{
+ if rollback{
+  ledger.IPv6=append(ledger.IPv6,j.AfterLedger.IPv6[:shape.rules]...)
+  if shape.pending.Kind=="rule"{
+   effect=initialInterruptedEffect{Kind:"rule",Name:shape.pending.Name,Present:true}
+   if ledger.Verify(first[0],first[1])!=nil{ledger.IPv6=ledger.IPv6[:len(ledger.IPv6)-1];effect.Present=false}
+  }
+ }else{for i,v:=range j.InitialRules{
   if v.Status=="started"{
    if inFlight!=v.Name&&!review{return zero,fmt.Errorf("initial rule requires review: %s",v.Name)}
    if review{
@@ -296,7 +315,7 @@ func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.Ca
    break
   }
   ledger.IPv6=append(ledger.IPv6,j.AfterLedger.IPv6[i])
- }
+ }}
  if err=ledger.Verify(first[0],first[1]);err!=nil{return zero,err}
  raw,err:=json.Marshal(first);if err!=nil{return zero,err}
  if err=ctx.Err();err!=nil{return zero,err}
@@ -307,6 +326,7 @@ func inspectInitialKernelMode(ctx context.Context,r systemio.Runner,j control.Ca
 // A fully attached guarded policy is not a committed policy. Partial
 // application is explicitly distinguished from absence of final chains.
 func initialObservedSide(j control.CapabilityJournal)string{
+ if j.Phase=="capability_initial_rollback"{return "initial_rollback"}
  if j.Phase!="capability_initial_attach"{return "initial_absent"}
  if len(j.InitialAttachments)==3&&j.InitialAttachments[2].Status=="attached"{return "initial_after"}
  return "initial_applying"

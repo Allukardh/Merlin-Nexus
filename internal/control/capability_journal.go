@@ -257,6 +257,7 @@ type InitialRollbackEvidence struct{
  SourceDigest string `json:"source_digest"`
  CaptureDigest string `json:"capture_digest"`
  InterruptedPresent bool `json:"interrupted_present"`
+ Removals []StageEvidence `json:"removals,omitempty"`
 }
 
 // InitialRollbackSource reconstructs the exact original journal without
@@ -278,5 +279,11 @@ func(r CapabilityJournal)InitialRollbackSource()(CapabilityJournal,error){
  started:=0
  for _,rows:=range [][]StageEvidence{source.InitialRules,source.InitialAttachments}{for _,v:=range rows{if v.Status=="started"{started++}}}
  if started>1||e.InterruptedPresent&&started!=1{return zero,fmt.Errorf("invalid reviewed interrupted presence")}
+ var names []string
+ for _,rows:=range [][]StageEvidence{source.InitialAttachments,source.InitialRules}{
+  for i:=len(rows)-1;i>=0;i--{v:=rows[i];if v.Status!="started"||e.InterruptedPresent{names=append(names,v.Name)}}
+ }
+ if len(e.Removals)>len(names){return zero,fmt.Errorf("too many initial rollback receipts")}
+ for i,v:=range e.Removals{if v.Name!=names[i]||(v.Status!="started"&&v.Status!="removed")||(i<len(e.Removals)-1&&v.Status!="removed"){return zero,fmt.Errorf("invalid initial rollback removal receipt")}}
  return source,nil
 }

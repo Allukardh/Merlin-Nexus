@@ -11,6 +11,7 @@ import (
 
  "github.com/Allukardh/Merlin-Nexus/internal/control"
  "github.com/Allukardh/Merlin-Nexus/internal/runlock"
+ "github.com/Allukardh/Merlin-Nexus/internal/systemio"
 )
 
 func TestInitialRollbackPlanAndDurableAdmission(t *testing.T){
@@ -65,6 +66,35 @@ func TestInitialRollbackPlanAndDurableAdmission(t *testing.T){
     tampered:=next;ev:=*next.InitialRollback;tampered.InitialRollback=&ev
     ev.SourceDigest=strings.Repeat("a",64)
     if err=tampered.Validate();err==nil{t.Fatal("tampered original digest accepted")}
+    // Exercise actual bounded reverse operations, including a fresh
+    // reverse interruption in each nonempty original fault scenario.
+    g.Runner=&initialRollbackSim{g.Runner,x}
+    x.failAt=0
+    baseline:=x.mutations
+    if n>0{x.failAt=baseline+1;x.failAfter=after}
+    run:=func(approve initialRollbackRemovalApprover)(bool,error){return g.rollbackInitialOneLocked(ctx,c,p,d,approve,10)}
+    accept:=func(_ context.Context,v initialRollbackRemovalApproval)error{
+     if v.JournalFingerprint!=d||v.CaptureDigest==""{t.Fatal("approval not bound")}
+     return nil
+    }
+    if _,err=run(nil);err==nil{t.Fatal("missing reverse approval")}
+    if n>0{
+     if _,err=run(func(context.Context,initialRollbackRemovalApproval)error{return fmt.Errorf("refused")});err==nil||x.mutations!=baseline{t.Fatal("reverse refusal ignored")}
+     if done,err:=run(accept);err==nil||done{t.Fatal("reverse interruption lost",done,err)}
+     d=initialDetachedDriverFingerprint(t,c)
+     x.failAt=0
+     beforeRetry:=x.mutations
+     if _,err=run(func(context.Context,initialRollbackRemovalApproval)error{return fmt.Errorf("refused recovery")});err==nil||x.mutations!=beforeRetry{t.Fatal("reverse recovery refusal ignored")}
+    }
+    for i:=0;i<n;i++{
+     done,err:=run(accept);if err!=nil||done!=(i==n-1){t.Fatal("reverse",i,done,err)}
+     d=initialDetachedDriverFingerprint(t,c)
+    }
+    if done,err:=run(accept);err!=nil||!done{t.Fatal("complete reverse",done,err)}
+    k,err:=g.inspectInitialRollbackLocked(ctx,c,p,d);if err!=nil||len(k.Kernel.Ledger.IPv6)!=0||len(k.Kernel.Active.IPv4)!=0||len(k.Kernel.Active.IPv6)!=0||len(k.Kernel.Active.Mark6)!=0{t.Fatal("residual effects",k,err)}
+    cur,err:=c.Journal.LoadCapability();if err!=nil||cur==nil||len(cur.InitialRollback.Removals)!=n{t.Fatal(cur,err)}
+    original,err:=cur.InitialRollbackSource();if err!=nil||!reflect.DeepEqual(original,*source){t.Fatal("original receipts changed",err)}
+    if _,err=os.Lstat(g.Store.Path);!os.IsNotExist(err){t.Fatal("committed entry appeared")}
    })
   }
  }
@@ -85,4 +115,14 @@ func TestInitialRollbackApprovalExpiry(t *testing.T){
  g.Clock=func()time.Time{return time.Unix(now,0)}
  if _,err=g.beginInitialRollbackLocked(ctx,c,p,d,func(context.Context,initialRollbackPlan)error{now=211;return nil},10);err==nil{t.Fatal("expired approval accepted")}
  if initialDetachedDriverFingerprint(t,c)!=d{t.Fatal("expired approval changed journal")}
+}
+
+// Route reverse effects to the same exact-effect simulator.
+type initialRollbackSim struct{
+ systemio.Runner
+ apply *capabilityApplySim
+}
+func(f *initialRollbackSim)Run(ctx context.Context,n string,args ...string)(string,error){
+ if len(args)>3&&args[2]=="-D"{return f.apply.Run(ctx,n,args...)}
+ return f.Runner.Run(ctx,n,args...)
 }

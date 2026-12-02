@@ -26,6 +26,10 @@ func(g MetadataGate)inspectInitialPreparationStepLocked(ctx context.Context,c co
 }
 
 func(g MetadataGate)inspectInitialPreparationModeLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,inFlight string,review bool,observedKernel *CapabilityKernelObservation)(capabilityNativeScope,error){
+ return g.inspectInitialPreparationKernelLocked(ctx,c,p,expected,inFlight,review,false,observedKernel)
+}
+
+func(g MetadataGate)inspectInitialPreparationKernelLocked(ctx context.Context,c control.Controller,p config.AdaptiveProfile,expected,inFlight string,review,rollback bool,observedKernel *CapabilityKernelObservation)(capabilityNativeScope,error){
  var zero capabilityNativeScope
  read:=func()(control.CapabilityJournal,error){return g.readInitialStageJournalLocked(ctx,c,expected)}
  j,err:=read();if err!=nil{return zero,err}
@@ -35,7 +39,7 @@ func(g MetadataGate)inspectInitialPreparationModeLocked(ctx context.Context,c co
  observed,err:=g.inspectCapabilityScopeLocked(ctx,p,
   runtime.CapabilityBinding{BootID:record.BootID,IntentFingerprint:record.IntentFingerprint,ProfileFingerprint:record.ProfileFingerprint},
   record.Input,record.LAN,j.UpdatedUnix,initialObservedSide(j),func()(CapabilityKernelObservation,error){
-   k,err:=inspectInitialKernelMode(ctx,g.Runner,j,inFlight,review)
+   k,err:=inspectInitialKernelWithRollback(ctx,g.Runner,j,inFlight,review,rollback)
    if err==nil&&observedKernel!=nil{*observedKernel=k}
    return k,err
   },nil)

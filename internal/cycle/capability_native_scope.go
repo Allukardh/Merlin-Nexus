@@ -79,7 +79,7 @@ func(g MetadataGate)inspectCapabilityScopeLocked(ctx context.Context,p config.Ad
 	projection,err:=routing.ProjectCapabilities(in);if err!=nil{return zero,err}
 	components,err:=projection.Components();if err!=nil{return zero,err}
 	var initialAssignments []routing.Assignment
-	initial:=side=="initial_absent"||side=="initial_applying"||side=="initial_after"
+	initial:=side=="initial_absent"||side=="initial_applying"||side=="initial_after"||side=="initial_rollback"
 	if initial {
 		for _,row:=range components.Managed { initialAssignments=append(initialAssignments,row.Assignment) }
 	}
